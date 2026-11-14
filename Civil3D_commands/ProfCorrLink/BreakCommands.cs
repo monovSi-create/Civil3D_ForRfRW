@@ -58,7 +58,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception)
             {
-                // не смертельно: любая команда FACINGWALL* включает их сама
+                // не смертельно: любая команда RW_Facing* включает их сама
             }
 
             // Отметки разрезов на профиле: тот же приём — свой оверрул на Line
@@ -70,6 +70,17 @@ namespace Civil3D_commands.AssociativeBreaks
             catch (System.Exception)
             {
                 // не смертельно: любая команда RW_SECTIONMARK* включает их сама
+            }
+
+            // Лента: собственная вкладка «RW Стена». Если ленты ещё нет, ждёт её появления.
+            // Сбой здесь не должен ничего ронять: все команды работают и из командной строки.
+            try
+            {
+                Civil3D_commands.Ui.RwRibbon.Create();
+            }
+            catch (System.Exception)
+            {
+                // лента — удобство, а не механика; вернуть её можно командой RW_RIBBON
             }
 
             AcAp.DocumentManager.DocumentActivated    += (s, e) => AttachTo(e.Document);

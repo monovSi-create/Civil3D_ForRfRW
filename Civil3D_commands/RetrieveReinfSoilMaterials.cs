@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.VisualBasic;
 
 using Autodesk.AutoCAD.Runtime;
 using Autodesk.Civil.Runtime;
@@ -24,6 +23,11 @@ using Surface = Autodesk.Civil.DatabaseServices.Surface;
 using System.Web;
 using System.Drawing;
 using System.Security.Cryptography.X509Certificates;
+
+// Классы с командами обязаны быть перечислены: при наличии любого CommandClass
+// в сборке AutoCAD ищет команды только в перечисленных классах.
+[assembly: CommandClass(typeof(Civil3D_commands.ExtractPolylines))]
+[assembly: CommandClass(typeof(Civil3D_commands.RetrieveReinfSoilMaterials))]
 
 namespace Civil3D_commands
 {

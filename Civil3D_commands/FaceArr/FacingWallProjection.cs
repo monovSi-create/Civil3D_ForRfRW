@@ -31,7 +31,7 @@ namespace Civil3D_commands.FaceArr
         /// Outline, потому что вид профиля лежит в плоскости XY чертежа: MVBlock,
         /// вставленный в него, показывает свой ВИД СВЕРХУ (BlockWidth x глубина
         /// блока), а не фасад. Контур же геометрически верен всегда.
-        /// У существующего массива режим меняется командой FACINGWALLMODE и
+        /// У существующего массива режим меняется командой RW_FacingMode и
         /// хранится в его контроллере.
         /// </summary>
         public const FacingWallProjectionMode DefaultMode = FacingWallProjectionMode.Outline;

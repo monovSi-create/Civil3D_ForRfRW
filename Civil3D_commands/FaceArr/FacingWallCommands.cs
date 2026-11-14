@@ -25,7 +25,7 @@ namespace Civil3D_commands.FaceArr
         // =================================================================
         //  СОЗДАНИЕ
         // =================================================================
-        [CommandMethod("FACINGWALLCREATE")]
+        [CommandMethod("RW_FacingCreate")]
         public static void CreateFacingWall()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -172,7 +172,7 @@ namespace Civil3D_commands.FaceArr
         // =================================================================
         //  ПЕРЕСТРОЕНИЕ ОДНОГО РЯДА
         // =================================================================
-        [CommandMethod("FACINGWALLREBUILD")]
+        [CommandMethod("RW_FacingRebuild")]
         public static void RebuildRow()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -226,7 +226,7 @@ namespace Civil3D_commands.FaceArr
         // =================================================================
         //  ПОЛНОЕ ПЕРЕСТРОЕНИЕ
         // =================================================================
-        [CommandMethod("FACINGWALLREBUILDALL")]
+        [CommandMethod("RW_FacingRebuildAll")]
         public static void RebuildAll()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -254,7 +254,7 @@ namespace Civil3D_commands.FaceArr
         // =================================================================
         //  УДАЛЕНИЕ
         // =================================================================
-        [CommandMethod("FACINGWALLDELETE")]
+        [CommandMethod("RW_FacingDelete")]
         public static void DeleteArray()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -292,7 +292,7 @@ namespace Civil3D_commands.FaceArr
         //  делать это после каждого ответа незачем. Побочный полезный
         //  эффект — выход по Esc не оставляет массив на полпути.
         // =================================================================
-        [CommandMethod("FACINGWALLEDIT")]
+        [CommandMethod("RW_FacingEdit")]
         public static void EditArray()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -437,7 +437,7 @@ namespace Civil3D_commands.FaceArr
             if (def.ProjectionMode == FacingWallProjectionMode.MvBlock)
                 ed.WriteMessage(
                     "\nРежим «многовидовой»: проекции стёрты вместе со старыми " +
-                    "блоками, восстановите их командой FACINGWALLPROJECT.");
+                    "блоками, восстановите их командой RW_FacingProject.");
 
             ed.Regen();
         }
@@ -600,7 +600,7 @@ namespace Civil3D_commands.FaceArr
         }
 
         /// <summary>
-        /// Заменители (FACINGWALLREPLACE): определение, его длина и плоское
+        /// Заменители (RW_FacingReplace): определение, его длина и плоское
         /// представление. Правка идёт ПО ОПРЕДЕЛЕНИЮ и разом по всем местам,
         /// где оно стоит: замена привязана к месту на трассе, и перебирать
         /// их поштучно в командной строке было бы мучением.
@@ -614,7 +614,7 @@ namespace Civil3D_commands.FaceArr
             {
                 ed.WriteMessage(
                     "\nВ массиве нет заменённых блоков. Замены ставятся командой " +
-                    "FACINGWALLREPLACE.");
+                    "RW_FacingReplace.");
                 return false;
             }
 
@@ -804,7 +804,7 @@ namespace Civil3D_commands.FaceArr
         /// Профили подрезки: заменить верхний, заменить нижний или снять оба.
         ///
         /// Сама подрезка здесь не выполняется — только запоминаются профили.
-        /// Считает по ним FACINGBYPROFILE, и разделение намеренное: сменить
+        /// Считает по ним RW_FacingByProfile, и разделение намеренное: сменить
         /// профиль и пересчитать стену — разные решения, и второе бывает
         /// дорогим на длинной стене.
         /// </summary>
@@ -841,7 +841,7 @@ namespace Civil3D_commands.FaceArr
 
                 ed.WriteMessage(
                     "\nПрофили сняты. Разрывы, которые они поставили, останутся" +
-                    " до следующего FACINGBYPROFILE — стена сама себя не пересчитывает.");
+                    " до следующего RW_FacingByProfile — стена сама себя не пересчитывает.");
                 return true;
             }
 
@@ -857,7 +857,7 @@ namespace Civil3D_commands.FaceArr
             else def.BottomProfileId = id;
 
             ed.WriteMessage(
-                "\nПрофиль {0} {1}. Пересчитать стену: FACINGBYPROFILE.",
+                "\nПрофиль {0} {1}. Пересчитать стену: RW_FacingByProfile.",
                 top ? "верха" : "низа", id.IsNull ? "снят" : "задан");
 
             return true;
@@ -997,7 +997,7 @@ namespace Civil3D_commands.FaceArr
         /// Заведённые однажды, дальше они обновляются сами при каждом
         /// перестроении массива — см. FacingWallController.BuildAll.
         /// </summary>
-        [CommandMethod("FACINGWALLTABLE")]
+        [CommandMethod("RW_FacingTable")]
         public static void BuildTables()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -1082,7 +1082,7 @@ namespace Civil3D_commands.FaceArr
         //  же швах, на которых стояли бы без него.
         // =================================================================
 
-        [CommandMethod("FACINGWALLGAP")]
+        [CommandMethod("RW_FacingGap")]
         public static void EditRowGaps()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -1285,7 +1285,7 @@ namespace Civil3D_commands.FaceArr
             return RwGeometry.TryStationOnAlignment(al, point, out station);
         }
 
-        [CommandMethod("FACINGBYPROFILE")]
+        [CommandMethod("RW_FacingByProfile")]
         public static void FitRowsToProfile()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -1496,7 +1496,7 @@ namespace Civil3D_commands.FaceArr
             else if (emptied > 0)
                 ed.WriteMessage(
                     "\nПустые ряды не удалены: команда считает от границ раскладки, " +
-                    "и с другим профилем они вернутся. Убрать совсем — FACINGWALLEDIT.");
+                    "и с другим профилем они вернутся. Убрать совсем — RW_FacingEdit.");
 
             ed.WriteMessage(
                 "\nПрофили запомнены: следующий запуск предложит их же." +
@@ -1565,7 +1565,7 @@ namespace Civil3D_commands.FaceArr
         ///
         /// Ряды только ДОБАВЛЯЮТСЯ. Снимать их здесь нельзя: ряд — это ещё и
         /// замены блоков, и ручные разрывы, и снять его молча значит потерять
-        /// чужую работу. Лишние ряды убирает FACINGWALLEDIT, где об этом
+        /// чужую работу. Лишние ряды убирает RW_FacingEdit, где об этом
         /// спрашивают.
         /// </summary>
         private static int GrowRowsToProfile(FacingWallDefinition def, Profile profile)
@@ -1879,7 +1879,7 @@ namespace Civil3D_commands.FaceArr
         //  зависит от того, как блок нарисован. Поэтому поправка задаётся
         //  пользователем, а не угадывается.
         // =================================================================
-        [CommandMethod("FACINGWALLROTATE")]
+        [CommandMethod("RW_FacingRotate")]
         public static void RotateBlocks()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -1972,7 +1972,7 @@ namespace Civil3D_commands.FaceArr
         //  сразу видно, постоянная это ошибка (лечится поправкой) или зависит
         //  от кривизны (значит, дело в способе построения).
         // =================================================================
-        [CommandMethod("FACINGWALLANGLE")]
+        [CommandMethod("RW_FacingAngle")]
         public static void DiagnoseAngle()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -2037,7 +2037,7 @@ namespace Civil3D_commands.FaceArr
                     Deg(def.BlockRotationOffset));
                 ed.WriteMessage(
                     "\n\nЕсли разница одинакова у блоков на прямой и на кривой — " +
-                    "это постоянная ошибка, лечится FACINGWALLROTATE. Если на " +
+                    "это постоянная ошибка, лечится RW_FacingRotate. Если на " +
                     "кривой она другая — дело в способе построения, сообщите оба числа.");
 
                 tr.Commit();
@@ -2076,7 +2076,7 @@ namespace Civil3D_commands.FaceArr
         //  всё, что стоит после них в ряду, пересобирается под новую длину.
         //  Замена привязана к месту на трассе (см. FacingWallBlockOverride).
         // =================================================================
-        [CommandMethod("FACINGWALLREPLACE")]
+        [CommandMethod("RW_FacingReplace")]
         public static void ReplaceBlocks()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -2292,7 +2292,7 @@ namespace Civil3D_commands.FaceArr
         //
         //  Меняет только профильную часть: блоки в плане не трогаются.
         // =================================================================
-        [CommandMethod("FACINGWALLMODE")]
+        [CommandMethod("RW_FacingMode")]
         public static void SetProjectionMode()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -2399,7 +2399,7 @@ namespace Civil3D_commands.FaceArr
                 {
                     ed.WriteMessage(
                         "\nПоловинчатый блок массиву не задан — половинки не ставятся " +
-                        "(задаётся командой FACINGWALLEDIT).");
+                        "(задаётся командой RW_FacingEdit).");
                 }
                 else if (halfViewBlocks.Count == 0)
                 {
@@ -2489,7 +2489,7 @@ namespace Civil3D_commands.FaceArr
         //  Нужна после каждого перестроения массива: проекции Civil
         //  ассоциативны, а блоки при перестроении создаются заново.
         // =================================================================
-        [CommandMethod("FACINGWALLPROJECT")]
+        [CommandMethod("RW_FacingProject")]
         public static void ProjectByCivil()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -2537,7 +2537,7 @@ namespace Civil3D_commands.FaceArr
         //  Печатает состояние оверрула и разбирает выбранный объект по шагам —
         //  видно, на каком именно из них обрывается цепочка.
         // =================================================================
-        [CommandMethod("FACINGWALLDIAG")]
+        [CommandMethod("RW_FacingDiag")]
         public static void Diagnose()
         {
             Document doc = AcApp.DocumentManager.MdiActiveDocument;
@@ -2647,7 +2647,7 @@ namespace Civil3D_commands.FaceArr
                 if (def.IsDetachedCopy)
                     ed.WriteMessage(
                         "\n>>> Это КОПИЯ контроллера: связи сброшены, ручки отключены. " +
-                        "Лечится FACINGWALLREBUILDALL.");
+                        "Лечится RW_FacingRebuildAll.");
 
                 ed.WriteMessage("\nРядов ....................... {0}", def.RowCount);
                 ed.WriteMessage("\nBlockWidth / BlockHeight .... {0} / {1}",
@@ -2750,7 +2750,7 @@ namespace Civil3D_commands.FaceArr
                 if (missing > 0 || !planOk)
                     ed.WriteMessage(
                         "\n\n>>> Не хватает объектов-ручек (рядов без ручки: {0}{1}). " +
-                        "Массив создан старой версией — выполните FACINGWALLREBUILDALL.",
+                        "Массив создан старой версией — выполните RW_FacingRebuildAll.",
                         missing, planOk ? "" : ", плановых маркеров тоже нет");
                 else
                     ed.WriteMessage(
@@ -2913,7 +2913,7 @@ namespace Civil3D_commands.FaceArr
                         // Копия работать может, но своими объектами ещё не обзавелась.
                         ed.WriteMessage(
                             "\nЭто копия контроллера ({0} рядов): связи с объектами оригинала сброшены." +
-                            "\nFACINGWALLREBUILDALL построит ей собственные объекты; блоки, " +
+                            "\nRW_FacingRebuildAll построит ей собственные объекты; блоки, " +
                             "скопированные вместе с ней, останутся ничьими — сотрите их вручную.",
                             def == null ? 0 : def.RowCount);
                         break;

@@ -244,7 +244,7 @@ namespace Civil3D_commands.FaceArr
             catch (System.Exception ex)
             {
                 // молча: исключение отсюда убивает сеанс редактирования.
-                // Текст оседает в LastError, его печатает FACINGWALLDIAG.
+                // Текст оседает в LastError, его печатает RW_FacingDiag.
                 LastError = ex.Message;
             }
             finally
@@ -270,7 +270,7 @@ namespace Civil3D_commands.FaceArr
             if (def.IsDetachedCopy)
             {
                 LastError = "Это копия контроллера: связи с объектами сброшены. " +
-                            "Сделайте FACINGWALLREBUILDALL, чтобы массив стал самостоятельным.";
+                            "Сделайте RW_FacingRebuildAll, чтобы массив стал самостоятельным.";
                 LastAction = "отказ: копия контроллера";
                 return false;
             }
@@ -415,7 +415,7 @@ namespace Civil3D_commands.FaceArr
             gap.Start = Math.Min(low, high);
             gap.End = Math.Max(low, high);
 
-            // Правка руками — теперь этот разрыв переживёт FACINGBYPROFILE.
+            // Правка руками — теперь этот разрыв переживёт RW_FacingByProfile.
             gap.Manual = true;
 
             // Схлопнутый разрыв убираем вместе с его отрезком; соприкоснувшиеся
@@ -512,7 +512,7 @@ namespace Civil3D_commands.FaceArr
             double elev = FacingWallBuilder.RowElevation(def, row) + def.BlockHeight / 2.0;
 
             // Не удалось посчитать — отрезок останется на месте, данные всё равно
-            // сохраняются: картинку поправит FACINGWALLREBUILDALL.
+            // сохраняются: картинку поправит RW_FacingRebuildAll.
             Point3d[] pts = RwGeometry.ProfileSegment(
                 pv, row.StartStation, elev, row.EndStation, elev);
 
@@ -619,7 +619,7 @@ namespace Civil3D_commands.FaceArr
             FacingWallController.BuildAll(tr, line.Database, controllerId, def);
 
             // Если точки посчитать не удалось, маркер останется на месте:
-            // данные всё равно сохраняем, картинку поправит FACINGWALLREBUILDALL.
+            // данные всё равно сохраняем, картинку поправит RW_FacingRebuildAll.
             Point3d[] points = inPlan
                 ? FacingWallLayoutGrip.PlanPoints(alignment, def, station)
                 : FacingWallLayoutGrip.ProfilePoints(pv, def, station);
