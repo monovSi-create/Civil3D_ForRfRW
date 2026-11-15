@@ -104,10 +104,15 @@ namespace Civil3D_commands.Ui
             facing.Columns.Add(RwColumn.Big(new RwButton("RW_FacingTable", "Таблички",
                 "Таблички слева от вида профиля.",
                 RwGlyph.Table, RwBadge.Plus, RwIcons.Facing)));
+            facing.Columns.Add(RwColumn.Small(
+                new RwButton("RW_FacingDiag", "Диагностика", "Счётчики оверрула облицовки.",
+                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service),
+                new RwButton("RW_FacingAngle", "Угол", "Диагностика поворота облицовки.",
+                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service)));
             panels.Add(facing);
 
-            // ---------------- Разрывы коридора ----------------
-            var breaks = new RwPanelDef { Id = "RW_PANEL_BREAKS", Title = "Разрывы коридора" };
+            // ---------------- Редактирование коридора ----------------
+            var breaks = new RwPanelDef { Id = "RW_PANEL_BREAKS", Title = "Редактирование коридора" };
             breaks.Columns.Add(RwColumn.Big(new RwButton("RW_LINKPROFILECORRIDOR", "Связать",
                 "Связать вид профиля с коридором (мастер).",
                 RwGlyph.Link, RwBadge.Plus, RwIcons.Breaks)));
@@ -126,38 +131,31 @@ namespace Civil3D_commands.Ui
                     RwGlyph.Marker, RwBadge.Refresh, RwIcons.Breaks)));
             breaks.Columns.Add(RwColumn.Small(
                 new RwButton("RW_SAVEBREAKS", "Сохранить", "Записать модель разрывов в чертёж.",
-                    RwGlyph.Marker, RwBadge.Save, RwIcons.Breaks)));
+                    RwGlyph.Marker, RwBadge.Save, RwIcons.Breaks),
+                new RwButton("RW_BREAKDIAG", "Диагностика", "Диагностика связи, маркеров и областей коридора.",
+                    RwGlyph.Marker, RwBadge.Info, RwIcons.Service)));
             panels.Add(breaks);
 
-            // ---------------- Отметки разрезов ----------------
-            var sections = new RwPanelDef { Id = "RW_PANEL_SECTIONS", Title = "Отметки разрезов" };
+            // ---------------- Сечения коридора на профиле ----------------
+            var sections = new RwPanelDef { Id = "RW_PANEL_SECTIONS", Title = "Сечения коридора на профиле" };
             sections.Columns.Add(RwColumn.Big(new RwButton("RW_SECTIONMARKS", "Вынести сечения",
                 "Вынести отметки разрезов на профиль по линиям выборки.",
                 RwGlyph.Section, RwBadge.Plus, RwIcons.Sections)));
             sections.Columns.Add(RwColumn.Big(new RwButton("RW_SECTIONMARKEDIT", "Править отметки",
                 "Блок, разворот, удаление и обновление отметок разрезов.",
                 RwGlyph.Section, RwBadge.Edit, RwIcons.Sections)));
+            sections.Columns.Add(RwColumn.Small(
+                new RwButton("RW_SECTIONMARKDIAG", "Диагностика", "Диагностика отметок разрезов.",
+                    RwGlyph.Section, RwBadge.Info, RwIcons.Service)));
             panels.Add(sections);
 
             // ---------------- Коридор ----------------
+            // На ленте оставлена одна команда; прочие (поверхности, переименование подсборок,
+            // нарезка, ступени, очистка экспорта) в коде есть, но с ленты убраны как неактуальные.
             var corridor = new RwPanelDef { Id = "RW_PANEL_CORRIDOR", Title = "Коридор" };
-            corridor.Columns.Add(RwColumn.Big(new RwButton("RW_CREATESURFACES", "Поверхности",
-                "Создать поверхности коридора.",
-                RwGlyph.Surface, RwBadge.Plus, RwIcons.Corridor)));
-            corridor.Columns.Add(RwColumn.Small(
-                new RwButton("RW_RENAMESUBS", "Переименовать", "Переименовать подсборки и области коридора.",
-                    RwGlyph.Corridor, RwBadge.Edit, RwIcons.Corridor),
-                new RwButton("RW_SPLITCORRBYPROF", "Нарезка по профилю", "Нарезать коридор по профилю.",
-                    RwGlyph.Corridor, RwBadge.Arrows, RwIcons.Corridor),
-                new RwButton("RW_ADDSTEPS", "Ступени", "Добавить ступени в профиль коридора.",
-                    RwGlyph.Step, RwBadge.Plus, RwIcons.Corridor)));
-            corridor.Columns.Add(RwColumn.Small(
-                new RwButton("RW_DELETESURF", "Удалить поверхности", "Удалить поверхности коридора.",
-                    RwGlyph.Surface, RwBadge.Delete, RwIcons.Corridor),
-                new RwButton("RW_ExtractCorridorPolylines", "Полилинии", "Полилинии из коридора по группировке Z.",
-                    RwGlyph.Corridor, RwBadge.Project, RwIcons.Corridor),
-                new RwButton("RW_CLEANEXPORT", "Очистка экспорта", "Удалить слои после экспорта коридора в DWG.",
-                    RwGlyph.Layers, RwBadge.Delete, RwIcons.Corridor)));
+            corridor.Columns.Add(RwColumn.Big(new RwButton("RW_ExtractCorridorPolylines", "Полилинии",
+                "Полилинии из коридора по группировке Z.",
+                RwGlyph.Corridor, RwBadge.Project, RwIcons.Corridor)));
             panels.Add(corridor);
 
             // ---------------- Ведомости и свойства ----------------
@@ -166,8 +164,6 @@ namespace Civil3D_commands.Ui
                 "Ведомость материалов стены с таблицей.",
                 RwGlyph.List, RwBadge.Plus, RwIcons.Reports)));
             reports.Columns.Add(RwColumn.Small(
-                new RwButton("RW_WallPolylines", "Полилинии стены", "Полилинии стены для ведомости.",
-                    RwGlyph.Area, RwBadge.Project, RwIcons.Reports),
                 new RwButton("RW_AddGeoPropsToPropertySet", "Геосвойства", "Добавить геосвойства в набор характеристик.",
                     RwGlyph.Table, RwBadge.Gear, RwIcons.Reports)));
             panels.Add(reports);
@@ -180,24 +176,10 @@ namespace Civil3D_commands.Ui
                 RwGlyph.Crosshair, RwBadge.None, RwIcons.General, transparent: true)));
             general.Columns.Add(RwColumn.Small(
                 new RwButton("PTPOFF", "Выключить", "Выключить режим «Точка по профилю».",
-                    RwGlyph.Crosshair, RwBadge.Delete, RwIcons.General, transparent: true)));
-            panels.Add(general);
-
-            // ---------------- Диагностика ----------------
-            var service = new RwPanelDef { Id = "RW_PANEL_SERVICE", Title = "Диагностика" };
-            service.Columns.Add(RwColumn.Small(
-                new RwButton("RW_BREAKDIAG", "Разрывы", "Диагностика связи, маркеров и областей коридора.",
-                    RwGlyph.Marker, RwBadge.Info, RwIcons.Service),
-                new RwButton("RW_FacingDiag", "Облицовка", "Счётчики оверрула облицовки.",
-                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service),
-                new RwButton("RW_FacingAngle", "Угол облицовки", "Диагностика поворота облицовки.",
-                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service)));
-            service.Columns.Add(RwColumn.Small(
-                new RwButton("RW_SECTIONMARKDIAG", "Отметки", "Диагностика отметок разрезов.",
-                    RwGlyph.Section, RwBadge.Info, RwIcons.Service),
-                new RwButton("PTPDIAG", "Точка по профилю", "Диагностика прозрачной команды.",
+                    RwGlyph.Crosshair, RwBadge.Delete, RwIcons.General, transparent: true),
+                new RwButton("PTPDIAG", "Диагностика", "Диагностика прозрачной команды.",
                     RwGlyph.Crosshair, RwBadge.Info, RwIcons.Service)));
-            panels.Add(service);
+            panels.Add(general);
 
             return panels;
         }
