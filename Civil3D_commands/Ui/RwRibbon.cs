@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
 using Autodesk.Windows;
+using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 namespace Civil3D_commands.Ui
 {
@@ -196,21 +197,87 @@ namespace Civil3D_commands.Ui
         public const string TabId = "RW_TAB_MAIN";
         public const string TabTitle = "RW Стена";
 
-        private static bool _waiting;
+        private static bool _hooked;
+        private static bool _building;
+        private static int _idleLeft;
         private static readonly RwCommandHandler Handler = new RwCommandHandler();
 
+        // Счётчики для RW_RIBBON: по ним видно, возвращалась ли вкладка сама.
+        public static int Restored;
+        public static string LastError;
+
+        /// <summary>
+        /// Создать вкладку и следить за ней. Смена рабочего пространства («Рисование
+        /// и аннотации» и обратно) заставляет AutoCAD пересобрать ленту из своих
+        /// настроек, и вкладка, созданная кодом, пропадает. Поэтому одного создания
+        /// при загрузке мало: вкладка возвращается по трём поводам — инициализация
+        /// элементов ленты, смена WSCURRENT (с повторами в Idle, потому что лента
+        /// пересобирается уже ПОСЛЕ события) и активация документа.
+        /// </summary>
         public static void Create()
         {
+            Hook();
+            EnsureTab();
+        }
+
+        private static void Hook()
+        {
+            if (_hooked) return;
+            _hooked = true;
+
+            ComponentManager.ItemInitialized += (s, e) => EnsureTab();
+            AcAp.SystemVariableChanged += OnSystemVariableChanged;
+            AcAp.DocumentManager.DocumentActivated += (s, e) => EnsureTab();
+        }
+
+        private static void OnSystemVariableChanged(object sender, SystemVariableChangedEventArgs e)
+        {
+            if (!string.Equals(e.Name, "WSCURRENT", StringComparison.OrdinalIgnoreCase)) return;
+
+            // Лента пересобирается после события, а не во время: проверяем несколько раз.
+            if (_idleLeft == 0) AcAp.Idle += OnIdle;
+            _idleLeft = 60;
+        }
+
+        private static void OnIdle(object sender, EventArgs e)
+        {
+            if (EnsureTab() || --_idleLeft <= 0)
+            {
+                _idleLeft = 0;
+                AcAp.Idle -= OnIdle;
+            }
+        }
+
+        /// <summary>
+        /// Вкладка есть на ленте? Нет — построить. false — ленты ещё нет или вкладки
+        /// пока нет (повторим на следующем поводе).
+        /// </summary>
+        private static bool EnsureTab()
+        {
+            if (_building) return false;
+
             RibbonControl ribbon = ComponentManager.Ribbon;
-            if (ribbon != null)
+            if (ribbon == null) return false;
+
+            if (ribbon.Tabs.Any(t => t.Id == TabId)) return true;
+
+            _building = true;
+            try
             {
                 Build(ribbon);
-                return;
+                Restored++;
+                return true;
             }
-
-            if (_waiting) return;
-            _waiting = true;
-            ComponentManager.ItemInitialized += OnItemInitialized;
+            catch (System.Exception ex)
+            {
+                // лента — удобство, а не механика
+                LastError = ex.Message;
+                return false;
+            }
+            finally
+            {
+                _building = false;
+            }
         }
 
         /// <summary>Открыть вкладку (если она есть).</summary>
@@ -219,18 +286,6 @@ namespace Civil3D_commands.Ui
             RibbonControl ribbon = ComponentManager.Ribbon;
             RibbonTab tab = ribbon?.Tabs.FirstOrDefault(t => t.Id == TabId);
             if (tab != null) tab.IsActive = true;
-        }
-
-        private static void OnItemInitialized(object sender, RibbonItemEventArgs e)
-        {
-            RibbonControl ribbon = ComponentManager.Ribbon;
-            if (ribbon == null) return;
-
-            ComponentManager.ItemInitialized -= OnItemInitialized;
-            _waiting = false;
-
-            try { Build(ribbon); }
-            catch (System.Exception) { /* лента — удобство, а не механика */ }
         }
 
         /// <summary>Построить вкладку. Идемпотентно: прежняя вкладка с тем же Id убирается.</summary>

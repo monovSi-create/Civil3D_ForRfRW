@@ -16,6 +16,12 @@ namespace Civil3D_commands.Ui
         {
             RwRibbon.Create();
             RwRibbon.Activate();
+
+            // Сколько раз вкладка возвращалась сама после смены рабочего пространства.
+            Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?
+                .Editor.WriteMessage(string.Format(
+                    "\nВкладка «RW Стена»: восстановлена автоматически {0} раз. Ошибка: {1}",
+                    RwRibbon.Restored, RwRibbon.LastError ?? "(нет)"));
         }
     }
 }
