@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MseSa.Core\MseSa.Core.csproj" />
+    <Compile Include="..\MseSa.Cli\SampleModels.cs" Link="SampleModels.cs" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Генератор: модель сечения -> C# -> Roslyn -> DLL + .atc + значок -> .pkt.
+    Исходники ядра (MseSa.Core) встраиваются в проект как ресурсы и компилируются вместе
+    с подсборкой: один DLL на пакет, без общей библиотеки (общая по имени сборки склеилась бы
+    между пакетами при загрузке в Civil 3D).
+    Сборка идёт под ту платформу, в которой запущен редактор: net48 для Civil 3D 2024,
+    net8.0-windows для 2025-2026.
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MseSa.Generation</RootNamespace>
+    <AssemblyName>MseSa.Generator</AssemblyName>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <ProjectReference Include="..\MseSa.Core\MseSa.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+
+  <!-- LogicalName задан явно: «.cs» перед расширением MSBuild читает как код культуры. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\MseSa.Core\**\*.cs" Exclude="..\MseSa.Core\bin\**;..\MseSa.Core\obj\**"
+                      LogicalName="core/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Templates\*.txt" LogicalName="tpl/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

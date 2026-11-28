@@ -15,8 +15,9 @@ namespace MseSa.Engine
 
     /// <summary>
     /// Куда складывается построенная геометрия. В коридоре это точки, связи и фигуры Civil 3D,
-    /// в редакторе — коллекция для рисования. Координаты уже абсолютные (сторона и точка
-    /// присоединения учтены движком).
+    /// в редакторе — коллекция для рисования. Координаты ОТНОСИТЕЛЬНЫЕ — от точки присоединения
+    /// подсборки, как у <c>Points.Add</c> в Civil 3D (штатный BasicLane строит от нуля), со стороной,
+    /// уже учтённой движком (слева смещение отрицательное).
     /// </summary>
     public interface IGeometrySink
     {
@@ -45,11 +46,15 @@ namespace MseSa.Engine
         }
     }
 
-    /// <summary>Параметры запуска: где стоит начало подсборки и в какую сторону от оси она смотрит.</summary>
+    /// <summary>Параметры запуска: в какую сторону от оси смотрит подсборка и где стоит её начало по высоте.</summary>
     public sealed class RunOptions
     {
-        public double OriginOffset;
+        /// <summary>
+        /// Отметка точки присоединения. На геометрию не влияет (она относительная), а нужна
+        /// выражениям и правилам вдоль коридора: <c>originElevation</c>.
+        /// </summary>
         public double OriginElevation;
+
         public double Flip = 1.0;               // 1 — справа, -1 — слева
         public int MaxSteps = 200000;           // предохранитель от бесконечных циклов
     }
@@ -211,8 +216,7 @@ namespace MseSa.Engine
                                               o.ToString(CultureInfo.InvariantCulture) + "; " +
                                               e.ToString(CultureInfo.InvariantCulture) + ")");
 
-                object handle = _sink.AddPoint(
-                    _opt.OriginOffset + _opt.Flip * o, _opt.OriginElevation + e, pt.Codes);
+                object handle = _sink.AddPoint(_opt.Flip * o, e, pt.Codes);
 
                 scope.Set(pt.Name, new PointValue { Handle = handle, O = o, E = e });
             }

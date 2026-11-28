@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.Civil;
+using Autodesk.Civil.DatabaseServices;
+using Autodesk.Civil.Runtime;
+using MseSa.Along;
+using MseSa.Engine;
+using MseSa.Expr;
+using MseSa.Model;
+using CivilPoint = Autodesk.Civil.DatabaseServices.Point;
+using CivilLink = Autodesk.Civil.DatabaseServices.Link;
+
+namespace MseSa
+{
+    /// <summary>
+    /// Подсборка, которая строится по модели: параметры и цели объявляются из модели, а Draw
+    /// запускает движок и складывает геометрию в Civil 3D. Класс, который создаёт генератор, только
+    /// отдаёт сюда текст модели (JSON). Координаты точек — относительно точки присоединения,
+    /// как у штатных подсборок.
+    /// </summary>
+    public abstract class MseModelSubassembly : MseSubassembly
+    {
+        /// <summary>Модель сечения в JSON. Задаётся классом, созданным генератором.</summary>
+        protected abstract string ModelText { get; }
+
+        private static readonly Dictionary<string, SectionModel> Cache = new Dictionary<string, SectionModel>();
+
+        private SectionModel Model
+        {
+            get
+            {
+                string key = GetType().FullName;
+                lock (Cache)
+                {
+                    SectionModel m;
+                    if (!Cache.TryGetValue(key, out m))
+                    {
+                        m = MseSa.Model.ModelJson.FromJson(ModelText);
+                        Cache[key] = m;
+                    }
+
+                    return m;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        //  ОБЪЯВЛЕНИЕ ЦЕЛЕЙ И ПАРАМЕТРОВ
+        // ------------------------------------------------------------------
+
+        protected override void GetLogicalNamesImpl(CorridorState state)
+        {
+            foreach (TargetDef t in Model.Targets)
+            {
+                // Цель — параметр Long, чьё значение — тип цели.
+                ParamLong p = state.ParamsLong.Add(t.Name, (int)LogicalType(t.Kind));
+                p.DisplayName = t.DisplayOrName;
+                if (!string.IsNullOrEmpty(t.Description)) p.Description = t.Description;
+            }
+        }
+
+        private static ParamLogicalNameType LogicalType(TargetKind kind)
+        {
+            switch (kind)
+            {
+                case TargetKind.Offset: return ParamLogicalNameType.OffsetTarget;
+                case TargetKind.Surface: return ParamLogicalNameType.Surface;
+                default: return ParamLogicalNameType.ElevationTarget;
+            }
+        }
+
+        protected override void GetInputParametersImpl(CorridorState state)
+        {
+            foreach (ParamDef d in Model.Params) Declare(state, d, d.Default);
+        }
+
+        private static void Declare(CorridorState state, ParamDef d, object value)
+        {
+            string description = string.IsNullOrEmpty(d.Description) ? null : d.Description;
+
+            switch (d.Kind)
+            {
+                case ParamKind.Double:
+                {
+                    ParamDouble p = state.ParamsDouble.Add(d.Name, ToDouble(value));
+                    p.DisplayName = d.DisplayOrName;
+                    if (description != null) p.Description = description;
+                    break;
+                }
+                case ParamKind.String:
+                {
+                    ParamString p = state.ParamsString.Add(d.Name, Convert.ToString(value, CultureInfo.InvariantCulture));
+                    p.DisplayName = d.DisplayOrName;
+                    if (description != null) p.Description = description;
+                    break;
+                }
+                default:
+                {
+                    // Long, перечисление и «да/нет» — параметры Long. «Да/нет» в Civil 3D — список с двумя значениями.
+                    int number = value is bool ? ((bool)value ? 1 : 0) : (int)Math.Round(ToDouble(value));
+                    ParamLong p = state.ParamsLong.Add(d.Name, number);
+                    p.DisplayName = d.DisplayOrName;
+                    if (description != null) p.Description = description;
+
+                    if (d.Kind == ParamKind.Enum)
+                    {
+                        foreach (EnumItem item in d.Items) p.AddEnumData(item.Key, item.Display, item.Value);
+                    }
+                    else if (d.Kind == ParamKind.Bool)
+                    {
+                        p.AddEnumData("No", "Нет", 0);
+                        p.AddEnumData("Yes", "Да", 1);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        private static double ToDouble(object v)
+        {
+            if (v is double) return (double)v;
+            if (v is bool) return (bool)v ? 1.0 : 0.0;
+            double d;
+            return double.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture), NumberStyles.Float,
+                                   CultureInfo.InvariantCulture, out d) ? d : 0.0;
+        }
+
+        // ------------------------------------------------------------------
+        //  ПОСТРОЕНИЕ
+        // ------------------------------------------------------------------
+
+        protected override void DrawImpl(CorridorState state)
+        {
+            SectionModel m = Model;
+            bool layout = state.Mode == CorridorMode.Layout;
+            string source = GetType().Name;
+
+            Dictionary<string, object> values = ReadParams(state, m, source);
+
+            // Сторона: параметр Side, 0 — справа, 1 — слева (как у штатных подсборок).
+            double flip = 1.0;
+            object side;
+            if (values.TryGetValue("Side", out side) && Math.Abs(ToDouble(side) - 1.0) < 1e-9) flip = -1.0;
+
+            // Точка присоединения. В режиме шаблона цели и коридора нет — всё нули.
+            double station = 0.0, originOffset = 0.0, originElevation = 0.0;
+            ObjectId alignmentId = ObjectId.Null;
+
+            if (!layout)
+            {
+                if (state.Mode == CorridorMode.None) throw new System.Exception("NONE");
+
+                station = state.CurrentStation;
+
+                // Смещённая трасса с фиксированным смещением: считаем от базовой линии (как Utilities.GetAlignmentAndOrigin).
+                if (state.CurrentAlignmentIsOffsetAlignment && state.CurrentAssemblyOffsetIsFixed)
+                {
+                    alignmentId = state.CurrentBaselineId;
+                    originOffset = state.CurrentOffset + state.CurrentAssemblyFixedOffset;
+                    originElevation = state.CurrentElevation + state.CurrentAssemblyFixedElevation;
+                }
+                else
+                {
+                    alignmentId = state.CurrentAlignmentId;
+                    originOffset = state.CurrentOffset;
+                    originElevation = state.CurrentElevation;
+                }
+            }
+
+            var targets = new Dictionary<string, double>();
+            if (!layout)
+                foreach (TargetDef t in m.Targets)
+                    targets[t.Name] = ReadTarget(state, t, alignmentId, station, originOffset, originElevation, flip, source);
+
+            var context = new Dictionary<string, object>();
+            context["isLayout"] = layout;
+            context["station"] = station;
+            context["regionStart"] = layout ? 0.0 : state.CurrentRegionStartStation;
+            context["regionEnd"] = layout ? 0.0 : state.CurrentRegionEndStation;
+            context["distFromStart"] = layout ? 0.0 : station - state.CurrentRegionStartStation;
+            context["distToEnd"] = layout ? 0.0 : state.CurrentRegionEndStation - station;
+
+            bool startStep = false, endStep = false;
+            if (!layout)
+            {
+                try
+                {
+                    IProfileSource profile = CivilProfile.Open(state.CurrentProfileId);
+                    AlongRules.DetectSteps(profile, state.CurrentRegionStartStation, state.CurrentRegionEndStation,
+                                           0.01, out startStep, out endStep);
+                }
+                catch (System.Exception)
+                {
+                    Warn(state, CorridorError.ElevationAtStationNotFound,
+                         "не удалось определить скачки профиля на границах области", source);
+                }
+            }
+
+            context["hasStartStep"] = startStep;
+            context["hasEndStep"] = endStep;
+
+            var options = new RunOptions { Flip = flip, OriginElevation = originElevation };
+            Scope scope = SectionEngine.CreateScope(m, values, targets, context, options);
+            SectionEngine.Run(m, scope, new CivilSink(state), options);
+
+            // Как и штатные подсборки, возвращаем в коридор фактические значения входных параметров.
+            foreach (ParamDef d in m.Params) Declare(state, d, values[d.Name]);
+        }
+
+        private static Dictionary<string, object> ReadParams(CorridorState state, SectionModel m, string source)
+        {
+            var values = new Dictionary<string, object>();
+            foreach (ParamDef d in m.Params)
+            {
+                object v;
+                try
+                {
+                    switch (d.Kind)
+                    {
+                        case ParamKind.Double: v = state.ParamsDouble.Value(d.Name); break;
+                        case ParamKind.String: v = state.ParamsString.Value(d.Name); break;
+                        case ParamKind.Bool: v = state.ParamsLong.Value(d.Name) != 0; break;
+                        default: v = (double)state.ParamsLong.Value(d.Name); break;
+                    }
+                }
+                catch (System.Exception)
+                {
+                    v = d.Default;      // параметр мог не прийти (пакет старой версии)
+                }
+
+                // Проверка ввода, как у штатных подсборок: ошибка в журнал и значение по умолчанию.
+                if (v is double)
+                {
+                    double x = (double)v;
+                    if (d.Min.HasValue && x < d.Min.Value)
+                    {
+                        Fail(state, CorridorError.ValueTooSmall, d.Name, source);
+                        v = d.Default;
+                    }
+                    else if (d.Max.HasValue && x > d.Max.Value)
+                    {
+                        Fail(state, CorridorError.ValueTooLarge, d.Name, source);
+                        v = d.Default;
+                    }
+                }
+
+                values[d.Name] = v;
+            }
+
+            return values;
+        }
+
+        // ------------------------------------------------------------------
+        //  ЦЕЛИ
+        // ------------------------------------------------------------------
+
+        private static double ReadTarget(CorridorState state, TargetDef t, ObjectId alignmentId, double station,
+                                         double originOffset, double originElevation, double flip, string source)
+        {
+            try
+            {
+                switch (t.Kind)
+                {
+                    case TargetKind.Elevation:
+                    {
+                        SlopeElevationTarget target = TryGet<SlopeElevationTarget>(() => state.ParamsElevationTarget.Value(t.Name));
+                        if (target == null) return double.NaN;
+
+                        AlignmentSide side = flip < 0.0 ? AlignmentSide.Left : AlignmentSide.Right;
+                        double elevation;
+                        try { elevation = target.GetElevation(alignmentId, station, side); }
+                        catch (System.Exception) { elevation = target.GetElevation(alignmentId, station); }
+                        return elevation - originElevation;
+                    }
+
+                    case TargetKind.Offset:
+                    {
+                        WidthOffsetTarget target = TryGet<WidthOffsetTarget>(() => state.ParamsOffsetTarget.Value(t.Name));
+                        if (target == null) return double.NaN;
+
+                        double x = 0.0, y = 0.0;
+                        double distance = target.GetDistanceToAlignment(alignmentId, station, AlignmentSide.Both, ref x, ref y);
+                        return (distance - originOffset) * flip;      // от точки присоединения, наружу
+                    }
+
+                    default:
+                    {
+                        ObjectId surfaceId = TryGetId(() => state.ParamsSurface.Value(t.Name));
+                        if (surfaceId.IsNull) return double.NaN;
+
+                        var tm = HostApplicationServices.WorkingDatabase.TransactionManager;
+                        var surface = tm.GetObject(surfaceId, OpenMode.ForRead) as Autodesk.Civil.DatabaseServices.Surface;
+                        var alignment = tm.GetObject(alignmentId, OpenMode.ForRead) as Alignment;
+                        if (surface == null || alignment == null) return double.NaN;
+
+                        // Поверхность читается на оси точки присоединения.
+                        double px = 0.0, py = 0.0;
+                        alignment.PointLocation(station, originOffset, ref px, ref py);
+                        return surface.FindElevationAtXY(px, py) - originElevation;
+                    }
+                }
+            }
+            catch (System.Exception)
+            {
+                Warn(state, CorridorError.LogicalNameNotFound, t.Name, source);
+                return double.NaN;
+            }
+        }
+
+        private static T TryGet<T>(Func<T> read) where T : class
+        {
+            try { return read(); }
+            catch (System.Exception) { return null; }
+        }
+
+        private static ObjectId TryGetId(Func<ObjectId> read)
+        {
+            try { return read(); }
+            catch (System.Exception) { return ObjectId.Null; }
+        }
+    }
+
+    /// <summary>Складывает геометрию движка в точки, связи и фигуры Civil 3D.</summary>
+    internal sealed class CivilSink : IGeometrySink
+    {
+        private readonly CorridorState _state;
+
+        public CivilSink(CorridorState state) { _state = state; }
+
+        public object AddPoint(double offset, double elevation, IList<string> codes)
+        {
+            if (codes != null && codes.Count > 0)
+            {
+                var array = new string[codes.Count];
+                codes.CopyTo(array, 0);
+                return _state.Points.Add(offset, elevation, array);
+            }
+
+            return _state.Points.Add(offset, elevation, "");
+        }
+
+        public object AddLink(object from, object to, IList<string> codes)
+        {
+            var a = (CivilPoint)from;
+            var b = (CivilPoint)to;
+
+            if (codes != null && codes.Count > 0)
+            {
+                var array = new string[codes.Count];
+                codes.CopyTo(array, 0);
+                return _state.Links.Add(a, b, array);
+            }
+
+            return _state.Links.Add(a, b, "");
+        }
+
+        public void AddShape(IList<object> links, IList<string> codes)
+        {
+            var array = new CivilLink[links.Count];
+            for (int i = 0; i < array.Length; i++) array[i] = (CivilLink)links[i];
+
+            var shapeCodes = new string[codes == null ? 0 : codes.Count];
+            if (codes != null) codes.CopyTo(shapeCodes, 0);
+            _state.Shapes.Add(array, shapeCodes);
+        }
+    }
+
+    /// <summary>Профиль Civil 3D для правил вдоль коридора: отметка в пикете и прямолинейные участки.</summary>
+    internal sealed class CivilProfile : IProfileSource
+    {
+        private readonly Autodesk.Civil.DatabaseServices.Profile _profile;
+
+        private CivilProfile(Autodesk.Civil.DatabaseServices.Profile profile) { _profile = profile; }
+
+        public static IProfileSource Open(ObjectId profileId)
+        {
+            var tm = HostApplicationServices.WorkingDatabase.TransactionManager;
+            var p = tm.GetObject(profileId, OpenMode.ForRead) as Autodesk.Civil.DatabaseServices.Profile;
+            return p == null ? null : new CivilProfile(p);
+        }
+
+        public double ElevationAt(double station)
+        {
+            return _profile.ElevationAt(station);
+        }
+
+        public IList<ProfileSegment> Tangents()
+        {
+            var list = new List<ProfileSegment>();
+            foreach (ProfileEntity e in _profile.Entities)
+            {
+                if (e.EntityType != ProfileEntityType.Tangent) continue;
+                list.Add(new ProfileSegment(e.StartStation, e.StartElevation, e.EndStation, e.EndElevation));
+            }
+
+            return list;
+        }
+    }
+}

@@ -7,6 +7,7 @@ using MseSa.Engine;
 using MseSa.Expr;
 using MseSa.Json;
 using MseSa.Model;
+using MseSa.Validation;
 
 namespace MseSa.CoreTests
 {
@@ -31,6 +32,8 @@ namespace MseSa.CoreTests
             Run("Движок: ошибки", EngineErrors);
             Run("Модель: JSON", ModelRoundTrip);
             Run("Правила вдоль коридора", AlongTests);
+            Run("Проверка модели", ValidationTests);
+            Run("Образец: стена слоями", SampleTests);
 
             Console.WriteLine();
             Console.WriteLine("Прошло: " + _passed + ", упало: " + _failed);
@@ -234,10 +237,16 @@ namespace MseSa.CoreTests
             Check(g.Shapes[0].Codes[0] == "Блок" && g.Links[0].Codes[0] == "L_B", "коды фигуры и связей");
             Check(g.Shapes[0].Vertices().Count == 4, "вершины контура без повтора первой");
 
-            // Левая сторона и смещённое начало: смещение зеркалится, отметка сдвигается.
-            g = RunModel(SimpleModel(), new RunOptions { Flip = -1.0, OriginOffset = 10.0, OriginElevation = 100.0 });
-            Near(g.Points[1].Offset, 8.0, "левая сторона: 10 - 2");
-            Near(g.Points[3].Elevation, 100.5, "отметка от точки присоединения");
+            // Левая сторона: смещение зеркалится. Координаты относительные — отметка начала
+            // на них не влияет (она нужна только выражениям как originElevation).
+            g = RunModel(SimpleModel(), new RunOptions { Flip = -1.0, OriginElevation = 100.0 });
+            Near(g.Points[1].Offset, -2.0, "левая сторона: смещение отрицательное");
+            Near(g.Points[3].Elevation, 0.5, "координаты относительны точки присоединения");
+
+            var origin = new SectionModel();
+            origin.Steps.Add(new PointStep { Name = "P", Offset = "0", Elevation = "originElevation" });
+            Near(RunModel(origin, new RunOptions { OriginElevation = 12.5 }).Points[0].Elevation, 12.5,
+                 "originElevation доступна выражениям");
 
             // Значения параметров поверх умолчаний.
             var pv = new Dictionary<string, object> { { "Width", 3.0 }, { "Height", 1.0 } };
@@ -544,6 +553,178 @@ namespace MseSa.CoreTests
             Check(all.Select(r => r.Station).SequenceEqual(all.Select(r => r.Station).OrderBy(v => v)), "запросы упорядочены по пикету");
             Check(all.Any(r => r.Description == "доп.сечения трубы") && all.Any(r => r.Description == "скачок засыпки"),
                   "у запросов есть метки правил");
+        }
+
+        // ------------------------------------------------------------------
+        //  Проверка модели
+        // ------------------------------------------------------------------
+
+        // ------------------------------------------------------------------
+        //  Образцовая модель (та же, что собирает MseSa.Cli sample)
+        // ------------------------------------------------------------------
+
+        private static void SampleTests()
+        {
+            SectionModel wall = MseSa.Cli.SampleModels.LayerWall();
+            Check(ModelValidator.Validate(wall).Count == 0, "образец проходит проверку без замечаний");
+            Check(ModelJson.ToJson(ModelJson.FromJson(ModelJson.ToJson(wall))) == ModelJson.ToJson(wall), "образец переживает JSON");
+
+            // Без целей: 4 слоя по параметру. Основание и облицовка по фигуре, четыре слоя засыпки.
+            GeometryCollector g = RunModel(wall, new RunOptions());
+            Check(g.Shapes.Count == 6, "без целей: 6 фигур (основание, облицовка, 4 слоя), получено " + g.Shapes.Count);
+            Check(g.Links.Count(l => l.Codes.Contains("Георешётка")) == 4, "без целей: 4 георешётки");
+            Near(g.Points.Max(p => p.Elevation), 1.8, "высота по параметрам: 4 × 0.45");
+            Near(g.Points.Max(p => p.Offset), 3.3, "ширина по параметрам: облицовка + георешётки");
+
+            // Верхний профиль задан: высота 1.0 — три слоя, верхний неполный, георешётки только на полных.
+            var tv = new Dictionary<string, double> { { "TopProfile", 1.0 } };
+            g = RunModel(wall, new RunOptions(), null, tv);
+            Check(g.Shapes.Count == 5, "высота 1.0: 5 фигур (3 слоя), получено " + g.Shapes.Count);
+            Check(g.Links.Count(l => l.Codes.Contains("Георешётка")) == 2, "высота 1.0: 2 георешётки (верхний слой неполный)");
+            Near(g.Points.Max(p => p.Elevation), 1.0, "верх стены — по цели");
+            Near(g.Shapes.Last().Vertices().Max(p => p.Elevation), 1.0, "верх последнего слоя упирается в профиль");
+
+            // Граница засыпки задана: ширина берётся от цели.
+            var bv = new Dictionary<string, double> { { "BackBoundary", 2.0 } };
+            g = RunModel(wall, new RunOptions(), null, bv);
+            Near(g.Points.Max(p => p.Offset), 2.0, "ширина — по границе засыпки");
+
+            // Слева все смещения зеркалятся, высоты прежние.
+            g = RunModel(wall, new RunOptions { Flip = -1.0 });
+            Near(g.Points.Min(p => p.Offset), -3.3, "слева: смещения отрицательные");
+            Near(g.Points.Max(p => p.Offset), 0.0, "слева: ничего правее оси");
+
+            // Лицевая грань облицовки получила дополнительный код ребра.
+            Check(g.Links.Any(l => l.Codes.Contains("Лицо")), "код «Лицо» на грани облицовки");
+
+            // Правила вдоль коридора на образце: профиль растёт 0 → 2 на 20 м.
+            var ramp = new PolylineProfile(0, 0, 20, 2);
+            var ctx = Ctx(0, 20, ramp, ramp);
+            ctx.Scope.Set("LayerStep", 0.45);
+            ctx.Scope.Set("DrainStep", 5.0);
+            List<StationRequest> st = AlongRules.Compute(wall, ctx);
+            Check(st.Count(r => r.Description == "доп.сечения дренажа") == 3, "дренаж: сечения 5, 10, 15");
+            Check(st.Count(r => r.Description == "скачок засыпки") == 8, "засыпка: 4 уровня (0.45…1.8) × пара = 8, получено " +
+                  st.Count(r => r.Description == "скачок засыпки"));
+        }
+
+        private static List<Issue> Errors(SectionModel m)
+        {
+            return ModelValidator.Validate(m).Where(i => i.Severity == Severity.Error).ToList();
+        }
+
+        private static bool HasError(SectionModel m, string fragment)
+        {
+            return Errors(m).Any(i => i.Message.Contains(fragment) || i.Path.Contains(fragment));
+        }
+
+        private static void ValidationTests()
+        {
+            List<Issue> all = ModelValidator.Validate(FullModel());
+            Check(all.Count == 0, "полная модель без замечаний: " + string.Join("; ", all));
+
+            // Имена.
+            var bad = FullModel();
+            bad.Params[2].Name = "Шаг";
+            Check(HasError(bad, "латиницы"), "русское имя параметра отвергается");
+
+            bad = FullModel();
+            bad.Params.Add(new ParamDef { Name = "Thick", Kind = ParamKind.Double, Default = 1.0 });
+            Check(HasError(bad, "повторяется"), "повтор имени параметра");
+
+            bad = FullModel();
+            bad.Params.Add(new ParamDef { Name = "station", Kind = ParamKind.Double, Default = 1.0 });
+            Check(HasError(bad, "зарезервировано"), "имя контекста занято");
+
+            bad = FullModel();
+            bad.Name = "1 Стена";
+            Check(HasError(bad, "имя «1 Стена»"), "имя модели с цифры и с пробелом");
+
+            bad = FullModel();
+            bad.Targets.Add(new TargetDef { Name = "Layers", Kind = TargetKind.Offset });
+            Check(HasError(bad, "совпадает с параметром"), "цель с именем параметра");
+
+            // Выражения.
+            bad = FullModel();
+            ((PointStep)((IfStep)bad.Steps[1]).Then[0]).Elevation = "Heigth * 2";
+            Check(HasError(bad, "Heigth"), "опечатка в имени называет это имя");
+
+            bad = FullModel();
+            ((PointStep)((IfStep)bad.Steps[1]).Then[0]).Offset = "1 +";
+            Check(HasError(bad, "оборвано"), "синтаксическая ошибка выражения");
+
+            bad = FullModel();
+            bad.Steps.Add(new PointStep { Name = "Z", Offset = "i", Elevation = "0" });
+            Check(HasError(bad, "«i»"), "счётчик цикла не виден за циклом");
+
+            bad = FullModel();
+            bad.Steps.Insert(0, new PointStep { Name = "Z", Offset = "Later.o", Elevation = "0" });
+            Check(HasError(bad, "Later.o"), "точка используется до создания");
+
+            bad = FullModel();
+            bad.Steps.Add(new PointStep { Name = "Q", Offset = "0", Elevation = "0" });
+            bad.Steps.Add(new PointStep { Name = "Z", Offset = "Q.x", Elevation = "0" });
+            Check(HasError(bad, "поля «x»"), "неизвестное поле точки");
+
+            bad = FullModel();
+            bad.Steps.Add(new PointStep { Name = "Z", Offset = "D.o", Elevation = "0" });
+            Check(HasError(bad, "D.o"), "точка из ветки if не видна снаружи");
+
+            // Ссылки на точки.
+            bad = FullModel();
+            bad.Steps.Add(new LinkStep { From = "D", To = "Nope" });
+            Check(HasError(bad, "Nope"), "связь на несуществующую точку");
+
+            bad = FullModel();
+            bad.Steps.Add(new PathStep { Points = { "D" } });
+            Check(HasError(bad, "не меньше двух"), "цепочка из одной точки");
+
+            // Переменные из let живут дальше своей строки.
+            var lets = new SectionModel { Name = "L" };
+            lets.Steps.Add(new LetStep { Name = "h", Value = "1" });
+            lets.Steps.Add(new PointStep { Name = "P", Offset = "h", Elevation = "h + 1" });
+            Check(Errors(lets).Count == 0, "переменная let доступна следующим шагам");
+
+            var selfRef = new SectionModel { Name = "L" };
+            selfRef.Steps.Add(new LetStep { Name = "h", Value = "h + 1" });
+            Check(HasError(selfRef, "«h»"), "let не может ссылаться на себя до объявления");
+
+            // Правила.
+            bad = FullModel();
+            ((LevelCrossingsRule)bad.Rules[0]).Target = "Missing";
+            Check(HasError(bad, "Missing"), "правило на несуществующую цель");
+
+            bad = FullModel();
+            ((LevelCrossingsRule)bad.Rules[0]).Target = "Back";
+            Check(HasError(bad, "не является целью-отметкой"), "правило на цель-смещение");
+
+            bad = FullModel();
+            bad.Rules[1].Description = "";
+            Check(HasError(bad, "метка"), "правило без метки");
+
+            bad = FullModel();
+            bad.Rules[1].HalfGap = 0.0;
+            Check(HasError(bad, "полузазор"), "нулевой полузазор");
+
+            // Перечисления.
+            bad = FullModel();
+            bad.Params[0].Items.Add(new EnumItem { Key = "Right", Display = "Ещё", Value = 5 });
+            Check(HasError(bad, "повторяется"), "повтор ключа элемента");
+
+            // Предупреждения, не ошибки.
+            var warn = FullModel();
+            warn.Params.RemoveAt(0);
+            List<Issue> w = ModelValidator.Validate(warn);
+            Check(w.Any(i => i.Severity == Severity.Warning && i.Message.Contains("Side")) && !ModelValidator.HasErrors(w),
+                  "нет параметра Side — предупреждение");
+
+            var noShape = new SectionModel { Name = "N" };
+            noShape.Params.Add(new ParamDef { Name = "Side", Kind = ParamKind.Enum, Items = { new EnumItem { Key = "R", Value = 0 } } });
+            noShape.Steps.Add(new PointStep { Name = "P", Offset = "0", Elevation = "0" });
+            Check(ModelValidator.Validate(noShape).Any(i => i.Message.Contains("фигуру")), "нет фигур — предупреждение");
+
+            Check(ModelValidator.IsIdentifier("Width_2") && !ModelValidator.IsIdentifier("2W") && !ModelValidator.IsIdentifier("Ширина"),
+                  "IsIdentifier");
         }
     }
 }

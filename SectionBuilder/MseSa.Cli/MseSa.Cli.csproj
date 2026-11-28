@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Командная строка генератора. Сборка:  dotnet build SectionBuilder\MseSa.Cli -c Release
+    Запуск:  SectionBuilder\MseSa.Cli\bin\Release\net48\MseSa.Cli.exe generate модель.json
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MseSa.Cli</RootNamespace>
+    <AssemblyName>MseSa.Cli</AssemblyName>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MseSa.Generator\MseSa.Generator.csproj" />
+  </ItemGroup>
+
+</Project>
