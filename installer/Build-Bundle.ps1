@@ -102,6 +102,25 @@ foreach ($t in $targets) {
     $target = Join-Path $bundle "Contents\$($t.Year)"
     New-Item -ItemType Directory -Force $target | Out-Null
     Copy-Item $dll $target
+
+    # Редактор сечений (MSE_SECTIONEDITOR) - в папку SectionEditor рядом с плагином. Окно и ядро:
+    # net48 для 2024 и net8.0-windows для 2025-2026; генератор пакетов (MseSa.Cli.exe, net48 с Roslyn)
+    # запускается отдельным процессом и поэтому один и тот же для всех версий.
+    $sb = Join-Path $root 'SectionBuilder'
+    if (Test-Path $sb) {
+        $edDir = Join-Path $target 'SectionEditor'
+        $cliProj = Join-Path $sb 'MseSa.Cli\MseSa.Cli.csproj'
+        & dotnet build $cliProj -c Release --nologo -v minimal
+        if ($LASTEXITCODE -ne 0) { throw 'Сборка MseSa.Cli не удалась.' }
+        $edTfm = if ($t.Year -eq 2024) { 'net48' } else { 'net8.0-windows' }
+        $edProj = Join-Path $sb 'MseSa.Editor\MseSa.Editor.csproj'
+        & dotnet build $edProj -c Release -f $edTfm --nologo -v minimal
+        if ($LASTEXITCODE -ne 0) { throw "Сборка MseSa.Editor ($edTfm) не удалась." }
+        New-Item -ItemType Directory -Force $edDir | Out-Null
+        Copy-Item (Join-Path $sb 'MseSa.Cli\bin\Release\net48\*') $edDir -Recurse -Force
+        Copy-Item (Join-Path $sb "MseSa.Editor\bin\Release\$edTfm\*") $edDir -Recurse -Force
+        Get-ChildItem $edDir -Filter *.pdb | Remove-Item -Force
+    }
     $built += $t
 }
 

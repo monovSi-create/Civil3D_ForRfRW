@@ -148,6 +148,9 @@ namespace Civil3D_commands.Ui
             sections.Columns.Add(MseColumn.Small(
                 new MseButton("MSE_SECTIONMARKDIAG", "Диагностика", "Диагностика отметок разрезов.",
                     MseGlyph.Section, MseBadge.Info, MseIcons.Service)));
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONEDITOR", "Редактор сечений",
+                "Окно конструктора сечений стены: заготовки, узлы, предпросмотр, создание пакета для Civil 3D.",
+                MseGlyph.Section, MseBadge.Gear, MseIcons.Sections)));
             panels.Add(sections);
 
             // ---------------- Коридор ----------------

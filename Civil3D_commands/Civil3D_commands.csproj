@@ -145,6 +145,7 @@
     <Compile Include="ProfCorrLink\StationMarker.cs" />
     <Compile Include="Ui\MseIcons.cs" />
     <Compile Include="Ui\MseRibbon.cs" />
+    <Compile Include="Ui\MseSectionEditorCommand.cs" />
     <Compile Include="Ui\MseUiCommands.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
