@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MseSa.Generator\MseSa.Generator.csproj" />
+    <ProjectReference Include="..\MseSa.Templates\MseSa.Templates.csproj" />
   </ItemGroup>
 
 </Project>

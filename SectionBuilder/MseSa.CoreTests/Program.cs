@@ -34,6 +34,7 @@ namespace MseSa.CoreTests
             Run("Правила вдоль коридора", AlongTests);
             Run("Проверка модели", ValidationTests);
             Run("Образец: стена слоями", SampleTests);
+            Run("Заготовки", () => TemplateTests.Run(Check, Near));
 
             Console.WriteLine();
             Console.WriteLine("Прошло: " + _passed + ", упало: " + _failed);

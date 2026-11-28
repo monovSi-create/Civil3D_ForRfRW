@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Заготовки редактора сечений: описание шаблона, склейка шаблонов в модель, встроенные шаблоны
+    армогрунтовой стены (по подсборкам TW1 и SubBaseElement из набора на VB.NET).
+    Живёт отдельно от ядра: в DLL подсборки заготовки не нужны.
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MseSa.Templates</RootNamespace>
+    <AssemblyName>MseSa.Templates</AssemblyName>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MseSa.Core\MseSa.Core.csproj" />
+  </ItemGroup>
+
+</Project>

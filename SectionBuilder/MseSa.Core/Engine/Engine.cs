@@ -92,6 +92,18 @@ namespace MseSa.Engine
                 scope.Set("has." + t.Name, !double.IsNaN(value));
             }
 
+            // Контекст коридора: значения по умолчанию — «шаблон без коридора», как в предпросмотре
+            // редактора. Подсборка в коридоре перекрывает их своими. Без умолчаний любая модель,
+            // читающая distFromStart или hasStartStep, падала бы там, где коридора нет.
+            scope.Set("isLayout", true);
+            scope.Set("station", 0.0);
+            scope.Set("regionStart", 0.0);
+            scope.Set("regionEnd", 0.0);
+            scope.Set("distFromStart", 0.0);
+            scope.Set("distToEnd", 0.0);
+            scope.Set("hasStartStep", false);
+            scope.Set("hasEndStep", false);
+
             if (context != null)
                 foreach (KeyValuePair<string, object> kv in context) scope.Set(kv.Key, kv.Value);
 

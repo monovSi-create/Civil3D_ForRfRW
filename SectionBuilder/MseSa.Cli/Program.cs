@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using MseSa.Generation;
 using MseSa.Model;
+using MseSa.Templates;
 using MseSa.Validation;
 
 namespace MseSa.Cli
@@ -32,6 +33,7 @@ namespace MseSa.Cli
                 switch (command)
                 {
                     case "sample": return Sample(rest);
+                    case "templates": return ListTemplates();
                     case "validate": return Validate(rest);
                     case "generate": return Generate(rest);
                     default: return Usage();
@@ -46,17 +48,47 @@ namespace MseSa.Cli
 
         private static int Usage()
         {
-            Console.WriteLine("MseSa.Cli sample [файл.json]");
+            Console.WriteLine("MseSa.Cli sample [layerwall|tw1wall|cushion] [файл.json]");
+            Console.WriteLine("MseSa.Cli templates");
             Console.WriteLine("MseSa.Cli validate модель.json ...");
             Console.WriteLine("MseSa.Cli generate модель.json ... [-o папка] [-a папка Autodesk] [-n имя пакета] [-c каталог]");
             return 2;
         }
 
+        // sample [layerwall | tw1wall | cushion] [файл.json]
         private static int Sample(List<string> a)
         {
-            string path = a.Count > 0 ? a[0] : "MseLayerWall.json";
-            File.WriteAllText(path, ModelJson.ToJson(SampleModels.LayerWall()), new UTF8Encoding(false));
-            Console.WriteLine("Записан образец: " + Path.GetFullPath(path));
+            string kind = a.Count > 0 && !a[0].EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? a[0].ToLowerInvariant() : "layerwall";
+            string path = a.FirstOrDefault(x => x.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+
+            SectionModel model;
+            switch (kind)
+            {
+                case "tw1wall": model = TemplateLibrary.Tw1Wall("MseTw1Wall", "АГС TW1: стена с дренажом"); break;
+                case "cushion": model = TemplateLibrary.SteppedCushion("MseSteppedCushion", "Щебёночный матрас со ступенью"); break;
+                case "layerwall": model = SampleModels.LayerWall(); break;
+                default:
+                    Console.Error.WriteLine("Неизвестный образец «" + kind + "»: layerwall, tw1wall, cushion.");
+                    return 2;
+            }
+
+            path = path ?? model.Name + ".json";
+            File.WriteAllText(path, ModelJson.ToJson(model), new UTF8Encoding(false));
+            Console.WriteLine("Записан образец «" + kind + "»: " + Path.GetFullPath(path));
+            return 0;
+        }
+
+        private static int ListTemplates()
+        {
+            foreach (var tab in new[] { TemplateTab.Common, TemplateTab.Facing, TemplateTab.Reinforcement, TemplateTab.Fill, TemplateTab.Base })
+            {
+                Console.WriteLine(tab);
+                foreach (Template t in TemplateLibrary.OfTab(tab))
+                    Console.WriteLine("  " + t.Id + " — " + t.Display +
+                                      (t.Requires.Count > 0 ? "  [нужно: " + string.Join(", ", t.Requires) + "]" : "") +
+                                      (t.Provides.Count > 0 ? "  [выдаёт: " + string.Join(", ", t.Provides) + "]" : ""));
+            }
+
             return 0;
         }
 

@@ -257,6 +257,28 @@ namespace MseSa.Model
             return Load(JsonText.AsObject(JsonText.Parse(text)));
         }
 
+        // -------- копирование: шаблоны переиспользуются, их шаги нельзя отдавать моделям как есть --------
+
+        public static List<Step> CloneSteps(List<Step> steps)
+        {
+            return LoadSteps(SaveSteps(steps));
+        }
+
+        public static AlongRule CloneRule(AlongRule rule)
+        {
+            return LoadRule(SaveRule(rule));
+        }
+
+        public static ParamDef CloneParam(ParamDef p)
+        {
+            return LoadParam(SaveParam(p));
+        }
+
+        public static TargetDef CloneTarget(TargetDef t)
+        {
+            return new TargetDef { Name = t.Name, Kind = t.Kind, Display = t.Display, Description = t.Description };
+        }
+
         // -------- запись --------
 
         public static Dictionary<string, object> Save(SectionModel m)
