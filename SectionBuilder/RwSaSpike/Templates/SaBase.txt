@@ -1,0 +1,91 @@
+using System;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.Civil.ApplicationServices;
+using Autodesk.Civil.Runtime;
+
+namespace RwSa
+{
+    /// <summary>
+    /// Основа подсборки Civil 3D. Civil находит четыре публичных метода по имени
+    /// (интерфейса у подсборки нет) и вызывает их при импорте инструмента и при построении коридора.
+    /// Устроено так же, как SATemplate из SDK: транзакция и CorridorState на входе,
+    /// любое исключение — в журнал коридора, а не в процесс.
+    /// </summary>
+    public abstract class RwSubassembly
+    {
+        public void GetLogicalNames()
+        {
+            RunInTransaction(GetLogicalNamesImpl);
+        }
+
+        public void GetInputParameters()
+        {
+            RunInTransaction(GetInputParametersImpl);
+        }
+
+        public void GetOutputParameters()
+        {
+            RunInTransaction(GetOutputParametersImpl);
+        }
+
+        public void Draw()
+        {
+            CorridorState state = null;
+            try
+            {
+                state = CivilApplication.ActiveDocument.CorridorState;
+                DrawImpl(state);
+            }
+            catch (System.Exception e)
+            {
+                Record(state, e);
+            }
+        }
+
+        protected virtual void GetLogicalNamesImpl(CorridorState state) { }
+        protected virtual void GetInputParametersImpl(CorridorState state) { }
+        protected virtual void GetOutputParametersImpl(CorridorState state) { }
+        protected abstract void DrawImpl(CorridorState state);
+
+        private static void RunInTransaction(Action<CorridorState> body)
+        {
+            Transaction tr = null;
+            CorridorState state = null;
+            try
+            {
+                var tm = HostApplicationServices.WorkingDatabase.TransactionManager;
+                tr = tm.StartTransaction();
+                state = CivilApplication.ActiveDocument.CorridorState;
+                body(state);
+                tr.Commit();
+            }
+            catch (System.Exception e)
+            {
+                Record(state, e);
+                if (tr != null) tr.Abort();
+            }
+            finally
+            {
+                if (tr != null) tr.Dispose();
+            }
+        }
+
+        protected static void Record(CorridorState state, System.Exception e)
+        {
+            if (state == null || e == null) return;
+            state.RecordError(CorridorError.Failure, CorridorErrorLevel.Severe, e.Message, e.Source, true);
+        }
+
+        protected static void Warn(CorridorState state, CorridorError error, string message, string source)
+        {
+            if (state == null) return;
+            state.RecordError(error, CorridorErrorLevel.AsWarning, message, source, true);
+        }
+
+        protected static void Fail(CorridorState state, CorridorError error, string message, string source)
+        {
+            if (state == null) return;
+            state.RecordError(error, CorridorErrorLevel.Severe, message, source, true);
+        }
+    }
+}

@@ -1,0 +1,145 @@
+using System;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.Civil;
+using Autodesk.Civil.DatabaseServices;
+using Autodesk.Civil.Runtime;
+using CivilPoint = Autodesk.Civil.DatabaseServices.Point;
+using CivilLink = Autodesk.Civil.DatabaseServices.Link;
+
+namespace RwSa.Generated
+{
+    /// <summary>
+    /// Проверочная подсборка: прямоугольный блок. Нужна, чтобы убедиться, что собранный
+    /// кодом пакет импортируется в Civil 3D, показывает параметры и цели и строит сечение.
+    ///
+    /// Параметры: Side (сторона), Width, Height, AssemblyName.
+    /// Цели: TopProfile (отметка верха блока), BackBoundary (смещение тыльной грани).
+    /// Без целей блок строится по Width и Height.
+    /// </summary>
+    public class RwSpikeBlock : RwSubassembly
+    {
+        private const int SideDefault = 0;            // 0 — справа, 1 — слева
+        private const double WidthDefault = 1.0;
+        private const double HeightDefault = 0.5;
+        private const string NameDefault = "Блок";
+
+        protected override void GetLogicalNamesImpl(CorridorState state)
+        {
+            // Цель — это параметр Long, чьё значение — тип цели.
+            ParamLong top = state.ParamsLong.Add("TopProfile", (int)ParamLogicalNameType.ElevationTarget);
+            top.DisplayName = "Верхний профиль";
+
+            ParamLong back = state.ParamsLong.Add("BackBoundary", (int)ParamLogicalNameType.OffsetTarget);
+            back.DisplayName = "Тыльная граница";
+        }
+
+        protected override void GetInputParametersImpl(CorridorState state)
+        {
+            ParamLong side = state.ParamsLong.Add("Side", SideDefault);
+            side.DisplayName = "Сторона";
+            side.AddEnumData("Right", "Справа", 0);
+            side.AddEnumData("Left", "Слева", 1);
+
+            state.ParamsDouble.Add("Width", WidthDefault).DisplayName = "Ширина";
+            state.ParamsDouble.Add("Height", HeightDefault).DisplayName = "Высота";
+            state.ParamsString.Add("AssemblyName", NameDefault).DisplayName = "Имя участка";
+        }
+
+        protected override void DrawImpl(CorridorState state)
+        {
+            int sideValue = Get(() => state.ParamsLong.Value("Side"), SideDefault);
+            double width = Get(() => state.ParamsDouble.Value("Width"), WidthDefault);
+            double height = Get(() => state.ParamsDouble.Value("Height"), HeightDefault);
+            string name = Get(() => state.ParamsString.Value("AssemblyName"), NameDefault);
+
+            double flip = sideValue == 1 ? -1.0 : 1.0;
+
+            if (width <= 0.0)
+            {
+                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Width", "RwSpikeBlock");
+                width = WidthDefault;
+            }
+
+            if (height <= 0.0)
+            {
+                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Height", "RwSpikeBlock");
+                height = HeightDefault;
+            }
+
+            // Начало подсборки: в режиме шаблона — ноль, в коридоре — точка присоединения.
+            double originOffset = 0.0, originElevation = 0.0;
+            ObjectId alignmentId = ObjectId.Null;
+
+            if (state.Mode != CorridorMode.Layout)
+            {
+                originOffset = state.CurrentOffset;
+                originElevation = state.CurrentElevation;
+                alignmentId = state.CurrentAlignmentId;
+
+                // Цели есть только в коридоре. Каждая необязательна: не задана — остаются параметры.
+                SlopeElevationTarget topTarget = Get<SlopeElevationTarget>(
+                    () => state.ParamsElevationTarget.Value("TopProfile"), null);
+
+                if (topTarget != null)
+                {
+                    try
+                    {
+                        double h = topTarget.GetElevation(alignmentId, state.CurrentStation) - originElevation;
+                        if (h > 0.0) height = h;
+                    }
+                    catch (System.Exception)
+                    {
+                        Warn(state, CorridorError.LogicalNameNotFound, "TopProfile", "RwSpikeBlock");
+                    }
+                }
+
+                WidthOffsetTarget backTarget = Get<WidthOffsetTarget>(
+                    () => state.ParamsOffsetTarget.Value("BackBoundary"), null);
+
+                if (backTarget != null)
+                {
+                    try
+                    {
+                        // x, y — точка на трассе цели; параметры ref, не out.
+                        double x = 0.0, y = 0.0;
+                        double distance = backTarget.GetDistanceToAlignment(alignmentId, state.CurrentStation, ref x, ref y);
+                        double w = (distance - originOffset) * flip;
+                        if (w > 0.0) width = w;
+                    }
+                    catch (System.Exception)
+                    {
+                        Warn(state, CorridorError.LogicalNameNotFound, "BackBoundary", "RwSpikeBlock");
+                    }
+                }
+            }
+
+            double o = originOffset;
+            double e = originElevation;
+
+            CivilPoint p1 = state.Points.Add(o, e, "");
+            CivilPoint p2 = state.Points.Add(o + width * flip, e, "");
+            CivilPoint p3 = state.Points.Add(o + width * flip, e + height, "");
+            CivilPoint p4 = state.Points.Add(o, e + height, "");
+
+            CivilLink l1 = state.Links.Add(p1, p2, "Низ блока");
+            CivilLink l2 = state.Links.Add(p2, p3, "Тыл блока");
+            CivilLink l3 = state.Links.Add(p3, p4, "Верх блока");
+            CivilLink l4 = state.Links.Add(p4, p1, "Лицо блока");
+
+            state.Shapes.Add(new[] { l1, l2, l3, l4 }, name);
+
+            // Обновить входные параметры, как делают штатные подсборки.
+            state.ParamsLong.Add("Side", sideValue);
+            state.ParamsDouble.Add("Width", width);
+            state.ParamsDouble.Add("Height", height);
+            state.ParamsString.Add("AssemblyName", name);
+        }
+
+        // Параметр мог не прийти (старая версия пакета): тогда берётся значение по умолчанию.
+        private static T Get<T>(Func<T> read, T fallback)
+        {
+            try { return read(); }
+            catch (System.Exception) { return fallback; }
+        }
+    }
+}
