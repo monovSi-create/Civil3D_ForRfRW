@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Самопроверка ядра без Civil 3D. Запуск: dotnet run в этой папке. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>RwSa.CoreTests</RootNamespace>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RwSa.Core\RwSa.Core.csproj" />
+  </ItemGroup>
+
+</Project>

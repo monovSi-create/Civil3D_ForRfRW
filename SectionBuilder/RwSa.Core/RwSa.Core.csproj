@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ядро редактора сечений: модель, выражения, вычислитель, правила вдоль коридора.
+    Без зависимостей от Autodesk и от внешних пакетов: исходники встраиваются в DLL подсборки,
+    которая живёт внутри Civil 3D (net48 для 2024, net8.0 для 2025–2026).
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>RwSa</RootNamespace>
+    <AssemblyName>RwSa.Core</AssemblyName>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>
