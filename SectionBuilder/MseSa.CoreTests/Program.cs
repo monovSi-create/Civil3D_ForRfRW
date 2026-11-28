@@ -35,6 +35,7 @@ namespace MseSa.CoreTests
             Run("Проверка модели", ValidationTests);
             Run("Образец: стена слоями", SampleTests);
             Run("Заготовки", () => TemplateTests.Run(Check, Near));
+            Run("Запись станций в коридор", () => StationSyncTests.Run(Check, Near));
 
             Console.WriteLine();
             Console.WriteLine("Прошло: " + _passed + ", упало: " + _failed);

@@ -208,6 +208,89 @@ namespace MseSa
 
             // Как и штатные подсборки, возвращаем в коридор фактические значения входных параметров.
             foreach (ParamDef d in m.Params) Declare(state, d, values[d.Name]);
+
+            // Дополнительные сечения вдоль коридора — один раз на область, в её первом сечении.
+            if (!layout && m.Rules.Count > 0 &&
+                Math.Abs(state.CurrentStation - state.CurrentRegionStartStation) < 1e-9)
+                ApplyAlongRules(state, m, scope, originElevation, source);
+        }
+
+        // ------------------------------------------------------------------
+        //  ДОПОЛНИТЕЛЬНЫЕ СЕЧЕНИЯ ВДОЛЬ КОРИДОРА
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Пикеты по правилам модели записываются в область коридора. Свои сечения опознаются по метке
+        /// (описание правила + имя базовой линии), набор, не изменившийся с прошлого раза, не пишется
+        /// заново — иначе каждое перестроение запускало бы следующее (<see cref="StationSync"/>).
+        /// Любой сбой — предупреждение в журнал коридора, сечение при этом строится как обычно.
+        /// </summary>
+        private static void ApplyAlongRules(CorridorState state, SectionModel m, Scope scope,
+                                            double originElevation, string source)
+        {
+            try
+            {
+                var ctx = new AlongContext
+                {
+                    RegionStart = state.CurrentRegionStartStation,
+                    RegionEnd = state.CurrentRegionEndStation,
+                    OriginElevation = originElevation,
+                    Scope = scope,
+                    BaselineProfile = CivilProfile.Open(state.CurrentProfileId),
+                    TargetProfile = name => TargetProfile(state, name)
+                };
+
+                List<StationRequest> requests = AlongRules.Compute(m, ctx);
+                MseTrace.Step(string.Format(CultureInfo.InvariantCulture,
+                    "=== {0}: область {1:F3}..{2:F3}, правил {3}, пикетов по правилам {4}",
+                    source, ctx.RegionStart, ctx.RegionEnd, m.Rules.Count, requests.Count));
+                var descriptions = new List<string>();
+                foreach (AlongRule rule in m.Rules) descriptions.Add(rule.Description);
+
+                var tm = HostApplicationServices.WorkingDatabase.TransactionManager;
+                var corridor = tm.GetObject(state.CurrentCorridorId, OpenMode.ForWrite) as Corridor;
+                if (corridor == null) return;
+
+                foreach (Baseline baseline in corridor.Baselines)
+                {
+                    if (baseline.ProfileId != state.CurrentProfileId) continue;
+
+                    Dictionary<string, List<double>> groups =
+                        StationSync.GroupByLabel(descriptions, requests, baseline.Name);
+
+                    foreach (BaselineRegion region in baseline.BaselineRegions)
+                    {
+                        // Область опознаётся по границам: в ней и строится текущее сечение.
+                        if (region.StartStation != state.CurrentRegionStartStation &&
+                            region.EndStation != state.CurrentRegionEndStation) continue;
+
+                        var adapter = new CivilRegion(region);
+                        foreach (KeyValuePair<string, List<double>> g in groups)
+                        {
+                            SyncReport report = StationSync.Apply(adapter, g.Key, g.Value);
+                            MseTrace.Step(string.Format(CultureInfo.InvariantCulture,
+                                "  «{0}»: набор {1}, {2}", g.Key, g.Value.Count,
+                                report.Skipped ? "не изменился — коридор не тронут"
+                                    : "снято " + report.Deleted + ", добавлено " + report.Added +
+                                      ", уже есть " + report.AlreadyThere + ", отказов " + report.Failed));
+                            if (report.Failed > 0)
+                                Warn(state, CorridorError.ValueInABadPosition,
+                                     "не записано сечений: " + report.Failed + " (" + report.LastError + ")", source);
+                        }
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Warn(state, CorridorError.Failure, "дополнительные сечения не записаны: " + ex.Message, source);
+            }
+        }
+
+        // Профиль цели по имени: цель-отметка указывает на профиль; другая (трубопровод и т.п.) — не профиль, правила молчат.
+        private static IProfileSource TargetProfile(CorridorState state, string name)
+        {
+            SlopeElevationTarget target = TryGet<SlopeElevationTarget>(() => state.ParamsElevationTarget.Value(name));
+            return target == null ? null : CivilProfile.Open(target.TargetId);
         }
 
         private static Dictionary<string, object> ReadParams(CorridorState state, SectionModel m, string source)
@@ -368,6 +451,39 @@ namespace MseSa
         }
     }
 
+    /// <summary>Область коридора для <see cref="StationSync"/>: станции и дополнительные сечения BaselineRegion.</summary>
+    internal sealed class CivilRegion : IRegionStations
+    {
+        private readonly BaselineRegion _region;
+
+        public CivilRegion(BaselineRegion region) { _region = region; }
+
+        public IList<double> AllStations()
+        {
+            return new List<double>(_region.AppliedAssemblies.Stations());
+        }
+
+        public IList<KeyValuePair<double, string>> Additional()
+        {
+            var list = new List<KeyValuePair<double, string>>();
+            foreach (var info in _region.AppliedAssemblySetting.AdditionalAppliedAssemblies)
+                list.Add(new KeyValuePair<double, string>(info.Station, info.Description));
+            return list;
+        }
+
+        public void Add(double station, string description)
+        {
+            MseTrace.Step("  добавляю сечение " + station.ToString("F4", CultureInfo.InvariantCulture) + " «" + description + "»");
+            _region.AddStation(station, description);
+        }
+
+        public void Delete(double station)
+        {
+            MseTrace.Step("  снимаю сечение " + station.ToString("F4", CultureInfo.InvariantCulture));
+            _region.DeleteStation(station);
+        }
+    }
+
     /// <summary>Профиль Civil 3D для правил вдоль коридора: отметка в пикете и прямолинейные участки.</summary>
     internal sealed class CivilProfile : IProfileSource
     {
@@ -397,6 +513,41 @@ namespace MseSa
             }
 
             return list;
+        }
+    }
+}
+
+namespace MseSa
+{
+    /// <summary>
+    /// Пошаговый журнал записи дополнительных сечений: %APPDATA%\MSE\SectionTrace.log. Строка дописывается
+    /// и закрывается сразу, поэтому переживает вылет процесса — ПОСЛЕДНЯЯ строка файла показывает, на какой
+    /// записи в коридор он случился (то же, что BreakTrace у разрывов).
+    /// </summary>
+    internal static class MseTrace
+    {
+        private const long MaxBytes = 512 * 1024;
+
+        public static void Step(string text)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MSE");
+                System.IO.Directory.CreateDirectory(dir);
+                string path = System.IO.Path.Combine(dir, "SectionTrace.log");
+
+                var info = new System.IO.FileInfo(path);
+                if (info.Exists && info.Length > MaxBytes) System.IO.File.Delete(path);
+
+                System.IO.File.AppendAllText(
+                    path, DateTime.Now.ToString("HH:mm:ss.fff") + "  " + text + "\r\n",
+                    System.Text.Encoding.UTF8);
+            }
+            catch (System.Exception)
+            {
+                // журнал — вспомогательное; не мешать построению
+            }
         }
     }
 }
