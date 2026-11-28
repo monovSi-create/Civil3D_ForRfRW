@@ -256,8 +256,8 @@ namespace Civil3D_commands.FaceArr
             double top = bottom + def.BlockHeight;
 
             Point3d a, b;
-            if (!RwGeometry.TryPointInProfileView(pv, station, bottom, out a)) return 0.0;
-            if (!RwGeometry.TryPointInProfileView(pv, station, top, out b)) return 0.0;
+            if (!MseGeometry.TryPointInProfileView(pv, station, bottom, out a)) return 0.0;
+            if (!MseGeometry.TryPointInProfileView(pv, station, top, out b)) return 0.0;
 
             return Math.Abs(b.Y - a.Y);
         }

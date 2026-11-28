@@ -5,11 +5,11 @@ using System.Runtime.InteropServices;
 // Общие сведения об этой сборке предоставляются следующим набором
 // набора атрибутов. Измените значения этих атрибутов для изменения сведений,
 // связанные со сборкой.
-[assembly: AssemblyTitle("RW Civil 3D Tools")]
+[assembly: AssemblyTitle("MSE Civil 3D Tools")]
 [assembly: AssemblyDescription("Инструменты Civil 3D для проектирования армогрунтовых подпорных стен")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("RW")]
-[assembly: AssemblyProduct("RW Civil 3D Tools")]
+[assembly: AssemblyCompany("MSE")]
+[assembly: AssemblyProduct("MSE Civil 3D Tools")]
 [assembly: AssemblyCopyright("Copyright © 2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]

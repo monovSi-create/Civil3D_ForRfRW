@@ -33,7 +33,7 @@ namespace Civil3D_commands
 {
     public class ExtractPolylines
     {
-        [CommandMethod("RW_WallPolylines")]
+        [CommandMethod("MSE_WallPolylines")]
         public static void ExtractWallPolylines()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
@@ -48,7 +48,7 @@ namespace Civil3D_commands
     }
     public class RetrieveReinfSoilMaterials
     {
-        [CommandMethod("RW_MATERIALS")]
+        [CommandMethod("MSE_MATERIALS")]
         public static void RetriveWallMaterials()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;

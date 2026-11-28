@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace RwSa.Expr
+namespace MseSa.Expr
 {
     /// <summary>Ошибка разбора или вычисления выражения. Текст выражения и позиция — в сообщении.</summary>
     public sealed class ExprException : Exception

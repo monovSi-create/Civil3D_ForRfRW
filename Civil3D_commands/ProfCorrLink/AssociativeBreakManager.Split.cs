@@ -10,7 +10,7 @@ using Civil3D_commands.Shared;
 namespace Civil3D_commands.AssociativeBreaks
 {
     /// <summary>
-    /// Смена отметки коридора (RW_BOTTOMSTEP).
+    /// Смена отметки коридора (MSE_BOTTOMSTEP).
     ///
     /// Ступень в профиле (обычный разрыв) ломает ОДИН профиль парой PVI, и коридор
     /// остаётся на одной базовой линии. Смена отметки делает иначе: профиль
@@ -395,7 +395,7 @@ namespace Civil3D_commands.AssociativeBreaks
         }
 
         // ======================================================================
-        //  ТОЛЬКО ПРОФИЛЬ (первый этап RW_BOTTOMSTEP: без коридора и связей)
+        //  ТОЛЬКО ПРОФИЛЬ (первый этап MSE_BOTTOMSTEP: без коридора и связей)
         // ======================================================================
 
         /// <summary>
@@ -468,7 +468,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     throw new InvalidOperationException(
                         "Ровно на этом пикете в профиле уже стоит вершина — сдвиньте пикет.");
 
-                // --- Связанный коридор: у профиля есть связь (RW_LINKPROFILECORRIDOR) ---
+                // --- Связанный коридор: у профиля есть связь (MSE_LINKPROFILECORRIDOR) ---
                 // Тогда профиль служит базовой линией коридора, и делить надо и её.
                 // Всё, что можно проверить заранее, проверяется ДО первой правки.
                 BreakLink link = _session.Links.FirstOrDefault(
@@ -480,7 +480,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (link != null)
                 {
-                    corridor = RwHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForWrite);
+                    corridor = MseHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForWrite);
                     leftBaseline = _session.GetBaselineByProfile(tr, corridor, profile.Handle);
 
                     if (corridor == null || leftBaseline == null)
@@ -760,11 +760,11 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     BreakOverlay.Unlock(tr, db);
 
-                    var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+                    var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
                     var alignment = pv != null
                         ? tr.GetObject(pv.AlignmentId, OpenMode.ForRead) as Alignment
                         : null;
-                    var corridor = RwHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
 
                     List<Handle> chain = ChainRightOf(m);
                     BreakTrace.Step(string.Format(CultureInfo.InvariantCulture,
@@ -780,7 +780,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     foreach (Handle h in chain)
                     {
-                        var p = RwHandles.Open<Profile>(tr, db, h, OpenMode.ForWrite);
+                        var p = MseHandles.Open<Profile>(tr, db, h, OpenMode.ForWrite);
                         if (p == null) continue;
 
                         double oldStartElev = p.PVIs.Cast<ProfilePVI>()
@@ -901,9 +901,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     BreakOverlay.Unlock(tr, db);
 
-                    var left = RwHandles.Open<Profile>(tr, db, leftHandle, OpenMode.ForWrite);
-                    var right = RwHandles.Open<Profile>(tr, db, rightHandle, OpenMode.ForWrite);
-                    var corridor = RwHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var left = MseHandles.Open<Profile>(tr, db, leftHandle, OpenMode.ForWrite);
+                    var right = MseHandles.Open<Profile>(tr, db, rightHandle, OpenMode.ForWrite);
+                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
 
                     BreakTrace.Step(string.Format(CultureInfo.InvariantCulture,
                         "=== УДАЛИТЬ смену отметки на {0:F3}, сдвиг {1:F3}", m.Station, m.StepHeight));
@@ -1084,13 +1084,13 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     BreakOverlay.Unlock(tr, db);
 
-                    var left = RwHandles.Open<Profile>(tr, db, m.ProfileHandle, OpenMode.ForWrite);
-                    var right = RwHandles.Open<Profile>(tr, db, m.NextProfileHandle, OpenMode.ForWrite);
-                    var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
-                    var alignment = RwHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
+                    var left = MseHandles.Open<Profile>(tr, db, m.ProfileHandle, OpenMode.ForWrite);
+                    var right = MseHandles.Open<Profile>(tr, db, m.NextProfileHandle, OpenMode.ForWrite);
+                    var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+                    var alignment = MseHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
                     // Коридор необязателен: на первом этапе смена отметки делит только
                     // профили, и тогда участков и базовых линий нет.
-                    var corridor = RwHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
 
                     if (left == null || right == null)
                         throw new InvalidOperationException(
@@ -1282,7 +1282,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// Стёрли прокси смены отметки или удалили её командой. Коридор остаётся
         /// разрезанным как был — склеивать два профиля и две базовые линии обратно
         /// модуль не умеет. Снимается только управление: маркер и оставшийся прокси.
-        /// Концевые границы для обеих частей заведёт RW_EDITMODE или RW_REFRESHBREAKS.
+        /// Концевые границы для обеих частей заведёт MSE_EDITMODE или MSE_REFRESHBREAKS.
         /// </summary>
         private void ForgetSplit(StationMarker m)
         {

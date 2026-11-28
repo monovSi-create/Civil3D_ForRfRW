@@ -3,8 +3,8 @@
   Собирает установочный пакет плагина для Civil 3D 2024-2026.
 
 .DESCRIPTION
-  Результат — папка  dist\RW_Civil3D_Tools.bundle  (формат Autodesk Application Package,
-  подхватывается Civil 3D сам, без NETLOAD) и архив  dist\RW_Civil3D_Tools_v<версия>.zip
+  Результат — папка  dist\MSE_Civil3D_Tools.bundle  (формат Autodesk Application Package,
+  подхватывается Civil 3D сам, без NETLOAD) и архив  dist\MSE_Civil3D_Tools_v<версия>.zip
   с бандлом и скриптами установки.
 
   Под каждую версию собирается СВОЯ сборка:
@@ -30,7 +30,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
-$bundleName = 'RW_Civil3D_Tools.bundle'
+$bundleName = 'MSE_Civil3D_Tools.bundle'
 $bundle = Join-Path $dist $bundleName
 
 # Версии AutoCAD/Civil 3D и их внутренние номера (для PackageContents.xml).
@@ -109,23 +109,23 @@ if ($built.Count -eq 0) { throw 'Ни одной версии собрать н�
 
 # --- значки магазина ---------------------------------------------------------------
 # Рисуются тем же кодом, что и значки ленты: из собранной net48-сборки (PowerShell 5.1
-# net8-сборку не загрузит). Нет net48-сборки — берётся готовый installer\assets\RW_Icon.png.
-$iconDst = Join-Path $bundle 'Contents\Resources\RW_Icon.png'
+# net8-сборку не загрузит). Нет net48-сборки — берётся готовый installer\assets\MSE_Icon.png.
+$iconDst = Join-Path $bundle 'Contents\Resources\MSE_Icon.png'
 $net48 = Join-Path $bundle 'Contents\2024\Civil3D_commands.dll'
 try {
     Add-Type -AssemblyName System.Drawing
     if (Test-Path $net48) {
         $asm = [Reflection.Assembly]::LoadFrom($net48)
-        $icons = $asm.GetType('Civil3D_commands.Ui.RwIcons')
-        $glyph = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.RwGlyph'), 'Wall')
-        $badge = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.RwBadge'), 'None')
+        $icons = $asm.GetType('Civil3D_commands.Ui.MseIcons')
+        $glyph = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseGlyph'), 'Wall')
+        $badge = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseBadge'), 'None')
         $accent = $icons.GetField('Facing').GetValue($null)
         [void]$icons.GetMethod('SavePng').Invoke($null, [object[]]@([string]$iconDst, $glyph, $badge, $accent, [int]256))
     }
 }
 catch { Write-Warning "Значок не нарисован: $($_.Exception.Message)" }
 if (-not (Test-Path $iconDst)) {
-    $asset = Join-Path $PSScriptRoot 'assets\RW_Icon.png'
+    $asset = Join-Path $PSScriptRoot 'assets\MSE_Icon.png'
     if (Test-Path $asset) { Copy-Item $asset $iconDst }
 }
 
@@ -134,7 +134,7 @@ $components = ($built | ForEach-Object {
 @"
   <Components>
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="$($_.Series)" SeriesMax="$($_.Series)" />
-    <ComponentEntry AppName="RW.Civil3D.Tools" Version="$Version"
+    <ComponentEntry AppName="MSE.Civil3D.Tools" Version="$Version"
                     ModuleName="./Contents/$($_.Year)/Civil3D_commands.dll"
                     AppDescription="Инструменты Civil 3D для проектирования армогрунтовых подпорных стен"
                     AppType=".NET" PerDocument="False" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="False" />
@@ -146,12 +146,12 @@ $xml = @"
 <?xml version="1.0" encoding="utf-8"?>
 <ApplicationPackage SchemaVersion="1.0"
                     ProductType="Application"
-                    Name="RW Civil 3D Tools"
-                    Description="Облицовка стены, ассоциативные разрывы и смена отметки коридора, отметки разрезов, поверхности коридора. Собственная вкладка ленты «RW Стена»."
+                    Name="MSE Civil 3D Tools"
+                    Description="Облицовка стены, ассоциативные разрывы и смена отметки коридора, отметки разрезов, поверхности коридора. Собственная вкладка ленты «MSE Стена»."
                     AppVersion="$Version"
                     Author="Andrew"
                     HelpFile="./Contents/Resources/README.txt"
-                    Icon="./Contents/Resources/RW_Icon.png"
+                    Icon="./Contents/Resources/MSE_Icon.png"
                     ProductCode="{6E5B8A41-2C0D-4F7A-9B13-7D2E4A9C5F10}"
                     UpgradeCode="{B3A97F52-8D14-4C6E-A0E7-1F5C28D96B34}">
   <CompanyDetails Name="RW" Url="https://github.com/monovSi-create/Civil3D_ForRfRW" />
@@ -174,11 +174,11 @@ $stage = Join-Path $dist '_zip'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item $bundle $stage -Recurse
-foreach ($f in 'Install.cmd', 'Uninstall.cmd', 'Install-RwTools.ps1', 'Uninstall-RwTools.ps1', 'README.txt') {
+foreach ($f in 'Install.cmd', 'Uninstall.cmd', 'Install-MseTools.ps1', 'Uninstall-MseTools.ps1', 'README.txt') {
     Copy-Item (Join-Path $PSScriptRoot $f) $stage
 }
 
-$zip = Join-Path $dist "RW_Civil3D_Tools_v$Version.zip"
+$zip = Join-Path $dist "MSE_Civil3D_Tools_v$Version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace RwSa.Json
+namespace MseSa.Json
 {
     /// <summary>
     /// Минимальный JSON без внешних зависимостей. Ядро встраивается в DLL подсборки,

@@ -27,7 +27,7 @@ namespace Civil3D_commands
         // ─────────────────────────────────────────────────────────────────────
         //  ТОЧКА ВХОДА
         // ─────────────────────────────────────────────────────────────────────
-        [CommandMethod("RW_ExtractCorridorPolylines")]
+        [CommandMethod("MSE_ExtractCorridorPolylines")]
         public static void RunCommand()
         {
             Document doc = Application.DocumentManager.MdiActiveDocument;

@@ -10,13 +10,13 @@ https://apps.autodesk.com/ (раздел «Publish an app»)** — этот сп
 
 | Требование | Где |
 |------------|-----|
-| Формат Autodesk Application Package (`.bundle`) | `dist\RW_Civil3D_Tools.bundle` |
+| Формат Autodesk Application Package (`.bundle`) | `dist\MSE_Civil3D_Tools.bundle` |
 | `PackageContents.xml` (имя, версия, автор, ссылки, GUID продукта и обновления, значок) | генерируется скриптом; GUID `ProductCode`/`UpgradeCode` постоянные — **не менять между версиями**, иначе обновление станет «новым приложением» |
 | Сборки под разные версии | `Contents\2024` (.NET Framework 4.8), `Contents\2025`, `Contents\2026` (.NET 8) — по тем, что собраны |
-| Значок приложения 256×256 | `Contents\Resources\RW_Icon.png` (исходник `installer\assets`) |
+| Значок приложения 256×256 | `Contents\Resources\MSE_Icon.png` (исходник `installer\assets`) |
 | Справка и лицензия | `Contents\Resources\README.txt`, `LICENSE.txt` (MIT) |
 | Установка и удаление одним щелчком | `Install.cmd`, `Uninstall.cmd` в архиве |
-| Архив со стандартными путями (`/`) | `dist\RW_Civil3D_Tools_v<версия>.zip` |
+| Архив со стандартными путями (`/`) | `dist\MSE_Civil3D_Tools_v<версия>.zip` |
 
 ## Что нужно сделать вам
 
@@ -33,7 +33,7 @@ https://apps.autodesk.com/ (раздел «Publish an app»)** — этот сп
    обычное ожидание. Подписывать нужно каждую `Civil3D_commands.dll` в
    `Contents\<год>`, до упаковки в архив.
 4. **Завести учётную запись издателя** и страницу приложения: название, описание,
-   категория, поддерживаемые продукты и версии, снимки экрана (лента «RW Стена»,
+   категория, поддерживаемые продукты и версии, снимки экрана (лента «MSE Стена»,
    облицовка, смена отметки), контакты поддержки, условия распространения (лицензия MIT —
    бесплатное приложение).
 5. **Определиться с контактами.** В `PackageContents.xml` указан только сайт проекта

@@ -1,10 +1,10 @@
 ﻿<#
 .SYNOPSIS
-  Удаляет плагин «RW Civil 3D Tools» для текущего пользователя.
+  Удаляет плагин «MSE Civil 3D Tools» для текущего пользователя.
 #>
 $ErrorActionPreference = 'Stop'
 
-$dest = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\RW_Civil3D_Tools.bundle'
+$dest = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins\MSE_Civil3D_Tools.bundle'
 
 if (-not (Test-Path $dest)) {
     Write-Host 'Плагин не установлен — удалять нечего.'
@@ -19,4 +19,4 @@ if (Get-Process acad -ErrorAction SilentlyContinue) {
 Remove-Item $dest -Recurse -Force
 Write-Host 'Плагин удалён.' -ForegroundColor Green
 Write-Host 'Данные в чертежах (маркеры, связи, облицовка) остались: без плагина они просто не обрабатываются.'
-Write-Host 'Журнал и настройки пользователя: %APPDATA%\RW (при желании удалите вручную).'
+Write-Host 'Журнал и настройки пользователя: %APPDATA%\MSE (при желании удалите вручную).'

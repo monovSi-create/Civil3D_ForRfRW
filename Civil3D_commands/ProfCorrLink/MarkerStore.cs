@@ -228,15 +228,15 @@ namespace Civil3D_commands.AssociativeBreaks
             try
             {
                 Application.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-                    $"\n[RW_Break] Записей разрывов не прочитано: {broken}. " +
-                    "Подробности — RW_BREAKDIAG.");
+                    $"\n[MSE_Break] Записей разрывов не прочитано: {broken}. " +
+                    "Подробности — MSE_BREAKDIAG.");
             }
             catch (System.Exception) { }
         }
 
         private static bool ProxyExists(Database db, Handle h)
         {
-            return RwHandles.Exists(db, h);
+            return MseHandles.Exists(db, h);
         }
 
         private static ObjectId GetDictionaryId(Transaction tr, Database db, bool createIfMissing) =>
@@ -274,7 +274,7 @@ namespace Civil3D_commands.AssociativeBreaks
     /// у которых он включён.
     ///
     /// Раньше режим жил только в сеансе: после перезапуска Civil 3D ручки
-    /// пропадали, и связать это с `RW_EDITMODE` было невозможно.
+    /// пропадали, и связать это с `MSE_EDITMODE` было невозможно.
     /// </summary>
     public static class EditModeStore
     {
@@ -300,9 +300,9 @@ namespace Civil3D_commands.AssociativeBreaks
                     {
                         if (tv.TypeCode != (int)DxfCode.Text) continue;
 
-                        Handle h = RwHandles.Parse(tv.Value.ToString());
+                        Handle h = MseHandles.Parse(tv.Value.ToString());
                         // Профиль мог быть удалён — тогда и режим ни к чему.
-                        if (RwHandles.Exists(db, h)) result.Add(h.Value);
+                        if (MseHandles.Exists(db, h)) result.Add(h.Value);
                     }
                 }
 
@@ -321,7 +321,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 var rb = new ResultBuffer();
                 foreach (long value in profileHandles)
-                    rb.Add(new TypedValue((int)DxfCode.Text, RwHandles.ToText(new Handle(value))));
+                    rb.Add(new TypedValue((int)DxfCode.Text, MseHandles.ToText(new Handle(value))));
 
                 if (dict.Contains(XrecKey))
                 {
@@ -416,7 +416,7 @@ namespace Civil3D_commands.AssociativeBreaks
         private static bool Alive<T>(Transaction tr, Database db, Handle h)
             where T : Autodesk.AutoCAD.DatabaseServices.DBObject
         {
-            return RwHandles.Open<T>(tr, db, h, OpenMode.ForRead) != null;
+            return MseHandles.Open<T>(tr, db, h, OpenMode.ForRead) != null;
         }
     }
 }

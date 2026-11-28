@@ -16,7 +16,7 @@ namespace Civil3D_commands.SectionMarks
     ///
     /// Пересечение ищется не геометрией кривых, а по смещению: линия выборки
     /// режется на короткие отрезки, у каждой точки считается знаковое смещение
-    /// от трассы (<see cref="RwGeometry"/>), и пересечение — там, где знак
+    /// от трассы (<see cref="MseGeometry"/>), и пересечение — там, где знак
     /// меняется; точка уточняется делением пополам. Так не нужен полилинейный
     /// двойник трассы (у дуг и спиралей он приближённый), и тот же код
     /// работает и для собственной трассы сечения, и для соседней.
@@ -41,16 +41,16 @@ namespace Civil3D_commands.SectionMarks
             const double d = 0.05;
 
             Point3d a, b;
-            if (RwGeometry.TryPointOnAlignment(al, station, 0.0, out a) &&
-                RwGeometry.TryPointOnAlignment(al, station + d, 0.0, out b))
+            if (MseGeometry.TryPointOnAlignment(al, station, 0.0, out a) &&
+                MseGeometry.TryPointOnAlignment(al, station + d, 0.0, out b))
             {
                 var v = new Vector2d(b.X - a.X, b.Y - a.Y);
                 if (v.Length > 1e-9) { dir = v.GetNormal(); return true; }
             }
 
             // У конца оси «вперёд» нет — берём назад.
-            if (RwGeometry.TryPointOnAlignment(al, station - d, 0.0, out a) &&
-                RwGeometry.TryPointOnAlignment(al, station, 0.0, out b))
+            if (MseGeometry.TryPointOnAlignment(al, station - d, 0.0, out a) &&
+                MseGeometry.TryPointOnAlignment(al, station, 0.0, out b))
             {
                 var v = new Vector2d(b.X - a.X, b.Y - a.Y);
                 if (v.Length > 1e-9) { dir = v.GetNormal(); return true; }
@@ -61,7 +61,7 @@ namespace Civil3D_commands.SectionMarks
 
         private static bool TryOffset(Alignment al, Point3d p, out double station, out double offset)
         {
-            return RwGeometry.TryStationOffsetOnAlignment(al, p, out station, out offset);
+            return MseGeometry.TryStationOffsetOnAlignment(al, p, out station, out offset);
         }
 
         /// <summary>

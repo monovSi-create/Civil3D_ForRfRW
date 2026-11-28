@@ -3,7 +3,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.Civil.ApplicationServices;
 using Autodesk.Civil.Runtime;
 
-namespace RwSa
+namespace MseSa
 {
     /// <summary>
     /// Основа подсборки Civil 3D. Civil находит четыре публичных метода по имени
@@ -11,7 +11,7 @@ namespace RwSa
     /// Устроено так же, как SATemplate из SDK: транзакция и CorridorState на входе,
     /// любое исключение — в журнал коридора, а не в процесс.
     /// </summary>
-    public abstract class RwSubassembly
+    public abstract class MseSubassembly
     {
         public void GetLogicalNames()
         {

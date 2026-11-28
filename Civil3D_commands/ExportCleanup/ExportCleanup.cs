@@ -37,11 +37,11 @@ namespace Civil3D_commands.ExportCleanup
             {
                 return Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "RW", "CleanExportLayers.txt");
+                    "MSE", "CleanExportLayers.txt");
             }
         }
 
-        [CommandMethod("RW_CLEANEXPORT")]
+        [CommandMethod("MSE_CLEANEXPORT")]
         public void CleanExport()
         {
             Document doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -254,8 +254,19 @@ namespace Civil3D_commands.ExportCleanup
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                if (File.Exists(ListPath))
-                    foreach (string line in File.ReadAllLines(ListPath))
+                // До переименования RW → MSE список лежал в %APPDATA%\RW: подхватываем его,
+                // пока в новой папке своего ещё нет, — настройки пользователя не пропадают.
+                string path = ListPath;
+                if (!File.Exists(path))
+                {
+                    string legacy = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        "RW", "CleanExportLayers.txt");
+                    if (File.Exists(legacy)) path = legacy;
+                }
+
+                if (File.Exists(path))
+                    foreach (string line in File.ReadAllLines(path))
                         if (line.Trim().Length > 0) set.Add(line.Trim());
             }
             catch (System.Exception)

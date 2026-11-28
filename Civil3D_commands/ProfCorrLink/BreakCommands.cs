@@ -41,7 +41,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             // Перехват щелчка по стрелке: без него у прокси нет ни ручек, ни способа
-            // его сдвинуть, кроме ветки «Перенести» в RW_EDITMODE.
+            // его сдвинуть, кроме ветки «Перенести» в MSE_EDITMODE.
             try { BreakArrowMouse.Enable(); }
             catch (System.Exception) { }
 
@@ -58,7 +58,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception)
             {
-                // не смертельно: любая команда RW_Facing* включает их сама
+                // не смертельно: любая команда MSE_Facing* включает их сама
             }
 
             // Отметки разрезов на профиле: тот же приём — свой оверрул на Line
@@ -69,18 +69,18 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception)
             {
-                // не смертельно: любая команда RW_SECTIONMARK* включает их сама
+                // не смертельно: любая команда MSE_SECTIONMARK* включает их сама
             }
 
-            // Лента: собственная вкладка «RW Стена». Если ленты ещё нет, ждёт её появления.
+            // Лента: собственная вкладка «MSE Стена». Если ленты ещё нет, ждёт её появления.
             // Сбой здесь не должен ничего ронять: все команды работают и из командной строки.
             try
             {
-                Civil3D_commands.Ui.RwRibbon.Create();
+                Civil3D_commands.Ui.MseRibbon.Create();
             }
             catch (System.Exception)
             {
-                // лента — удобство, а не механика; вернуть её можно командой RW_RIBBON
+                // лента — удобство, а не механика; вернуть её можно командой MSE_RIBBON
             }
 
             AcAp.DocumentManager.DocumentActivated    += (s, e) => AttachTo(e.Document);
@@ -141,7 +141,7 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  МАСТЕР: создать профиль + коридор и связать их
         // ------------------------------------------------------------------
-        [CommandMethod("RW_LINKPROFILECORRIDOR")]
+        [CommandMethod("MSE_LINKPROFILECORRIDOR")]
         public void LinkProfileCorridor()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -265,7 +265,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     {
                         var pv = (ProfileView)tr.GetObject(pvRes.ObjectId, OpenMode.ForRead);
                         double st, el;
-                        if (RwGeometry.TryStationInProfileView(pv, ptRes.Value, out st, out el))
+                        if (MseGeometry.TryStationInProfileView(pv, ptRes.Value, out st, out el))
                             baseElevation = el;
                         else
                             ed.WriteMessage("\nТочка вне вида профиля — оставлена отметка по умолчанию.");
@@ -433,7 +433,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             ed.WriteMessage(
                 $"\nГотово, связь «{session.ActiveLink.Label}» создана." +
-                "\nВыбрать связь и включить редактирование: RW_EDITMODE");
+                "\nВыбрать связь и включить редактирование: MSE_EDITMODE");
         }
 
         /// <summary>
@@ -496,19 +496,19 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  РЕЖИМ РЕДАКТИРОВАНИЯ — ЕДИНСТВЕННЫЙ ВХОД
         //
-        //  Прежде правка была рассыпана по четырём командам: RW_EDITMODE
-        //  включала режим, RW_EDITLINKS выбирала связь, RW_EDITBREAK правила
-        //  свойства разрыва, RW_MOVEBREAK его переносила. Помнить четыре имени
+        //  Прежде правка была рассыпана по четырём командам: MSE_EDITMODE
+        //  включала режим, MSE_EDITLINKS выбирала связь, MSE_EDITBREAK правила
+        //  свойства разрыва, MSE_MOVEBREAK его переносила. Помнить четыре имени
         //  ради одной задачи — лишняя работа для пользователя, а перебирать их
         //  в списке команд Civil тем более.
         //
-        //  Теперь вход один: RW_EDITMODE открывает связь и держит меню, пока
+        //  Теперь вход один: MSE_EDITMODE открывает связь и держит меню, пока
         //  пользователь не выйдет. Прежние команды никуда не делись — они
         //  стали ветками этого меню (см. *Core-методы) и в любой момент могут
         //  снова получить свои [CommandMethod], если понадобятся на кнопках.
         //  Именно поэтому их тела вынесены отдельно, а не влиты в меню.
         // ------------------------------------------------------------------
-        [CommandMethod("RW_EDITMODE")]
+        [CommandMethod("MSE_EDITMODE")]
         public void EditMode()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -518,7 +518,7 @@ namespace Civil3D_commands.AssociativeBreaks
             if (session == null) { ed.WriteMessage("\nСессии нет."); return; }
             if (session.Links.Count == 0)
             {
-                ed.WriteMessage("\nСвязей в чертеже нет — начните с RW_LINKPROFILECORRIDOR.");
+                ed.WriteMessage("\nСвязей в чертеже нет — начните с MSE_LINKPROFILECORRIDOR.");
                 return;
             }
 
@@ -576,7 +576,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 kw.Keywords.Add("Assembly", "Конструкция", "Конструкция");
                 kw.Keywords.Add("Off",      "Выключить",  "Выключить");
                 kw.Keywords.Add("Delete",   "Удалить",    "Удалить");
-                // «Отметка» — смена отметки коридора (то же, что RW_BOTTOMSTEP);
+                // «Отметка» — смена отметки коридора (то же, что MSE_BOTTOMSTEP);
                 // не «Смена»: оно начиналось бы на ту же букву, что и «Связь».
                 kw.Keywords.Add("Level",    "Отметка",    "Отметка");
                 kw.Keywords.Default = "Break";   // глобальное имя, не подпись
@@ -699,7 +699,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             ed.WriteMessage(
                 $"\nСвязь «{link.Label}» удалена. Коридор и профиль не тронуты." +
-                "\nОстальные связи правятся через RW_EDITMODE.");
+                "\nОстальные связи правятся через MSE_EDITMODE.");
             ed.Regen();
             return true;
         }
@@ -848,7 +848,7 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  СОЗДАТЬ РАЗРЫВ
         // ------------------------------------------------------------------
-        [CommandMethod("RW_CREATEBREAK")]
+        [CommandMethod("MSE_CREATEBREAK")]
         public void CreateBreak()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -859,8 +859,8 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 // Активной связи нет по двум разным причинам, и советы у них разные.
                 ed.WriteMessage(session != null && session.Links.Count > 1
-                    ? "\nСвязей в чертеже несколько — выберите нужную: RW_EDITMODE"
-                    : "\nСначала RW_LINKPROFILECORRIDOR");
+                    ? "\nСвязей в чертеже несколько — выберите нужную: MSE_EDITMODE"
+                    : "\nСначала MSE_LINKPROFILECORRIDOR");
                 return;
             }
 
@@ -876,12 +876,12 @@ namespace Civil3D_commands.AssociativeBreaks
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
                 var db = doc.Database;
-                var pv = RwHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
-                var al = RwHandles.Open<Alignment>(tr, db, link.AlignmentHandle, OpenMode.ForRead);
+                var pv = MseHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
+                var al = MseHandles.Open<Alignment>(tr, db, link.AlignmentHandle, OpenMode.ForRead);
 
-                if (RwGeometry.TryStationInProfileView(pv, ptRes.Value, out station))
+                if (MseGeometry.TryStationInProfileView(pv, ptRes.Value, out station))
                     source = "вид профиля";
-                else if (RwGeometry.TryStationOnAlignment(al, ptRes.Value, out station))
+                else if (MseGeometry.TryStationOnAlignment(al, ptRes.Value, out station))
                     source = "план";
                 else
                     source = null;
@@ -901,7 +901,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             ed.WriteMessage($"\nПикет {station:F3} (источник: {source}).");
 
-            // После смены отметки (RW_BOTTOMSTEP) у коридора несколько базовых линий,
+            // После смены отметки (MSE_BOTTOMSTEP) у коридора несколько базовых линий,
             // по связи на каждую. Разрыв создаётся на той, чей профиль накрывает
             // пикет, — а не обязательно на активной.
             BreakLink atStation;
@@ -1007,13 +1007,13 @@ namespace Civil3D_commands.AssociativeBreaks
 
             ed.WriteMessage(
                 $"\nРазрыв создан на пикете {station:F3}, микроразрыв {marker.Gap:F4}." +
-                "\nИзменить свойства: RW_EDITMODE, ветка «Разрыв».");
+                "\nИзменить свойства: MSE_EDITMODE, ветка «Разрыв».");
         }
 
         // ------------------------------------------------------------------
         //  УДАЛИТЬ РАЗРЫВ
         // ------------------------------------------------------------------
-        [CommandMethod("RW_DELETEBREAK")]
+        [CommandMethod("MSE_DELETEBREAK")]
         public void DeleteBreak()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -1069,7 +1069,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             // Смена отметки — это два профиля и две базовые линии: удаляется склейкой
-            // их обратно, тем же путём, что пункт «Удалить» команды RW_BOTTOMSTEP.
+            // их обратно, тем же путём, что пункт «Удалить» команды MSE_BOTTOMSTEP.
             if (target != null && target.IsSplit)
             {
                 DeleteSplitInteractive(doc, session, target);
@@ -1089,7 +1089,7 @@ namespace Civil3D_commands.AssociativeBreaks
         //  на ось. Проекция идёт по нормали, поэтому отрезок перпендикулярен
         //  оси сам собой, а его конец скользит по ней.
         //
-        //  Своей команды больше нет: ветка «Перенести» в RW_EDITMODE. Тело
+        //  Своей команды больше нет: ветка «Перенести» в MSE_EDITMODE. Тело
         //  осталось отдельным методом ровно затем, чтобы вернуть команду
         //  можно было одной строкой [CommandMethod].
         // ------------------------------------------------------------------
@@ -1127,9 +1127,9 @@ namespace Civil3D_commands.AssociativeBreaks
 
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
-                var al = RwHandles.Open<Alignment>(
+                var al = MseHandles.Open<Alignment>(
                     tr, doc.Database, m.AlignmentHandle, OpenMode.ForRead);
-                var pv = RwHandles.Open<ProfileView>(
+                var pv = MseHandles.Open<ProfileView>(
                     tr, doc.Database, m.ProfileViewHandle, OpenMode.ForRead);
 
                 double lo, hi;
@@ -1259,12 +1259,12 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 double station;
                 bool ok = _inView
-                    ? RwGeometry.TryStationInProfileView(_view, _cursor, out station)
-                    : RwGeometry.TryStationOnAlignment(_alignment, _cursor, out station);
+                    ? MseGeometry.TryStationInProfileView(_view, _cursor, out station)
+                    : MseGeometry.TryStationOnAlignment(_alignment, _cursor, out station);
 
                 if (ok)
                 {
-                    Station = RwGeometry.Clamp(station, _lo, _hi);
+                    Station = MseGeometry.Clamp(station, _lo, _hi);
                     BuildPreview();
                 }
 
@@ -1292,7 +1292,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (_view != null && _hasBox)
                 {
                     Point3d anchor;
-                    if (RwGeometry.TryPointInProfileView(_view, Station, _midElevation, out anchor))
+                    if (MseGeometry.TryPointInProfileView(_view, Station, _midElevation, out anchor))
                     {
                         _profA = new Point3d(anchor.X, _yLo, 0.0);
                         _profB = new Point3d(anchor.X, _yHi, 0.0);
@@ -1339,7 +1339,7 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  ИЗМЕНИТЬ СВОЙСТВА РАЗРЫВА
         //  До этого свойства задавались только при создании и потом не менялись.
-        //  Своей команды больше нет: ветка «Разрыв» в RW_EDITMODE.
+        //  Своей команды больше нет: ветка «Разрыв» в MSE_EDITMODE.
         // ------------------------------------------------------------------
         private static void EditBreakCore(Document doc, BreakSession session)
         {
@@ -1532,7 +1532,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 ed.WriteMessage(
                     "\nЭта штриховка не заливка участка." +
                     "\nЕсли полосы рисовались прежней версией, они ещё без метки участка:" +
-                    " перестройте оформление командой RW_REFRESHBREAKS.");
+                    " перестройте оформление командой MSE_REFRESHBREAKS.");
                 return;
             }
 
@@ -1576,7 +1576,7 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 ed.WriteMessage(
                     "\nУчастка с таким номером у коридора больше нет — оформление устарело." +
-                    "\nПерестройте его командой RW_REFRESHBREAKS и повторите.");
+                    "\nПерестройте его командой MSE_REFRESHBREAKS и повторите.");
                 return;
             }
 
@@ -1601,7 +1601,7 @@ namespace Civil3D_commands.AssociativeBreaks
         //  профильная линия могла остаться короткой или вовсе вырожденной.
         //  Модель не трогается — только геометрия линий.
         // ------------------------------------------------------------------
-        [CommandMethod("RW_REFRESHBREAKS")]
+        [CommandMethod("MSE_REFRESHBREAKS")]
         public void RefreshBreaks()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -1625,8 +1625,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 foreach (var m in session.Store.All)
                 {
-                    var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
-                    var al = RwHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
+                    var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+                    var al = MseHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
 
                     if (pv == null && al == null) { failed++; continue; }
 
@@ -1640,9 +1640,9 @@ namespace Civil3D_commands.AssociativeBreaks
                         BreakOverlay.AdoptProxy(tr, db, m.PlanProxyHandle);
 
                         BreakProxyFactory.BringToFront(
-                            tr, db, RwHandles.Resolve(db, m.ProfileProxyHandle));
+                            tr, db, MseHandles.Resolve(db, m.ProfileProxyHandle));
                         BreakProxyFactory.BringToFront(
-                            tr, db, RwHandles.Resolve(db, m.PlanProxyHandle));
+                            tr, db, MseHandles.Resolve(db, m.PlanProxyHandle));
 
                         done++;
                     }
@@ -1666,7 +1666,7 @@ namespace Civil3D_commands.AssociativeBreaks
             ed.Regen();
         }
 
-        [CommandMethod("RW_SAVEBREAKS")]
+        [CommandMethod("MSE_SAVEBREAKS")]
         public void SaveBreaks() =>
             BreakSession.Current?.Store.SaveToDatabase(AcAp.DocumentManager.MdiActiveDocument.Database);
 
@@ -1675,32 +1675,32 @@ namespace Civil3D_commands.AssociativeBreaks
         //  Печатает состояние связи, маркеров и фактические границы областей.
         //  Иначе разбирать поведение можно только перезапусками Civil 3D. Не удалять.
         // ------------------------------------------------------------------
-        [CommandMethod("RW_BREAKDIAG")]
+        [CommandMethod("MSE_BREAKDIAG")]
         public void Diagnose()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
             var ed = doc.Editor;
             var session = BreakSession.Current;
-            if (session == null) { ed.WriteMessage("\n[RW_Break] Сессии нет."); return; }
+            if (session == null) { ed.WriteMessage("\n[MSE_Break] Сессии нет."); return; }
 
             var link = session.ActiveLink;
-            ed.WriteMessage("\n--- RW_Break ---");
+            ed.WriteMessage("\n--- MSE_Break ---");
             ed.WriteMessage("\nЖурнал операций (последняя строка — шаг, на котором мог быть вылет): " +
                             BreakTrace.Path);
 
             if (session.Links.Count == 0)
-                ed.WriteMessage("\nСвязей нет — нужен RW_LINKPROFILECORRIDOR");
+                ed.WriteMessage("\nСвязей нет — нужен MSE_LINKPROFILECORRIDOR");
 
             foreach (BreakLink l in session.Links)
             {
                 bool active = ReferenceEquals(l, link);
-                ObjectId ctrl = RwHandles.Resolve(doc.Database, l.ControllerHandle);
+                ObjectId ctrl = MseHandles.Resolve(doc.Database, l.ControllerHandle);
 
                 ed.WriteMessage(
                     $"\nсвязь «{l.Label}»{(active ? "  [активная]" : string.Empty)}" +
                     $"\n    профиль {l.ProfileHandle}, вид {l.ProfileViewHandle}, " +
                     $"ось {l.AlignmentHandle}, коридор {l.CorridorHandle}" +
-                    $"\n    контроллер: {(ctrl.IsNull ? "НЕТ (RW_EDITMODE создаст)" : ctrl.Handle.ToString())}" +
+                    $"\n    контроллер: {(ctrl.IsNull ? "НЕТ (MSE_EDITMODE создаст)" : ctrl.Handle.ToString())}" +
                     $", цвет {BreakController.ColorOf(l)}, оформление: {l.OverlayHandles.Count} об." +
                     $"\n    режим редактирования: {(session.IsEditMode(l.ProfileHandle) ? "ВКЛ" : "ВЫКЛ")}");
             }
@@ -1716,7 +1716,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 // по отметкам, выглядит короче самого вида.
                 if (link != null)
                 {
-                    var pv = RwHandles.Open<ProfileView>(
+                    var pv = MseHandles.Open<ProfileView>(
                         tr, doc.Database, link.ProfileViewHandle, OpenMode.ForRead);
 
                     if (pv != null)
@@ -1741,7 +1741,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     // не рисует линию, слой погашен, отметки вне показываемого
                     // диапазона, пикеты профиля вне пикетов вида. Все четыре
                     // ответа — здесь, иначе разбирать это можно только вслепую.
-                    var prof = RwHandles.Open<Profile>(
+                    var prof = MseHandles.Open<Profile>(
                         tr, doc.Database, link.ProfileHandle, OpenMode.ForRead);
 
                     if (prof == null)
@@ -1850,7 +1850,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// <summary>Есть ли прокси и какой он длины — вырожденный виден сразу.</summary>
         private static string LineInfo(Transaction tr, Database db, Handle h)
         {
-            var ln = RwHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
+            var ln = MseHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
             if (ln == null) return "НЕТ";
 
             double len = ln.StartPoint.DistanceTo(ln.EndPoint);
@@ -2033,7 +2033,7 @@ namespace Civil3D_commands.AssociativeBreaks
             return ids[res.Value - 1];
         }
 
-        private static ObjectId Resolve(Database db, Handle h) => RwHandles.Resolve(db, h);
+        private static ObjectId Resolve(Database db, Handle h) => MseHandles.Resolve(db, h);
 
         /// <summary>
         /// Снять защиту с границ на время команды и вернуть её в конце.
@@ -2097,7 +2097,7 @@ namespace Civil3D_commands.AssociativeBreaks
             lo = 0.0;
             hi = 0.0;
 
-            var profile = RwHandles.Open<Profile>(tr, db, target.ProfileHandle, OpenMode.ForRead);
+            var profile = MseHandles.Open<Profile>(tr, db, target.ProfileHandle, OpenMode.ForRead);
             if (profile == null) return false;
 
             lo = profile.StartingStation;

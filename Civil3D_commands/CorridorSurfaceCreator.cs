@@ -31,7 +31,7 @@ using Civil3D_commands;
 [assembly: CommandClass(typeof(CorridorRegionSlicer))]
 // Без явной регистрации эти три класса оставались невидимыми: при наличии любого
 // CommandClass AutoCAD ищет команды ТОЛЬКО в перечисленных классах, и
-// RW_CREATESURFACES, RW_RENAMESUBS и RW_DELETESURF не существовали как команды.
+// MSE_CREATESURFACES, MSE_RENAMESUBS и MSE_DELETESURF не существовали как команды.
 [assembly: CommandClass(typeof(CorridorSurfaceCreator))]
 [assembly: CommandClass(typeof(BaselineRegionSubassemblyRenamer))]
 [assembly: CommandClass(typeof(DeleteAllSurfaces))]
@@ -41,7 +41,7 @@ namespace Civil3D_commands
 {
     public class CorridorSurfaceCreator
     {
-        [CommandMethod("RW_CREATESURFACES")]
+        [CommandMethod("MSE_CREATESURFACES")]
         public static void CreateSurfaceFromSelectedCorridor()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
@@ -649,7 +649,7 @@ namespace Civil3D_commands
     }
     public class BaselineRegionSubassemblyRenamer
     {
-        [CommandMethod("RW_RENAMESUBS")]
+        [CommandMethod("MSE_RENAMESUBS")]
         public static void RegionSubRenamer()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
@@ -1231,7 +1231,7 @@ namespace Civil3D_commands
             m_regionsToUpdate.Add(from);
         }
 
-        [CommandMethod("RW_SPLITCORRBYPROF")]
+        [CommandMethod("MSE_SPLITCORRBYPROF")]
         public void SliceByProfile()
         {
 
@@ -1482,7 +1482,7 @@ namespace Civil3D_commands
     }
     public class BaselineCreator
     {
-        [CommandMethod("RW_ADDSTEPS")]
+        [CommandMethod("MSE_ADDSTEPS")]
         public static void AddSteps()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
@@ -1644,7 +1644,7 @@ namespace Civil3D_commands
     }
     public class DeleteAllSurfaces
     {
-        [CommandMethod("RW_DELETESURF")]
+        [CommandMethod("MSE_DELETESURF")]
         public void deleteSurfaces()
         {
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;

@@ -13,7 +13,7 @@ using Autodesk.Civil.DatabaseServices;
 using Exception = Autodesk.AutoCAD.Runtime.Exception;
 using Autodesk.Aec.PropertyData.DatabaseServices;
 
-//[assembly: CommandClass(typeof(Civil3D_commands.AddGeoPropsProperty))]
+[assembly: CommandClass(typeof(Civil3D_commands.AddGeoPropsProperty))]
 
 namespace Civil3D_commands
 {
@@ -26,7 +26,7 @@ namespace Civil3D_commands
         [DllImport("GeomProps2021x64.arx", CallingConvention = CallingConvention.Cdecl, EntryPoint = "GeomPropsGetVolume")]
         public static extern double GeomPropsGetVolume(ObjectId objectId);
 
-        [CommandMethod("RW_AddGeoPropsToPropertySet")]
+        [CommandMethod("MSE_AddGeoPropsToPropertySet")]
         public static void AddGeoPropsToSetCommand()
         {
             // Получаем текущий документ, базу данных и редактор

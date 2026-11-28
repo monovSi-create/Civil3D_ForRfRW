@@ -24,7 +24,7 @@ namespace Civil3D_commands.AssociativeBreaks
         // не здесь, а в Drain: открывать транзакцию внутри ObjectModified не стоит.
         private readonly HashSet<ObjectId> _dirtyProps = new HashSet<ObjectId>();
 
-        // --- Счётчики для RW_BREAKDIAG. Путь через палитру в чертеже не проверен,
+        // --- Счётчики для MSE_BREAKDIAG. Путь через палитру в чертеже не проверен,
         // --- и без них непонятно, на каком шаге он обрывается.
         public static int PropEvents;       // сколько правок набора вообще замечено
         public static int PropMatched;      // из них опознано как набор нашего прокси
@@ -160,7 +160,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     {
                         Application.DocumentManager.MdiActiveDocument?
                             .Editor.WriteMessage(
-                                $"\n[RW_Break] Ошибка обновления: {ex.Message}\n{ex.StackTrace}");
+                                $"\n[MSE_Break] Ошибка обновления: {ex.Message}\n{ex.StackTrace}");
                     }
                     catch { }
                 }
@@ -322,12 +322,12 @@ namespace Civil3D_commands.AssociativeBreaks
 
         private double? StationFromLine(Transaction tr, Database db, Handle h, bool isPlan, StationMarker m)
         {
-            var ln = RwHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
+            var ln = MseHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
             if (ln == null) return null;
 
             if (isPlan)
             {
-                var al = RwHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
+                var al = MseHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
 
                 // Плановая линия держится НАЧАЛОМ на оси — по нему пикет и
                 // считается. Середина дала бы почти то же, но на кривых
@@ -338,10 +338,10 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             else
             {
-                var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+                var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
                 return pv == null
                     ? (double?)null
-                    : BreakProxyFactory.ProfilePointToStation(pv, RwGeometry.Midpoint(ln));
+                    : BreakProxyFactory.ProfilePointToStation(pv, MseGeometry.Midpoint(ln));
             }
         }
     }

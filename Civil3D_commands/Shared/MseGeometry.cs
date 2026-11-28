@@ -34,7 +34,7 @@ namespace Civil3D_commands.Shared
     /// `FindStationAndElevationAtXY(x, y, ref station, ref elevation)` — везде
     /// `ref`, не `out`.
     /// </summary>
-    public static class RwGeometry
+    public static class MseGeometry
     {
         // =================================================================
         //  ПЛАН

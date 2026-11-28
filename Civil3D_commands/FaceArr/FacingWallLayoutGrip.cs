@@ -145,7 +145,7 @@ namespace Civil3D_commands.FaceArr
 
                 if (string.IsNullOrEmpty(handleText) || seen == 0) return false;
 
-                controllerId = RwHandles.Resolve(ent.Database, handleText);
+                controllerId = MseHandles.Resolve(ent.Database, handleText);
                 return !controllerId.IsNull;
             }
             catch (System.Exception)
@@ -272,7 +272,7 @@ namespace Civil3D_commands.FaceArr
             Alignment alignment, FacingWallDefinition def, double station)
         {
             // Один пикет, два смещения — отрезок получается перпендикулярным оси.
-            return RwGeometry.PlanSegment(
+            return MseGeometry.PlanSegment(
                 alignment,
                 station, 0.0,
                 station, PlanMarkerOffset(def));
@@ -294,7 +294,7 @@ namespace Civil3D_commands.FaceArr
             double top = def.BaseElevation + def.RowCount * def.BlockHeight + margin;
 
             // Один пикет, две отметки — отрезок вертикален в координатах вида.
-            return RwGeometry.ProfileSegment(pv, station, bottom, station, top);
+            return MseGeometry.ProfileSegment(pv, station, bottom, station, top);
         }
 
         /// <summary>

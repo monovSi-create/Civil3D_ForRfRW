@@ -22,7 +22,7 @@ namespace Civil3D_commands.SectionMarks
 {
     /// <summary>
     /// Отметки разрезов на продольном профиле. Всё сводится к двум командам:
-    /// RW_SECTIONMARKS — вынести сечения на вид, RW_SECTIONMARKEDIT — править
+    /// MSE_SECTIONMARKS — вынести сечения на вид, MSE_SECTIONMARKEDIT — править
     /// их отображение. Подробности — README.md модуля.
     /// </summary>
     public class SectionMarkCommands
@@ -35,9 +35,9 @@ namespace Civil3D_commands.SectionMarks
         }
 
         // =================================================================
-        //  RW_SECTIONMARKS — вынести поперечные сечения на вид профиля
+        //  MSE_SECTIONMARKS — вынести поперечные сечения на вид профиля
         // =================================================================
-        [CommandMethod("RW_SECTIONMARKS")]
+        [CommandMethod("MSE_SECTIONMARKS")]
         public void CreateMarks()
         {
             Document doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -131,7 +131,7 @@ namespace Civil3D_commands.SectionMarks
                 ed.WriteMessage(string.Format(
                     "\nНе пересекают трассу вида или лежат за его краем ({0}): {1}",
                     missed.Count, string.Join(", ", missed)));
-            ed.WriteMessage("\nБлок, направление, удаление: RW_SECTIONMARKEDIT.");
+            ed.WriteMessage("\nБлок, направление, удаление: MSE_SECTIONMARKEDIT.");
         }
 
         /// <summary>Линии выборки, указанные мышью в плане.</summary>
@@ -244,9 +244,9 @@ namespace Civil3D_commands.SectionMarks
         }
 
         // =================================================================
-        //  RW_SECTIONMARKEDIT — редактировать отображение сечений
+        //  MSE_SECTIONMARKEDIT — редактировать отображение сечений
         // =================================================================
-        [CommandMethod("RW_SECTIONMARKEDIT")]
+        [CommandMethod("MSE_SECTIONMARKEDIT")]
         public void EditMarks()
         {
             Document doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -471,9 +471,9 @@ namespace Civil3D_commands.SectionMarks
         }
 
         // =================================================================
-        //  RW_SECTIONMARKDIAG — состояние модуля
+        //  MSE_SECTIONMARKDIAG — состояние модуля
         // =================================================================
-        [CommandMethod("RW_SECTIONMARKDIAG")]
+        [CommandMethod("MSE_SECTIONMARKDIAG")]
         public void Diag()
         {
             Document doc = AcAp.DocumentManager.MdiActiveDocument;

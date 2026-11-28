@@ -56,7 +56,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (link == null) return ObjectId.Null;
 
-            ObjectId existing = RwHandles.Resolve(db, link.ControllerHandle);
+            ObjectId existing = MseHandles.Resolve(db, link.ControllerHandle);
             if (!existing.IsNull)
             {
                 Update(tr, db, link);
@@ -105,7 +105,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (link == null) return;
 
-            ObjectId id = RwHandles.Resolve(db, link.ControllerHandle);
+            ObjectId id = MseHandles.Resolve(db, link.ControllerHandle);
             if (id.IsNull) return;
 
             try
@@ -141,7 +141,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (link == null) return;
 
-            ObjectId id = RwHandles.Resolve(db, link.ControllerHandle);
+            ObjectId id = MseHandles.Resolve(db, link.ControllerHandle);
             if (id.IsNull) return;
 
             try
@@ -303,7 +303,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             try
             {
-                var pv = RwHandles.Open<Autodesk.Civil.DatabaseServices.ProfileView>(
+                var pv = MseHandles.Open<Autodesk.Civil.DatabaseServices.ProfileView>(
                     tr, db, link.ProfileViewHandle, OpenMode.ForRead);
 
                 if (pv != null)

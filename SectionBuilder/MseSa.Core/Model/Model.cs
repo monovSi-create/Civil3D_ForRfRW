@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using RwSa.Json;
+using MseSa.Json;
 
-namespace RwSa.Model
+namespace MseSa.Model
 {
     // ======================================================================
     //  ПАРАМЕТРЫ И ЦЕЛИ
@@ -157,7 +157,7 @@ namespace RwSa.Model
 
     /// <summary>
     /// Правило расстановки дополнительных сечений вдоль области коридора. Правило только
-    /// ВЫЧИСЛЯЕТ пикеты (<see cref="RwSa.Along"/>); писать их в коридор будет подсборка.
+    /// ВЫЧИСЛЯЕТ пикеты (<see cref="MseSa.Along"/>); писать их в коридор будет подсборка.
     /// <see cref="Description"/> — метка в коридоре: по ней свои сечения отличают от чужих.
     /// </summary>
     public abstract class AlongRule
@@ -219,10 +219,10 @@ namespace RwSa.Model
     public sealed class SectionModel
     {
         public int FormatVersion = 1;
-        public string Name = "RwSection";       // имя класса и сборки: латиница, цифры, _
+        public string Name = "MseSection";       // имя класса и сборки: латиница, цифры, _
         public string Display = "Сечение";      // название на палитре
         public string Description = "";
-        public string Category = "RW";
+        public string Category = "MSE";
         public string Units = "m";
 
         public List<ParamDef> Params = new List<ParamDef>();
@@ -465,10 +465,10 @@ namespace RwSa.Model
             if (m.FormatVersion > 1)
                 throw new FormatException("Модель сделана более новой версией редактора (формат " + m.FormatVersion + ")");
 
-            m.Name = JsonText.GetString(o, "name", "RwSection");
+            m.Name = JsonText.GetString(o, "name", "MseSection");
             m.Display = JsonText.GetString(o, "display", m.Name);
             m.Description = JsonText.GetString(o, "description", "");
-            m.Category = JsonText.GetString(o, "category", "RW");
+            m.Category = JsonText.GetString(o, "category", "MSE");
             m.Units = JsonText.GetString(o, "units", "m");
 
             List<object> ps = JsonText.GetList(o, "params");

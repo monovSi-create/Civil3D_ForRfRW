@@ -64,7 +64,7 @@ namespace Civil3D_commands.AssociativeBreaks
             session.LoadLinks(doc.Database);
 
             // Режим редактирования переживает перезапуск: иначе после открытия
-            // чертежа ручек нет, и догадаться про RW_EDITMODE невозможно.
+            // чертежа ручек нет, и догадаться про MSE_EDITMODE невозможно.
             session._editProfiles = EditModeStore.Load(doc.Database);
 
             return session;
@@ -83,7 +83,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
         /// <summary>
         /// Связь, к которой относятся команды без явного выбора контроллера.
-        /// Задаётся мастером и веткой «Связь» в RW_EDITMODE; при единственной связи
+        /// Задаётся мастером и веткой «Связь» в MSE_EDITMODE; при единственной связи
         /// в чертеже подставляется сама, чтобы прежние сценарии работали как были.
         /// </summary>
         public BreakLink ActiveLink
@@ -273,7 +273,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     RefreshOverlay();
 
-                    ObjectId profId = RwHandles.Resolve(_doc.Database, profileHandle);
+                    ObjectId profId = MseHandles.Resolve(_doc.Database, profileHandle);
                     if (profId.IsNull) return;
 
                     using (var tr = _doc.Database.TransactionManager.StartTransaction())
@@ -321,17 +321,17 @@ namespace Civil3D_commands.AssociativeBreaks
             if (target == null) return null;
             var db = _doc.Database;
 
-            var corridor = RwHandles.Open<Corridor>(tr, db, target.CorridorHandle, OpenMode.ForWrite);
+            var corridor = MseHandles.Open<Corridor>(tr, db, target.CorridorHandle, OpenMode.ForWrite);
             if (corridor == null) return null;
 
             // Сначала ищем по профилю (точное совпадение).
-            ObjectId profId = RwHandles.Resolve(db, target.ProfileHandle);
+            ObjectId profId = MseHandles.Resolve(db, target.ProfileHandle);
             if (!profId.IsNull)
                 foreach (Baseline bl in corridor.Baselines)
                     if (bl.ProfileId == profId) return bl;
 
             // Фоллбэк: ищем по оси — надёжнее если профиль ещё не сохранён в BL.
-            ObjectId alId = RwHandles.Resolve(db, target.AlignmentHandle);
+            ObjectId alId = MseHandles.Resolve(db, target.AlignmentHandle);
             if (!alId.IsNull)
                 foreach (Baseline bl in corridor.Baselines)
                     if (bl.AlignmentId == alId) return bl;
@@ -349,7 +349,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (corridor == null) return null;
 
-            ObjectId profId = RwHandles.Resolve(_doc.Database, profileHandle);
+            ObjectId profId = MseHandles.Resolve(_doc.Database, profileHandle);
             if (profId.IsNull) return null;
 
             foreach (Baseline bl in corridor.Baselines)
@@ -368,12 +368,12 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (m == null || !m.IsSplit) return fallback;
 
-            var profile = RwHandles.Open<Profile>(tr, _doc.Database, m.NextProfileHandle, OpenMode.ForRead);
+            var profile = MseHandles.Open<Profile>(tr, _doc.Database, m.NextProfileHandle, OpenMode.ForRead);
             if (profile == null) return fallback;
 
             double end = profile.EndingStation;
 
-            Corridor corridor = RwHandles.Open<Corridor>(tr, _doc.Database, m.CorridorHandle, OpenMode.ForRead);
+            Corridor corridor = MseHandles.Open<Corridor>(tr, _doc.Database, m.CorridorHandle, OpenMode.ForRead);
             Baseline right = GetBaselineByProfile(tr, corridor, m.NextProfileHandle);
             if (right != null) end = Math.Min(end, right.EndStation);
 
@@ -383,7 +383,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public Corridor GetCorridor(Transaction tr, IBreakTarget target)
         {
             if (target == null) return null;
-            return RwHandles.Open<Corridor>(tr, _doc.Database, target.CorridorHandle, OpenMode.ForWrite);
+            return MseHandles.Open<Corridor>(tr, _doc.Database, target.CorridorHandle, OpenMode.ForWrite);
         }
 
         private sealed class Guard : IDisposable

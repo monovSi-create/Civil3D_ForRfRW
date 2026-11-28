@@ -244,7 +244,7 @@ namespace Civil3D_commands.FaceArr
             catch (System.Exception ex)
             {
                 // молча: исключение отсюда убивает сеанс редактирования.
-                // Текст оседает в LastError, его печатает RW_FacingDiag.
+                // Текст оседает в LastError, его печатает MSE_FacingDiag.
                 LastError = ex.Message;
             }
             finally
@@ -270,7 +270,7 @@ namespace Civil3D_commands.FaceArr
             if (def.IsDetachedCopy)
             {
                 LastError = "Это копия контроллера: связи с объектами сброшены. " +
-                            "Сделайте RW_FacingRebuildAll, чтобы массив стал самостоятельным.";
+                            "Сделайте MSE_FacingRebuildAll, чтобы массив стал самостоятельным.";
                 LastAction = "отказ: копия контроллера";
                 return false;
             }
@@ -415,7 +415,7 @@ namespace Civil3D_commands.FaceArr
             gap.Start = Math.Min(low, high);
             gap.End = Math.Max(low, high);
 
-            // Правка руками — теперь этот разрыв переживёт RW_FacingByProfile.
+            // Правка руками — теперь этот разрыв переживёт MSE_FacingByProfile.
             gap.Manual = true;
 
             // Схлопнутый разрыв убираем вместе с его отрезком; соприкоснувшиеся
@@ -435,7 +435,7 @@ namespace Civil3D_commands.FaceArr
 
             if (survivor != null)
             {
-                Point3d[] pts = RwGeometry.ProfileSegment(
+                Point3d[] pts = MseGeometry.ProfileSegment(
                     pv, survivor.Low, elev, survivor.High, elev);
 
                 if (pts != null)
@@ -512,8 +512,8 @@ namespace Civil3D_commands.FaceArr
             double elev = FacingWallBuilder.RowElevation(def, row) + def.BlockHeight / 2.0;
 
             // Не удалось посчитать — отрезок останется на месте, данные всё равно
-            // сохраняются: картинку поправит RW_FacingRebuildAll.
-            Point3d[] pts = RwGeometry.ProfileSegment(
+            // сохраняются: картинку поправит MSE_FacingRebuildAll.
+            Point3d[] pts = MseGeometry.ProfileSegment(
                 pv, row.StartStation, elev, row.EndStation, elev);
 
             if (pts != null)
@@ -619,7 +619,7 @@ namespace Civil3D_commands.FaceArr
             FacingWallController.BuildAll(tr, line.Database, controllerId, def);
 
             // Если точки посчитать не удалось, маркер останется на месте:
-            // данные всё равно сохраняем, картинку поправит RW_FacingRebuildAll.
+            // данные всё равно сохраняем, картинку поправит MSE_FacingRebuildAll.
             Point3d[] points = inPlan
                 ? FacingWallLayoutGrip.PlanPoints(alignment, def, station)
                 : FacingWallLayoutGrip.ProfilePoints(pv, def, station);
@@ -655,14 +655,14 @@ namespace Civil3D_commands.FaceArr
         private static bool TryStationOnAlignment(
             Alignment alignment, Point3d p, out double station)
         {
-            return RwGeometry.TryStationOnAlignment(alignment, p, out station);
+            return MseGeometry.TryStationOnAlignment(alignment, p, out station);
         }
 
         /// <summary>Точка вида профиля -> пикет. false, если точка вне вида.</summary>
         private static bool TryStationAt(
             ProfileView pv, Point3d p, out double station, out double elevation)
         {
-            return RwGeometry.TryStationInProfileView(pv, p, out station, out elevation);
+            return MseGeometry.TryStationInProfileView(pv, p, out station, out elevation);
         }
 
         /// <summary>
@@ -721,7 +721,7 @@ namespace Civil3D_commands.FaceArr
 
         private static double Clamp(double value, double min, double max)
         {
-            return RwGeometry.Clamp(value, min, max);
+            return MseGeometry.Clamp(value, min, max);
         }
 
         /// <summary>

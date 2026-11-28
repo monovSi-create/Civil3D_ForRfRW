@@ -117,10 +117,10 @@ namespace Civil3D_commands.AssociativeBreaks
         /// <summary>Обновить кэш имён из чертежа. Не открылось — прежние остаются.</summary>
         public void RefreshNames(Transaction tr, Database db)
         {
-            var corridor = RwHandles.Open<Corridor>(tr, db, CorridorHandle, OpenMode.ForRead);
+            var corridor = MseHandles.Open<Corridor>(tr, db, CorridorHandle, OpenMode.ForRead);
             if (corridor != null) CorridorName = corridor.Name;
 
-            var profile = RwHandles.Open<Profile>(tr, db, ProfileHandle, OpenMode.ForRead);
+            var profile = MseHandles.Open<Profile>(tr, db, ProfileHandle, OpenMode.ForRead);
             if (profile != null) ProfileName = profile.Name;
         }
 
@@ -134,11 +134,11 @@ namespace Civil3D_commands.AssociativeBreaks
                 new TypedValue((int)DxfCode.Text, Tag),
                 new TypedValue((int)DxfCode.Int32, FormatVersion),
                 new TypedValue((int)DxfCode.Text, Id.ToString("N")),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ProfileHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ProfileViewHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(AlignmentHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(CorridorHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ControllerHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ProfileHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ProfileViewHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(AlignmentHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(CorridorHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ControllerHandle)),
                 new TypedValue((int)DxfCode.Text, CorridorName ?? string.Empty),
                 new TypedValue((int)DxfCode.Text, ProfileName ?? string.Empty),
                 new TypedValue((int)DxfCode.Int16, ColorIndex));
@@ -146,7 +146,7 @@ namespace Civil3D_commands.AssociativeBreaks
             // Оформление — списком переменной длины в хвосте: числа объектов
             // заранее не знает никто, а хвост читается «до конца буфера».
             foreach (Handle h in OverlayHandles)
-                rb.Add(new TypedValue((int)DxfCode.Text, RwHandles.ToText(h)));
+                rb.Add(new TypedValue((int)DxfCode.Text, MseHandles.ToText(h)));
 
             return rb;
         }
@@ -174,11 +174,11 @@ namespace Civil3D_commands.AssociativeBreaks
             var link = new BreakLink
             {
                 Id                = Guid.ParseExact(v[i++].Value.ToString(), "N"),
-                ProfileHandle     = RwHandles.Parse(v[i++].Value.ToString()),
-                ProfileViewHandle = RwHandles.Parse(v[i++].Value.ToString()),
-                AlignmentHandle   = RwHandles.Parse(v[i++].Value.ToString()),
-                CorridorHandle    = RwHandles.Parse(v[i++].Value.ToString()),
-                ControllerHandle  = RwHandles.Parse(v[i++].Value.ToString()),
+                ProfileHandle     = MseHandles.Parse(v[i++].Value.ToString()),
+                ProfileViewHandle = MseHandles.Parse(v[i++].Value.ToString()),
+                AlignmentHandle   = MseHandles.Parse(v[i++].Value.ToString()),
+                CorridorHandle    = MseHandles.Parse(v[i++].Value.ToString()),
+                ControllerHandle  = MseHandles.Parse(v[i++].Value.ToString()),
                 CorridorName      = v[i++].Value.ToString(),
                 ProfileName       = v[i++].Value.ToString(),
                 ColorIndex        = Convert.ToInt16(v[i++].Value)
@@ -187,7 +187,7 @@ namespace Civil3D_commands.AssociativeBreaks
             for (; i < v.Length; i++)
             {
                 if (v[i].TypeCode != (int)DxfCode.Text) continue;
-                Handle h = RwHandles.Parse(v[i].Value.ToString());
+                Handle h = MseHandles.Parse(v[i].Value.ToString());
                 if (h.Value != 0) link.OverlayHandles.Add(h);
             }
 
@@ -207,7 +207,7 @@ namespace Civil3D_commands.AssociativeBreaks
         private static bool Alive<T>(Transaction tr, Database db, Handle h)
             where T : Autodesk.AutoCAD.DatabaseServices.DBObject
         {
-            return RwHandles.Open<T>(tr, db, h, OpenMode.ForRead) != null;
+            return MseHandles.Open<T>(tr, db, h, OpenMode.ForRead) != null;
         }
     }
 
@@ -295,7 +295,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     }
                     catch (System.Exception)
                     {
-                        // Битую запись пропускаем: сообщать о ней есть кому — RW_BREAKDIAG.
+                        // Битую запись пропускаем: сообщать о ней есть кому — MSE_BREAKDIAG.
                     }
                 }
 

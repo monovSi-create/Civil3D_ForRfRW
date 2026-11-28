@@ -30,7 +30,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// ни микроразрыва, ни ступени: поднимать «весь профиль правее» за
         /// пределами коридора не над чем.
         ///
-        /// <see cref="MarkerRole.Split"/> — смена отметки (RW_BOTTOMSTEP): коридор
+        /// <see cref="MarkerRole.Split"/> — смена отметки (MSE_BOTTOMSTEP): коридор
         /// на этом пикете разделён на ДВЕ базовые линии с двумя профилями. Левая
         /// часть (<see cref="ProfileHandle"/>) кончается на S − полузазор, правая
         /// (<see cref="NextProfileHandle"/>) начинается на S + полузазор и лежит
@@ -155,12 +155,12 @@ namespace Civil3D_commands.AssociativeBreaks
                 new TypedValue((int)DxfCode.Real, StepHeight),
                 new TypedValue((int)DxfCode.Real, BaseElevation),
                 new TypedValue((int)DxfCode.Text, Layer ?? "0"),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ProfileHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ProfileViewHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(AlignmentHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(CorridorHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(ProfileProxyHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(PlanProxyHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ProfileHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ProfileViewHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(AlignmentHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(CorridorHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(ProfileProxyHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(PlanProxyHandle)),
                 new TypedValue((int)DxfCode.Text, LeftRegionId.ToString("N")),
                 new TypedValue((int)DxfCode.Text, RightRegionId.ToString("N")),
                 // формат 2
@@ -168,7 +168,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 // формат 3
                 new TypedValue((int)DxfCode.Int16, (short)Role),
                 // формат 4
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(NextProfileHandle)));
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(NextProfileHandle)));
         }
 
         /// <summary>
@@ -218,12 +218,12 @@ namespace Civil3D_commands.AssociativeBreaks
             m.StepHeight = Convert.ToDouble(v[i++].Value);
             m.BaseElevation = Convert.ToDouble(v[i++].Value);
             m.Layer = v[i++].Value.ToString();
-            m.ProfileHandle = RwHandles.Parse(v[i++].Value.ToString());
-            m.ProfileViewHandle = RwHandles.Parse(v[i++].Value.ToString());
-            m.AlignmentHandle = RwHandles.Parse(v[i++].Value.ToString());
-            m.CorridorHandle = RwHandles.Parse(v[i++].Value.ToString());
-            m.ProfileProxyHandle = RwHandles.Parse(v[i++].Value.ToString());
-            m.PlanProxyHandle = RwHandles.Parse(v[i++].Value.ToString());
+            m.ProfileHandle = MseHandles.Parse(v[i++].Value.ToString());
+            m.ProfileViewHandle = MseHandles.Parse(v[i++].Value.ToString());
+            m.AlignmentHandle = MseHandles.Parse(v[i++].Value.ToString());
+            m.CorridorHandle = MseHandles.Parse(v[i++].Value.ToString());
+            m.ProfileProxyHandle = MseHandles.Parse(v[i++].Value.ToString());
+            m.PlanProxyHandle = MseHandles.Parse(v[i++].Value.ToString());
 
             if (v.Length > i + 1)
             {
@@ -243,7 +243,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             // Формат 4: правый профиль смены отметки.
             if (v.Length > i)
-                m.NextProfileHandle = RwHandles.Parse(v[i++].Value.ToString());
+                m.NextProfileHandle = MseHandles.Parse(v[i++].Value.ToString());
 
             // Концевая граница ступенью быть не может. Проверка здесь, а не
             // только при вводе: запись в чертеже могли поправить руками.

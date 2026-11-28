@@ -82,7 +82,7 @@ namespace Civil3D_commands.FaceArr
         // 11 — своя ширина половинчатого блока и плоские блоки заменителей.
         // 12 — отскок ряда, таблички слева от вида профиля, разрывы в рядах.
         // Старые записи читаются: недостающее берётся по умолчанию, а
-        // недостающие отрезки-ручки создаст RW_FacingRebuildAll.
+        // недостающие отрезки-ручки создаст MSE_FacingRebuildAll.
         private const int DataVersion = 13;
 
         // =================================================================
@@ -205,7 +205,7 @@ namespace Civil3D_commands.FaceArr
 
             // Проекции Civil ассоциативны, а блоки сейчас будут созданы заново —
             // старые повиснут на удалённых объектах. Стираем: восстановить их
-            // может только пользователь командой RW_FacingProject.
+            // может только пользователь командой MSE_FacingProject.
             FacingWallCivilProjection.Erase(tr, def);
 
             var btr = (BlockTableRecord)tr.GetObject(
@@ -229,7 +229,7 @@ namespace Civil3D_commands.FaceArr
             // Таблички производные, как и всё остальное нарисованное: раскладка
             // только что изменилась, значит числа в них устарели ровно сейчас.
             // Сами по себе не заводятся — только обновляются, если пользователь
-            // их уже построил командой RW_FacingTable.
+            // их уже построил командой MSE_FacingTable.
             if (!def.RowTableId.IsNull || !def.TotalsTableId.IsNull)
                 FacingWallTables.Rebuild(tr, db, def);
         }
@@ -741,10 +741,10 @@ namespace Civil3D_commands.FaceArr
                         }
                         else
                         {
-                            // Разрывы версии 12 ставились и руками (RW_FacingGap),
+                            // Разрывы версии 12 ставились и руками (MSE_FacingGap),
                             // и расчётом по профилям, а отличить их уже нечем.
                             // Считаем расчётными, то есть при следующем
-                            // RW_FacingByProfile они пересчитаются заново.
+                            // MSE_FacingByProfile они пересчитаются заново.
                             //
                             // Обратное решение выглядит бережнее, но ломает
                             // главное: объявив их ручными, мы бы сделали так,
@@ -775,7 +775,7 @@ namespace Civil3D_commands.FaceArr
         /// хэндлы ЕГО блоков, проекций и отрезков-ручек. Работать по таким
         /// связям нельзя: удаление копии стёрло бы объекты оригинала.
         ///
-        /// Связи сбрасываются, параметры остаются: RW_FacingRebuildAll строит
+        /// Связи сбрасываются, параметры остаются: MSE_FacingRebuildAll строит
         /// копии собственные объекты и записывает её собственный хэндл, после
         /// чего это обычный самостоятельный массив. Блоки, скопированные вместе
         /// с ней, остаются ничьими — стирать их пользователю.
@@ -864,7 +864,7 @@ namespace Civil3D_commands.FaceArr
 
         private static string HandleOf(ObjectId id)
         {
-            return RwHandles.ToText(id);
+            return MseHandles.ToText(id);
         }
 
         /// <summary>
@@ -876,7 +876,7 @@ namespace Civil3D_commands.FaceArr
         /// </summary>
         private static ObjectId IdOf(Database db, string handleText)
         {
-            return RwHandles.Resolve(db, handleText);
+            return MseHandles.Resolve(db, handleText);
         }
 
         // =================================================================

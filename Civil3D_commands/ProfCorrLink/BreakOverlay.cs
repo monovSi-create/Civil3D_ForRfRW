@@ -113,7 +113,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             foreach (Handle h in link.OverlayHandles)
             {
-                ObjectId id = RwHandles.Resolve(db, h);
+                ObjectId id = MseHandles.Resolve(db, h);
                 if (id.IsNull) continue;
 
                 try
@@ -134,7 +134,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
         private static void Build(Transaction tr, Database db, BreakSession session, BreakLink link)
         {
-            var pv = RwHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
+            var pv = MseHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
             if (pv == null) return;
 
             double yLo, yHi;
@@ -184,7 +184,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var splits = session.Store.ForProfile(link.ProfileHandle).Where(x => x.IsSplit).ToList();
             if (splits.Count > 0)
             {
-                var corridor = RwHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForRead);
+                var corridor = MseHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForRead);
                 foreach (StationMarker split in splits)
                 {
                     Baseline rightBaseline = session.GetBaselineByProfile(tr, corridor, split.NextProfileHandle);
@@ -198,7 +198,7 @@ namespace Civil3D_commands.AssociativeBreaks
         }
 
         /// <summary>
-        /// Прямоугольники заливок в координатах чертежа — для RW_BREAKDIAG.
+        /// Прямоугольники заливок в координатах чертежа — для MSE_BREAKDIAG.
         ///
         /// Если полосы выглядят не полосами, этот список разделяет две
         /// оставшиеся гипотезы: числа верные — врёт построение штриховки;
@@ -211,7 +211,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var lines = new List<string>();
             if (link == null || session == null) return lines;
 
-            var pv = RwHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
+            var pv = MseHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
             if (pv == null) { lines.Add("вид профиля не открылся"); return lines; }
 
             double yLo, yHi;
@@ -229,8 +229,8 @@ namespace Civil3D_commands.AssociativeBreaks
             foreach (RegionInfo r in CollectRegions(tr, baseline))
             {
                 Point3d a, b;
-                bool okA = RwGeometry.TryPointInProfileView(pv, r.Start, MidElevation(pv), out a);
-                bool okB = RwGeometry.TryPointInProfileView(pv, r.End, MidElevation(pv), out b);
+                bool okA = MseGeometry.TryPointInProfileView(pv, r.Start, MidElevation(pv), out a);
+                bool okB = MseGeometry.TryPointInProfileView(pv, r.End, MidElevation(pv), out b);
 
                 if (!okA || !okB)
                 {
@@ -322,8 +322,8 @@ namespace Civil3D_commands.AssociativeBreaks
                                     double yLo, double yHi)
         {
             Point3d a, b;
-            if (!RwGeometry.TryPointInProfileView(pv, region.Start, MidElevation(pv), out a)) return;
-            if (!RwGeometry.TryPointInProfileView(pv, region.End, MidElevation(pv), out b)) return;
+            if (!MseGeometry.TryPointInProfileView(pv, region.Start, MidElevation(pv), out a)) return;
+            if (!MseGeometry.TryPointInProfileView(pv, region.End, MidElevation(pv), out b)) return;
 
             double x1 = Math.Min(a.X, b.X);
             double x2 = Math.Max(a.X, b.X);
@@ -417,7 +417,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// </summary>
         public static void AdoptProxy(Transaction tr, Database db, Handle handle)
         {
-            ObjectId id = RwHandles.Resolve(db, handle);
+            ObjectId id = MseHandles.Resolve(db, handle);
             if (id.IsNull) return;
 
             try
@@ -464,7 +464,7 @@ namespace Civil3D_commands.AssociativeBreaks
                                               double height, short color)
         {
             Point3d anchor;
-            if (!RwGeometry.TryPointInProfileView(pv, station, MidElevation(pv), out anchor)) return;
+            if (!MseGeometry.TryPointInProfileView(pv, station, MidElevation(pv), out anchor)) return;
 
             double gap = height * LabelGap;
             double margin = height * LabelMargin;

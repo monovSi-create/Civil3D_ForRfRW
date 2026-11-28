@@ -107,8 +107,8 @@
     <Compile Include="SectionMarks\SectionMark.cs" />
     <Compile Include="SectionMarks\SectionMarkCommands.cs" />
     <Compile Include="SectionMarks\SectionMarkReactor.cs" />
-    <Compile Include="Shared\RwGeometry.cs" />
-    <Compile Include="Shared\RwHandles.cs" />
+    <Compile Include="Shared\MseGeometry.cs" />
+    <Compile Include="Shared\MseHandles.cs" />
     <Compile Include="FaceArr\FacingWallArray.cs" />
     <Compile Include="FaceArr\FacingWallCommands.cs" />
     <Compile Include="FaceArr\FacingWallController.cs" />
@@ -143,9 +143,9 @@
     <Compile Include="ProfCorrLink\PropertySetSupport.cs" />
     <Compile Include="RetrieveReinfSoilMaterials.cs" />
     <Compile Include="ProfCorrLink\StationMarker.cs" />
-    <Compile Include="Ui\RwIcons.cs" />
-    <Compile Include="Ui\RwRibbon.cs" />
-    <Compile Include="Ui\RwUiCommands.cs" />
+    <Compile Include="Ui\MseIcons.cs" />
+    <Compile Include="Ui\MseRibbon.cs" />
+    <Compile Include="Ui\MseUiCommands.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

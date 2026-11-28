@@ -427,7 +427,7 @@ namespace ProfileToPlane
             using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
             {
                 CivilAlignment al = tr.GetObject(PtpSession.AlignmentId, OpenMode.ForRead) as CivilAlignment;
-                bool ok = RwGeometry.TryPointOnAlignment(al, station, offset, out plan);
+                bool ok = MseGeometry.TryPointOnAlignment(al, station, offset, out plan);
                 tr.Commit();
                 if (!ok)
                 {
@@ -482,13 +482,13 @@ namespace ProfileToPlane
                 {
                     CivilProfileView pv =
                         tr.GetObject(PtpSession.ProfileViewId, OpenMode.ForRead) as CivilProfileView;
-                    ok = RwGeometry.TryStationInProfileView(pv, res.Value, out station, out elevation);
+                    ok = MseGeometry.TryStationInProfileView(pv, res.Value, out station, out elevation);
                     tr.Commit();
                 }
 
                 if (ok) return true;
 
-                // Мимо вида — RwGeometry вернула false вместо исключения,
+                // Мимо вида — MseGeometry вернула false вместо исключения,
                 // поэтому просто просим ткнуть ещё раз.
                 ed.WriteMessage("\n[PTP] Точка вне выбранного вида профиля, повторите.");
             }
@@ -499,7 +499,7 @@ namespace ProfileToPlane
         //
         //  Нормаль берётся из PointLocation(пикет, смещение) — там смещение и
         //  отмеряется по нормали. Поворот касательной (как было в v3) врёт на
-        //  малых радиусах и в конце оси, см. Shared/RwGeometry.
+        //  малых радиусах и в конце оси, см. Shared/MseGeometry.
         // -------------------------------------------------------------------
         private static bool PlanFrame(
             Document doc, double station, out Point3d basePoint, out Vector3d normal)
@@ -513,8 +513,8 @@ namespace ProfileToPlane
                     tr.GetObject(PtpSession.AlignmentId, OpenMode.ForRead) as CivilAlignment;
 
                 Point3d p0 = Point3d.Origin, p1 = Point3d.Origin;
-                bool ok = RwGeometry.TryPointOnAlignment(al, station, 0.0, out p0) &&
-                          RwGeometry.TryPointOnAlignment(al, station, 1.0, out p1);
+                bool ok = MseGeometry.TryPointOnAlignment(al, station, 0.0, out p0) &&
+                          MseGeometry.TryPointOnAlignment(al, station, 1.0, out p1);
                 tr.Commit();
 
                 if (!ok) return false;

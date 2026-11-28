@@ -12,23 +12,23 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace RwSaSpike
+namespace MseSaSpike
 {
     /// <summary>
     /// Проверка конвейера «код → DLL → .atc + значок → .pkt» без редактора.
     ///
     /// Собирает одну фиксированную подсборку (прямоугольный блок с целями) тем же путём,
     /// каким потом будет собирать генератор по модели. Результат кладётся в папку out:
-    /// RwSpike.pkt — его и нужно импортировать в Civil 3D (палитра инструментов → Импорт).
+    /// MseSpike.pkt — его и нужно импортировать в Civil 3D (палитра инструментов → Импорт).
     ///
-    /// Использование: RwSaSpike.exe [папка вывода] [папка Autodesk, со слешем на конце]
+    /// Использование: MseSaSpike.exe [папка вывода] [папка Autodesk, со слешем на конце]
     /// </summary>
     internal static class Program
     {
-        private const string AssemblyName = "RwSa_Spike";
-        private const string ClassFullName = "RwSa.Generated.RwSpikeBlock";
-        private const string ToolName = "RW Блок (проверка)";
-        private const string CategoryName = "RW_Spike";
+        private const string AssemblyName = "MseSa_Spike";
+        private const string ClassFullName = "MseSa.Generated.MseSpikeBlock";
+        private const string ToolName = "MSE Блок (проверка)";
+        private const string CategoryName = "MSE_Spike";
 
         private static int Main(string[] args)
         {
@@ -60,7 +60,7 @@ namespace RwSaSpike
             if (!Verify(acadDir, dllPath)) return 1;
 
             // 3) Значок и .atc.
-            string iconName = "RwSpikeBlock.png";
+            string iconName = "MseSpikeBlock.png";
             WriteIcon(Path.Combine(work, "Images", iconName));
 
             string atcPath = Path.Combine(work, CategoryName + ".atc");
@@ -68,7 +68,7 @@ namespace RwSaSpike
             Console.WriteLine("Записан " + atcPath);
 
             // 4) Архив. Имена записей — со слешами, не с обратными (так Civil и читает).
-            string pkt = Path.Combine(outDir, "RwSpike.pkt");
+            string pkt = Path.Combine(outDir, "MseSpike.pkt");
             WriteZip(pkt, work);
             Console.WriteLine("Готово: " + pkt + " (" + new FileInfo(pkt).Length + " байт)");
             return 0;
@@ -247,7 +247,7 @@ namespace RwSaSpike
             sb.AppendLine("          <Image cx=\"64\" cy=\"64\" src=\".\\Images\\" + X(iconName) + "\" />");
             sb.AppendLine("        </Images>");
             sb.AppendLine("        <Description>Проверка конвейера: прямоугольный блок с целями TopProfile и BackBoundary.</Description>");
-            sb.AppendLine("        <Keywords>RW блок проверка subassembly</Keywords>");
+            sb.AppendLine("        <Keywords>MSE блок проверка subassembly</Keywords>");
             sb.AppendLine("        <Help>");
             sb.AppendLine("          <HelpFile />");
             sb.AppendLine("          <HelpCommand />");
@@ -295,7 +295,7 @@ namespace RwSaSpike
         {
             using (var md5 = MD5.Create())
             {
-                byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes("RwSa|" + seed));
+                byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes("MseSa|" + seed));
                 return "{" + new Guid(hash).ToString().ToLowerInvariant() + "}";
             }
         }

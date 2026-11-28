@@ -31,7 +31,7 @@ namespace Civil3D_commands.FaceArr
         /// Outline, потому что вид профиля лежит в плоскости XY чертежа: MVBlock,
         /// вставленный в него, показывает свой ВИД СВЕРХУ (BlockWidth x глубина
         /// блока), а не фасад. Контур же геометрически верен всегда.
-        /// У существующего массива режим меняется командой RW_FacingMode и
+        /// У существующего массива режим меняется командой MSE_FacingMode и
         /// хранится в его контроллере.
         /// </summary>
         public const FacingWallProjectionMode DefaultMode = FacingWallProjectionMode.Outline;
@@ -96,7 +96,7 @@ namespace Civil3D_commands.FaceArr
 
                 // Диагональ габарита блока в координатах вида. null — пикет вне
                 // вида профиля: такой блок пропускаем, а не рисуем по NaN.
-                Point3d[] box = RwGeometry.ProfileSegment(
+                Point3d[] box = MseGeometry.ProfileSegment(
                     pv, block.Station, elevBottom, stationEnd, elevTop);
                 if (box == null) continue;
 
@@ -345,7 +345,7 @@ namespace Civil3D_commands.FaceArr
                 FacingWallBuilder.RowElevation(def, row) + def.BlockHeight / 2.0;
 
             // Горизонтальный отрезок на середине высоты ряда.
-            Point3d[] pts = RwGeometry.ProfileSegment(
+            Point3d[] pts = MseGeometry.ProfileSegment(
                 pv, row.StartStation, elevation, row.EndStation, elevation);
             if (pts == null) return;
 
@@ -463,7 +463,7 @@ namespace Civil3D_commands.FaceArr
                 FacingWallRowGap gap = gaps[i];
                 if (gap == null) continue;
 
-                Point3d[] pts = RwGeometry.ProfileSegment(
+                Point3d[] pts = MseGeometry.ProfileSegment(
                     pv, gap.Low, elevation, gap.High, elevation);
                 if (pts == null) continue;
 

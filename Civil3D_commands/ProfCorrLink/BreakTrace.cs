@@ -15,7 +15,7 @@ namespace Civil3D_commands.AssociativeBreaks
     /// случилось. Каждая строка дописывается и закрывается сразу, поэтому
     /// переживает падение: ПОСЛЕДНЯЯ строка файла — это шаг, на котором упало.
     ///
-    /// Файл: %APPDATA%\RW\BreakTrace.log. Растёт только на операциях с разрывами,
+    /// Файл: %APPDATA%\MSE\BreakTrace.log. Растёт только на операциях с разрывами,
     /// поэтому обрезается при превышении размера.
     /// </summary>
     internal static class BreakTrace
@@ -28,7 +28,7 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 return System.IO.Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "RW", "BreakTrace.log");
+                    "MSE", "BreakTrace.log");
             }
         }
 
@@ -63,8 +63,8 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 Step("=== " + what);
 
-                var corridor = RwHandles.Open<Corridor>(tr, db, target.CorridorHandle, OpenMode.ForRead);
-                var profile = RwHandles.Open<Profile>(tr, db, target.ProfileHandle, OpenMode.ForRead);
+                var corridor = MseHandles.Open<Corridor>(tr, db, target.CorridorHandle, OpenMode.ForRead);
+                var profile = MseHandles.Open<Profile>(tr, db, target.ProfileHandle, OpenMode.ForRead);
 
                 if (corridor == null) Step("коридор: не открылся");
                 else Step("коридор: " + corridor.Name + ", базовых линий " + corridor.Baselines.Count);

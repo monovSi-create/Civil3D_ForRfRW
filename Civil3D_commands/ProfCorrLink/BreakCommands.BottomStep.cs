@@ -22,15 +22,15 @@ namespace Civil3D_commands.AssociativeBreaks
         //  СМЕНА ОТМЕТКИ: профиль и коридор режутся на две части
         //
         //  Меню: «Создать» / «Изменить» (→ «Высота» / «Положение») / «Удалить» —
-        //  по образцу RW_CREATEBREAK и ветки «Разрыв» в RW_EDITMODE.
+        //  по образцу MSE_CREATEBREAK и ветки «Разрыв» в MSE_EDITMODE.
         //
         //  Вид и профиль не спрашиваются: профиль, служащий базовой линией коридора,
-        //  известен из связи (RW_LINKPROFILECORRIDOR). После первой смены отметки у
+        //  известен из связи (MSE_LINKPROFILECORRIDOR). После первой смены отметки у
         //  коридора несколько связей — по одной на каждую базовую линию; пикет
         //  определяет, на какой из них делить, так что операцию можно повторять
         //  внутри новых базовых линий.
         // ------------------------------------------------------------------
-        [CommandMethod("RW_BOTTOMSTEP")]
+        [CommandMethod("MSE_BOTTOMSTEP")]
         public void BottomStep()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -43,7 +43,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
         /// <summary>
         /// Меню «Создать / Изменить / Удалить» смены отметки. Вызывается и командой
-        /// RW_BOTTOMSTEP, и веткой «Отметка» редактора связи (RW_EDITMODE) — это
+        /// MSE_BOTTOMSTEP, и веткой «Отметка» редактора связи (MSE_EDITMODE) — это
         /// один и тот же функционал.
         /// </summary>
         internal static void BottomStepMenu(Document doc, BreakSession session)
@@ -52,7 +52,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (session.Links.Count == 0)
             {
-                ed.WriteMessage("\nСначала RW_LINKPROFILECORRIDOR — нужна связь коридора с видом профиля.");
+                ed.WriteMessage("\nСначала MSE_LINKPROFILECORRIDOR — нужна связь коридора с видом профиля.");
                 return;
             }
 
@@ -87,13 +87,13 @@ namespace Civil3D_commands.AssociativeBreaks
             BreakLink active = session.ActiveLink;
             if (active == null)
             {
-                ed.WriteMessage("\nСвязей в чертеже несколько — выберите нужную: RW_EDITMODE");
+                ed.WriteMessage("\nСвязей в чертеже несколько — выберите нужную: MSE_EDITMODE");
                 return;
             }
 
             ed.WriteMessage($"\nСвязь: «{active.Label}».");
 
-            // 1) Пикет: щелчок в виде профиля или в плане — как у RW_CREATEBREAK.
+            // 1) Пикет: щелчок в виде профиля или в плане — как у MSE_CREATEBREAK.
             var ptRes = ed.GetPoint("\nУкажите пикет смены отметки (в виде профиля или в плане)");
             if (ptRes.Status != PromptStatus.OK) return;
 
@@ -102,11 +102,11 @@ namespace Civil3D_commands.AssociativeBreaks
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                var pv = RwHandles.Open<ProfileView>(tr, db, active.ProfileViewHandle, OpenMode.ForRead);
-                var al = RwHandles.Open<Alignment>(tr, db, active.AlignmentHandle, OpenMode.ForRead);
+                var pv = MseHandles.Open<ProfileView>(tr, db, active.ProfileViewHandle, OpenMode.ForRead);
+                var al = MseHandles.Open<Alignment>(tr, db, active.AlignmentHandle, OpenMode.ForRead);
 
-                bool ok = (pv != null && RwGeometry.TryStationInProfileView(pv, ptRes.Value, out station))
-                       || (al != null && RwGeometry.TryStationOnAlignment(al, ptRes.Value, out station));
+                bool ok = (pv != null && MseGeometry.TryStationInProfileView(pv, ptRes.Value, out station))
+                       || (al != null && MseGeometry.TryStationOnAlignment(al, ptRes.Value, out station));
 
                 if (!ok)
                 {
@@ -187,7 +187,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 $"\nПрофиль «{target.ProfileName}» заканчивается на пикете {station:F3}." +
                 $"\nНовый профиль «{rightName}» начинается на нём же, сдвиг {hRes.Value:+0.###;-0.###}." +
                 "\nНа пикете стоит прокси со стрелками: щёлкните по стрелке и ведите границу мышью." +
-                " Изменить и удалить — снова RW_BOTTOMSTEP.");
+                " Изменить и удалить — снова MSE_BOTTOMSTEP.");
 
             ed.WriteMessage(corridorInfo != null ? "\n" + corridorInfo : "\nКоридор не затронут.");
 
@@ -309,7 +309,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                var corridor = RwHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForRead);
+                var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForRead);
                 Baseline bl = session.GetBaselineByProfile(tr, corridor, m.ProfileHandle);
                 Baseline br = session.GetBaselineByProfile(tr, corridor, m.NextProfileHandle);
 
@@ -370,7 +370,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// Связь того же коридора и той же оси, чей профиль накрывает пикет.
         /// После смены отметки у коридора несколько базовых линий — по связи на
         /// каждую, и разрыв надо создавать именно на той, где лежит пикет.
-        /// Общая для RW_BOTTOMSTEP и RW_CREATEBREAK. null — пикет вне всех профилей.
+        /// Общая для MSE_BOTTOMSTEP и MSE_CREATEBREAK. null — пикет вне всех профилей.
         /// </summary>
         internal static BreakLink LinkAtStation(Transaction tr, Database db, BreakSession session,
                                                 BreakLink active, double station)
@@ -379,7 +379,7 @@ namespace Civil3D_commands.AssociativeBreaks
                          x.CorridorHandle == active.CorridorHandle &&
                          x.AlignmentHandle == active.AlignmentHandle))
             {
-                var p = RwHandles.Open<Profile>(tr, db, l.ProfileHandle, OpenMode.ForRead);
+                var p = MseHandles.Open<Profile>(tr, db, l.ProfileHandle, OpenMode.ForRead);
                 if (p == null) continue;
                 if (station < p.StartingStation || station > p.EndingStation) continue;
 
@@ -391,7 +391,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
         /// <summary>
         /// Подтвердить и удалить смену отметки. Общая для пункта «Удалить» команды
-        /// RW_BOTTOMSTEP и для RW_DELETEBREAK, наведённой на её прокси: прокси
+        /// MSE_BOTTOMSTEP и для MSE_DELETEBREAK, наведённой на её прокси: прокси
         /// выполняют одну и ту же роль, как бы их ни вызвали.
         /// </summary>
         internal static void DeleteSplitInteractive(Document doc, BreakSession session, StationMarker m)
@@ -447,7 +447,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (!m.IsSplit)
             {
-                ed.WriteMessage("\nЭто прокси обычного разрыва или конца коридора — для них RW_EDITMODE и RW_DELETEBREAK.");
+                ed.WriteMessage("\nЭто прокси обычного разрыва или конца коридора — для них MSE_EDITMODE и MSE_DELETEBREAK.");
                 return null;
             }
 

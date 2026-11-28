@@ -125,7 +125,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// вид объектов: заведи их отдельным классом, и пришлось бы дублировать
         /// и оверрул ручек, и реактор, и кламп по соседям.
         ///
-        /// Идемпотентна: зовётся из мастера, из RW_EDITMODE и из RW_REFRESHBREAKS,
+        /// Идемпотентна: зовётся из мастера, из MSE_EDITMODE и из MSE_REFRESHBREAKS,
         /// потому что чертежи прежних версий концевых границ не содержат.
         /// </summary>
         public int EnsureTerminals(BreakLink link)
@@ -144,9 +144,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 Baseline bl = _session.GetBaseline(tr, link);
                 if (bl == null) { tr.Commit(); return 0; }
 
-                var pv = RwHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
-                var alignment = RwHandles.Open<Alignment>(tr, db, link.AlignmentHandle, OpenMode.ForRead);
-                var profile = RwHandles.Open<Profile>(tr, db, link.ProfileHandle, OpenMode.ForRead);
+                var pv = MseHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
+                var alignment = MseHandles.Open<Alignment>(tr, db, link.AlignmentHandle, OpenMode.ForRead);
+                var profile = MseHandles.Open<Profile>(tr, db, link.ProfileHandle, OpenMode.ForRead);
 
                 double start, end;
                 RegionSpan(bl, out start, out end);
@@ -257,7 +257,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 // У концевой границы поглощать нечего: она не разделяет пару
                 // областей, а держит внешний край крайней. Стирается только сам
                 // маркер с прокси — край коридора остаётся там, где стоял,
-                // а RW_EDITMODE заведёт границу заново.
+                // а MSE_EDITMODE заведёт границу заново.
                 Baseline bl = _session.GetBaseline(tr, m);
                 if (!m.IsTerminal && bl != null &&
                     ProfileGeometryOps.RemoveBreak(bl, m, out Guid removed, out Guid surviving))
@@ -420,9 +420,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 var db = Doc.Database;
                 BreakOverlay.Unlock(tr, db);
 
-                var profile = RwHandles.Open<Profile>(tr, db, m.ProfileHandle, OpenMode.ForWrite);
-                var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
-                var alignment = RwHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
+                var profile = MseHandles.Open<Profile>(tr, db, m.ProfileHandle, OpenMode.ForWrite);
+                var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+                var alignment = MseHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
 
                 if (m.IsStep && profile != null)
                     ProfileGeometryOps.RemoveStep(profile, m.Station, m.StepHeight, m.HalfGap);
@@ -540,7 +540,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
         private static ObjectId Resolve(Handle h)
         {
-            return RwHandles.Resolve(Doc.Database, h);
+            return MseHandles.Resolve(Doc.Database, h);
         }
 
         private static void EraseIfValid(Transaction tr, Handle h)

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RwSa.Expr;
-using RwSa.Model;
+using MseSa.Expr;
+using MseSa.Model;
 
-namespace RwSa.Along
+namespace MseSa.Along
 {
     /// <summary>Прямолинейный участок профиля (тангенс).</summary>
     public sealed class ProfileSegment

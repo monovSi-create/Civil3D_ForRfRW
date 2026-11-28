@@ -6,7 +6,7 @@ using Autodesk.Civil.Runtime;
 using CivilPoint = Autodesk.Civil.DatabaseServices.Point;
 using CivilLink = Autodesk.Civil.DatabaseServices.Link;
 
-namespace RwSa.Generated
+namespace MseSa.Generated
 {
     /// <summary>
     /// Проверочная подсборка: прямоугольный блок. Нужна, чтобы убедиться, что собранный
@@ -16,7 +16,7 @@ namespace RwSa.Generated
     /// Цели: TopProfile (отметка верха блока), BackBoundary (смещение тыльной грани).
     /// Без целей блок строится по Width и Height.
     /// </summary>
-    public class RwSpikeBlock : RwSubassembly
+    public class MseSpikeBlock : MseSubassembly
     {
         private const int SideDefault = 0;            // 0 — справа, 1 — слева
         private const double WidthDefault = 1.0;
@@ -56,13 +56,13 @@ namespace RwSa.Generated
 
             if (width <= 0.0)
             {
-                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Width", "RwSpikeBlock");
+                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Width", "MseSpikeBlock");
                 width = WidthDefault;
             }
 
             if (height <= 0.0)
             {
-                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Height", "RwSpikeBlock");
+                Fail(state, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Height", "MseSpikeBlock");
                 height = HeightDefault;
             }
 
@@ -89,7 +89,7 @@ namespace RwSa.Generated
                     }
                     catch (System.Exception)
                     {
-                        Warn(state, CorridorError.LogicalNameNotFound, "TopProfile", "RwSpikeBlock");
+                        Warn(state, CorridorError.LogicalNameNotFound, "TopProfile", "MseSpikeBlock");
                     }
                 }
 
@@ -108,7 +108,7 @@ namespace RwSa.Generated
                     }
                     catch (System.Exception)
                     {
-                        Warn(state, CorridorError.LogicalNameNotFound, "BackBoundary", "RwSpikeBlock");
+                        Warn(state, CorridorError.LogicalNameNotFound, "BackBoundary", "MseSpikeBlock");
                     }
                 }
             }

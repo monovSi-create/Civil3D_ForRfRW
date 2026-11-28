@@ -9,8 +9,8 @@
   <PropertyGroup>
     <TargetFrameworks>net48;net8.0</TargetFrameworks>
     <LangVersion>10</LangVersion>
-    <RootNamespace>RwSa</RootNamespace>
-    <AssemblyName>RwSa.Core</AssemblyName>
+    <RootNamespace>MseSa</RootNamespace>
+    <AssemblyName>MseSa.Core</AssemblyName>
     <Nullable>disable</Nullable>
   </PropertyGroup>
 

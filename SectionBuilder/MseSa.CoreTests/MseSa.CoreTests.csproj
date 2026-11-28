@@ -6,12 +6,12 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>10</LangVersion>
-    <RootNamespace>RwSa.CoreTests</RootNamespace>
+    <RootNamespace>MseSa.CoreTests</RootNamespace>
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RwSa.Core\RwSa.Core.csproj" />
+    <ProjectReference Include="..\MseSa.Core\MseSa.Core.csproj" />
   </ItemGroup>
 
 </Project>

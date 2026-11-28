@@ -15,7 +15,7 @@ namespace Civil3D_commands.AssociativeBreaks
     /// Civil 3D не рисует вовсе. Поэтому щелчок перехватывается до AutoCAD
     /// (<c>PreTranslateMessage</c>): если в этот момент нет ни одной команды, режим
     /// правки включён и курсор стоит на стрелке, щелчок «съедается» и запускается
-    /// <c>RW_MOVEPROXY</c> — тот же jig, что в ветке «Перенести»: двигаете мышь,
+    /// <c>MSE_MOVEPROXY</c> — тот же jig, что в ветке «Перенести»: двигаете мышь,
     /// граница едет в обоих видах, щелчок подтверждает, Esc отменяет.
     ///
     /// Всё обёрнуто в try/catch: сбой здесь не должен ронять ни AutoCAD, ни остальной
@@ -93,7 +93,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                         foreach (Handle h in new[] { m.ProfileProxyHandle, m.PlanProxyHandle })
                         {
-                            var ln = RwHandles.Open<Line>(tr, doc.Database, h, OpenMode.ForRead);
+                            var ln = MseHandles.Open<Line>(tr, doc.Database, h, OpenMode.ForRead);
                             if (ln == null) continue;
 
                             Point3d a, b;
@@ -135,7 +135,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 e.Handled = true;
 
                 // Строка уходит в очередь и выполняется, когда AutoCAD снова свободен.
-                doc.SendStringToExecute("RW_MOVEPROXY\n", true, false, false);
+                doc.SendStringToExecute("MSE_MOVEPROXY\n", true, false, false);
             }
             catch (System.Exception ex)
             {
@@ -154,9 +154,9 @@ namespace Civil3D_commands.AssociativeBreaks
     {
         /// <summary>
         /// Служебная команда: её запускает щелчок по стрелке прокси. Вводить
-        /// вручную незачем (для выбора линии есть ветка «Перенести» в RW_EDITMODE).
+        /// вручную незачем (для выбора линии есть ветка «Перенести» в MSE_EDITMODE).
         /// </summary>
-        [CommandMethod("RW_MOVEPROXY")]
+        [CommandMethod("MSE_MOVEPROXY")]
         public void MovePendingProxy()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;

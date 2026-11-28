@@ -8,7 +8,7 @@ using System.IO;
 namespace Civil3D_commands.Ui
 {
     /// <summary>Основной рисунок значка — о чём команда.</summary>
-    public enum RwGlyph
+    public enum MseGlyph
     {
         Wall,        // кирпичная кладка — облицовка
         Profile,     // продольный профиль со ступенью
@@ -28,7 +28,7 @@ namespace Civil3D_commands.Ui
     }
 
     /// <summary>Знак действия в правом нижнем углу значка.</summary>
-    public enum RwBadge { None, Plus, Edit, Refresh, Delete, Rotate, Gear, Save, Info, Arrows, Project, Swap }
+    public enum MseBadge { None, Plus, Edit, Refresh, Delete, Rotate, Gear, Save, Info, Arrows, Project, Swap }
 
     /// <summary>
     /// Значки кнопок ленты. Рисуются кодом (GDI+), а не лежат файлами: сборка остаётся
@@ -38,7 +38,7 @@ namespace Civil3D_commands.Ui
     /// Единая система: скруглённый квадрат цвета категории с лёгким градиентом, белый
     /// рисунок по центру, а действие — белая «пуговица» с цветным знаком в углу.
     /// </summary>
-    public static class RwIcons
+    public static class MseIcons
     {
         private const int Canvas = 128;
 
@@ -52,7 +52,7 @@ namespace Civil3D_commands.Ui
         public static readonly Color Service  = Color.FromArgb(0x7F, 0x8C, 0x8D); // серый
 
         /// <summary>Нарисовать значок нужного размера (в пикселях, квадрат).</summary>
-        public static Bitmap Render(RwGlyph glyph, RwBadge badge, Color accent, int size)
+        public static Bitmap Render(MseGlyph glyph, MseBadge badge, Color accent, int size)
         {
             using (var big = new Bitmap(Canvas, Canvas, PixelFormat.Format32bppArgb))
             {
@@ -83,7 +83,7 @@ namespace Civil3D_commands.Ui
             }
         }
 
-        public static void SavePng(string path, RwGlyph glyph, RwBadge badge, Color accent, int size)
+        public static void SavePng(string path, MseGlyph glyph, MseBadge badge, Color accent, int size)
         {
             string dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
@@ -93,7 +93,7 @@ namespace Civil3D_commands.Ui
         }
 
         /// <summary>PNG в памяти — для ленты (BitmapImage из потока).</summary>
-        public static byte[] ToPng(RwGlyph glyph, RwBadge badge, Color accent, int size)
+        public static byte[] ToPng(MseGlyph glyph, MseBadge badge, Color accent, int size)
         {
             using (Bitmap bmp = Render(glyph, badge, accent, size))
             using (var ms = new MemoryStream())
@@ -120,9 +120,9 @@ namespace Civil3D_commands.Ui
             }
         }
 
-        private static void DrawActionBadge(Graphics g, RwBadge badge, Color accent)
+        private static void DrawActionBadge(Graphics g, MseBadge badge, Color accent)
         {
-            if (badge == RwBadge.None) return;
+            if (badge == MseBadge.None) return;
 
             // «Пуговица» в правом нижнем углу: белый круг с цветным знаком.
             var circle = new RectangleF(70, 70, 50, 50);
@@ -140,17 +140,17 @@ namespace Civil3D_commands.Ui
             {
                 switch (badge)
                 {
-                    case RwBadge.Plus:
+                    case MseBadge.Plus:
                         g.DrawLine(pen, cx - 12, cy, cx + 12, cy);
                         g.DrawLine(pen, cx, cy - 12, cx, cy + 12);
                         break;
 
-                    case RwBadge.Delete:
+                    case MseBadge.Delete:
                         g.DrawLine(pen, cx - 11, cy - 11, cx + 11, cy + 11);
                         g.DrawLine(pen, cx - 11, cy + 11, cx + 11, cy - 11);
                         break;
 
-                    case RwBadge.Edit:   // карандаш
+                    case MseBadge.Edit:   // карандаш
                         g.DrawLine(pen, cx - 11, cy + 11, cx + 9, cy - 9);
                         g.FillPolygon(brush, new[]
                         {
@@ -158,15 +158,15 @@ namespace Civil3D_commands.Ui
                         });
                         break;
 
-                    case RwBadge.Refresh:
+                    case MseBadge.Refresh:
                         DrawCircularArrow(g, pen, brush, cx, cy, 13, 40, 300);
                         break;
 
-                    case RwBadge.Rotate:
+                    case MseBadge.Rotate:
                         DrawCircularArrow(g, pen, brush, cx, cy, 13, 200, 250);
                         break;
 
-                    case RwBadge.Gear:
+                    case MseBadge.Gear:
                         g.DrawEllipse(pen, cx - 8, cy - 8, 16, 16);
                         for (int i = 0; i < 8; i++)
                         {
@@ -176,7 +176,7 @@ namespace Civil3D_commands.Ui
                         }
                         break;
 
-                    case RwBadge.Save:   // дискета: корпус, шторка сверху, этикетка снизу
+                    case MseBadge.Save:   // дискета: корпус, шторка сверху, этикетка снизу
                         using (var fine = new Pen(ink, 4f) { LineJoin = LineJoin.Round })
                         {
                             g.DrawRectangle(fine, cx - 13, cy - 13, 26, 26);
@@ -185,24 +185,24 @@ namespace Civil3D_commands.Ui
                         }
                         break;
 
-                    case RwBadge.Info:
+                    case MseBadge.Info:
                         g.FillEllipse(brush, cx - 3, cy - 14, 7, 7);
                         g.DrawLine(pen, cx, cy - 4, cx, cy + 13);
                         break;
 
-                    case RwBadge.Arrows: // ◄ ►
+                    case MseBadge.Arrows: // ◄ ►
                         g.DrawLine(pen, cx - 14, cy, cx + 14, cy);
                         g.FillPolygon(brush, new[] { new PointF(cx - 17, cy), new PointF(cx - 6, cy - 8), new PointF(cx - 6, cy + 8) });
                         g.FillPolygon(brush, new[] { new PointF(cx + 17, cy), new PointF(cx + 6, cy - 8), new PointF(cx + 6, cy + 8) });
                         break;
 
-                    case RwBadge.Project: // стрелка вниз на линию
+                    case MseBadge.Project: // стрелка вниз на линию
                         g.DrawLine(pen, cx, cy - 13, cx, cy + 6);
                         g.FillPolygon(brush, new[] { new PointF(cx, cy + 12), new PointF(cx - 9, cy + 1), new PointF(cx + 9, cy + 1) });
                         g.DrawLine(pen, cx - 13, cy + 14, cx + 13, cy + 14);
                         break;
 
-                    case RwBadge.Swap:    // две стрелки встречно
+                    case MseBadge.Swap:    // две стрелки встречно
                         g.DrawLine(pen, cx - 12, cy - 6, cx + 10, cy - 6);
                         g.FillPolygon(brush, new[] { new PointF(cx + 15, cy - 6), new PointF(cx + 6, cy - 13), new PointF(cx + 6, cy + 1) });
                         g.DrawLine(pen, cx + 12, cy + 7, cx - 10, cy + 7);
@@ -234,7 +234,7 @@ namespace Civil3D_commands.Ui
         //  ГЛИФЫ (белые, в сетке 128×128; рабочее поле ~ 20..108)
         // ------------------------------------------------------------------
 
-        private static void DrawGlyph(Graphics g, RwGlyph glyph, Color accent)
+        private static void DrawGlyph(Graphics g, MseGlyph glyph, Color accent)
         {
             using (var pen = new Pen(Color.White, 7f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             using (var thin = new Pen(Color.White, 4.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
@@ -243,7 +243,7 @@ namespace Civil3D_commands.Ui
             {
                 switch (glyph)
                 {
-                    case RwGlyph.Wall:
+                    case MseGlyph.Wall:
                     {
                         // Три ряда кирпичей со смещением.
                         float[] ys = { 26, 48, 70 };
@@ -261,7 +261,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Profile:
+                    case MseGlyph.Profile:
                     {
                         // Линия профиля со ступенькой и осью ниже.
                         g.DrawLines(pen, new[]
@@ -272,7 +272,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Corridor:
+                    case MseGlyph.Corridor:
                     {
                         // Дорога в перспективе + осевая пунктиром.
                         g.DrawLine(pen, 28, 104, 54, 24);
@@ -282,7 +282,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Section:
+                    case MseGlyph.Section:
                     {
                         // Линия выборки со стрелками на концах и кружком-меткой.
                         using (var dash = new Pen(Color.White, 5f) { DashStyle = DashStyle.Dash })
@@ -293,7 +293,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Table:
+                    case MseGlyph.Table:
                     {
                         g.DrawRectangle(pen, 22, 26, 84, 68);
                         g.DrawLine(thin, 22, 50, 106, 50);
@@ -303,7 +303,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Surface:
+                    case MseGlyph.Surface:
                     {
                         // Сетка треугольников (TIN).
                         PointF a = new PointF(20, 90), b = new PointF(56, 34), c = new PointF(96, 84), d = new PointF(110, 40), e = new PointF(60, 96);
@@ -315,7 +315,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Marker:
+                    case MseGlyph.Marker:
                     {
                         // Вертикаль границы со стрелками ◄ ► по бокам.
                         using (var dash = new Pen(Color.White, 6f) { DashStyle = DashStyle.Dash })
@@ -325,7 +325,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Crosshair:
+                    case MseGlyph.Crosshair:
                     {
                         g.DrawEllipse(pen, 36, 36, 56, 56);
                         g.DrawLine(pen, 64, 14, 64, 44);
@@ -336,7 +336,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.List:
+                    case MseGlyph.List:
                     {
                         for (int i = 0; i < 4; i++)
                         {
@@ -347,7 +347,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Link:
+                    case MseGlyph.Link:
                     {
                         // Два звена цепи.
                         g.DrawEllipse(pen, 18, 42, 52, 44);
@@ -355,7 +355,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Break:
+                    case MseGlyph.Break:
                     {
                         // Горизонтальная полоса, разрезанная вертикальной границей.
                         g.FillRectangle(white, 16, 50, 40, 28);
@@ -365,7 +365,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Step:
+                    case MseGlyph.Step:
                     {
                         g.DrawLines(pen, new[]
                         {
@@ -375,7 +375,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Level:
+                    case MseGlyph.Level:
                     {
                         // Два профиля на разных отметках и вертикальный скачок между ними.
                         g.DrawLine(pen, 14, 80, 56, 80);
@@ -386,7 +386,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Layers:
+                    case MseGlyph.Layers:
                     {
                         for (int i = 0; i < 3; i++)
                         {
@@ -398,7 +398,7 @@ namespace Civil3D_commands.Ui
                         break;
                     }
 
-                    case RwGlyph.Area:
+                    case MseGlyph.Area:
                     {
                         g.DrawPolygon(pen, new[]
                         {

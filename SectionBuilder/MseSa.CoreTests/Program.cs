@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using RwSa.Along;
-using RwSa.Engine;
-using RwSa.Expr;
-using RwSa.Json;
-using RwSa.Model;
+using MseSa.Along;
+using MseSa.Engine;
+using MseSa.Expr;
+using MseSa.Json;
+using MseSa.Model;
 
-namespace RwSa.CoreTests
+namespace MseSa.CoreTests
 {
     /// <summary>
     /// Самопроверка ядра без Civil 3D и без тестовых пакетов: запуск — dotnet run.
@@ -405,7 +405,7 @@ namespace RwSa.CoreTests
         {
             var m = new SectionModel
             {
-                Name = "RwWall", Display = "Армогрунт: проверка", Description = "тест",
+                Name = "MseWall", Display = "Армогрунт: проверка", Description = "тест",
             };
 
             m.Params.Add(new ParamDef

@@ -67,14 +67,14 @@ namespace Civil3D_commands.FaceArr
         /// Это НЕ «Station + Width»: блок может быть уже своей ячейки
         /// (половинка со своей шириной), и тогда раскладка шагает по сетке,
         /// а не по краю блока. Нужен тем, кто обрывает ряд на выбранном
-        /// блоке (RW_FacingByProfile): обрежь по краю блока — и при следующем
+        /// блоке (MSE_FacingByProfile): обрежь по краю блока — и при следующем
         /// перечислении этот блок в укоротившийся ряд уже не поместится.
         /// </summary>
         public double NextStation;
     }
 
     /// <summary>
-    /// Замена штатного блока на другой — команда RW_FacingReplace.
+    /// Замена штатного блока на другой — команда MSE_FacingReplace.
     ///
     /// Привязана К МЕСТУ НА ТРАССЕ, а не к номеру блока в ряду: особый блок
     /// обычно стоит у чего-то реального (водопропуск, столб), и при сдвиге
@@ -108,10 +108,10 @@ namespace Civil3D_commands.FaceArr
         public double End;
 
         /// <summary>
-        /// Разрыв поставлен человеком (RW_FacingGap или ручкой), а не расчётом
+        /// Разрыв поставлен человеком (MSE_FacingGap или ручкой), а не расчётом
         /// по профилям.
         ///
-        /// Различие нужно ровно для одного: RW_FacingByProfile пересчитывает свои
+        /// Различие нужно ровно для одного: MSE_FacingByProfile пересчитывает свои
         /// разрывы с нуля, и без метки повторный запуск стирал бы ручную правку.
         /// Стирает он теперь только СВОИ — те, что сам и поставил.
         /// </summary>
@@ -202,7 +202,7 @@ namespace Civil3D_commands.FaceArr
         public double Scale { get; set; } = 1.0;
 
         /// <summary>
-        /// Что рисовать на виде профиля. Меняется командой RW_FacingMode.
+        /// Что рисовать на виде профиля. Меняется командой MSE_FacingMode.
         /// </summary>
         public FacingWallProjectionMode ProjectionMode { get; set; }
             = FacingWallProjectionMode.Outline;
@@ -213,7 +213,7 @@ namespace Civil3D_commands.FaceArr
         /// Нужна, потому что ориентация геометрии внутри определения блока —
         /// не наше дело: она зависит от того, как блок нарисован. Развернуть
         /// лицевую грань на другую сторону — это ровно +Pi здесь.
-        /// Меняется командой RW_FacingRotate.
+        /// Меняется командой MSE_FacingRotate.
         /// </summary>
         public double BlockRotationOffset { get; set; }
 
@@ -444,7 +444,7 @@ namespace Civil3D_commands.FaceArr
         ///
         /// Нужен, чтобы отличить контроллер от его копии. Расширенный словарь
         /// копируется вместе со вставкой, поэтому копия несёт хэндлы объектов
-        /// ОРИГИНАЛА: до этой проверки RW_FacingDelete на копии стирал блоки
+        /// ОРИГИНАЛА: до этой проверки MSE_FacingDelete на копии стирал блоки
         /// оригинала, а ручки копии двигали чужой массив.
         /// </summary>
         public string SelfHandle { get; set; }
@@ -452,7 +452,7 @@ namespace Civil3D_commands.FaceArr
         /// <summary>
         /// Запись прочитана из копии контроллера (SelfHandle не совпал с фактическим).
         /// Связи с объектами при этом сброшены: копия ничем не владеет, пока её
-        /// не перестроят командой RW_FacingRebuildAll.
+        /// не перестроят командой MSE_FacingRebuildAll.
         /// </summary>
         public bool IsDetachedCopy { get; set; }
 
@@ -682,7 +682,7 @@ namespace Civil3D_commands.FaceArr
         /// непоместившийся блок сначала даёт отдельный отрезок.
         ///
         /// Слитый разрыв считается РУЧНЫМ, если ручным был хоть один из его
-        /// кусков: иначе следующий RW_FacingByProfile стёр бы половину того,
+        /// кусков: иначе следующий MSE_FacingByProfile стёр бы половину того,
         /// что человек свёл руками.
         /// </summary>
         public static void NormalizeGaps(FacingWallRowDefinition row)
@@ -1029,7 +1029,7 @@ namespace Civil3D_commands.FaceArr
         /// отступает ещё на <see cref="FacingWallDefinition.RowSetback"/>.
         ///
         /// Считается от НОМЕРА ряда, а не накоплением по ходу построения:
-        /// ряды перестраиваются поодиночке (RW_FacingRebuild), и накопленное
+        /// ряды перестраиваются поодиночке (MSE_FacingRebuild), и накопленное
         /// значение у одного ряда взяться было бы неоткуда.
         /// </summary>
         public static double RowFaceOffset(
@@ -1156,7 +1156,7 @@ namespace Civil3D_commands.FaceArr
         /// <summary>
         /// Направление оси трассы на пикете — численно, по двум близким точкам.
         /// Своего метода у Alignment нет: он отдаёт только координаты точки.
-        /// Нужно диагностике поворота (RW_FacingAngle).
+        /// Нужно диагностике поворота (MSE_FacingAngle).
         /// </summary>
         public static bool TryTangentAngle(
             Alignment alignment, double station, out double angle)

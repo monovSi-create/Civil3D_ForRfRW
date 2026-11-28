@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using RwSa.Expr;
-using RwSa.Model;
+using MseSa.Expr;
+using MseSa.Model;
 
-namespace RwSa.Engine
+namespace MseSa.Engine
 {
     /// <summary>Ошибка построения сечения. В тексте — шаг, на котором она случилась.</summary>
     public sealed class EngineException : Exception

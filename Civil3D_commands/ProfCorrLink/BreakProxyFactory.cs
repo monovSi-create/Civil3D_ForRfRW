@@ -149,7 +149,7 @@ namespace Civil3D_commands.AssociativeBreaks
             // X берём по пикету, на заведомо внутренней отметке: ровно на границе
             // диапазона FindXYAtStationAndElevation возвращает NaN.
             Point3d anchor;
-            if (!RwGeometry.TryPointInProfileView(view, m.Station, (lo + hi) / 2.0, out anchor))
+            if (!MseGeometry.TryPointInProfileView(view, m.Station, (lo + hi) / 2.0, out anchor))
                 return null;
 
             // Y — по фактическим габаритам вида. ElevationMin/ElevationMax дают
@@ -178,12 +178,12 @@ namespace Civil3D_commands.AssociativeBreaks
 
             double inset = Math.Max((hi - lo) * 1e-4, 1e-6);
 
-            Point3d[] pts = RwGeometry.ProfileSegment(
+            Point3d[] pts = MseGeometry.ProfileSegment(
                 view, m.Station, lo + inset, m.Station, hi - inset);
 
             if (pts != null) return pts;
 
-            return RwGeometry.ProfileSegment(
+            return MseGeometry.ProfileSegment(
                 view, m.Station, m.BaseElevation, m.Station, m.BaseElevation + FallbackHeight);
         }
 
@@ -202,7 +202,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// </summary>
         public static Point3d[] PlanPoints(Alignment alignment, double station)
         {
-            return RwGeometry.PlanSegment(alignment, station, 0.0, station, PlanProxyHalfWidth);
+            return MseGeometry.PlanSegment(alignment, station, 0.0, station, PlanProxyHalfWidth);
         }
 
         /// <summary>
@@ -212,7 +212,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public static double PlanPointToStation(Alignment alignment, Point3d planPoint)
         {
             double station;
-            return RwGeometry.TryStationOnAlignment(alignment, planPoint, out station)
+            return MseGeometry.TryStationOnAlignment(alignment, planPoint, out station)
                 ? station
                 : double.NaN;
         }
@@ -221,7 +221,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public static double ProfilePointToStation(ProfileView pv, Point3d viewPoint)
         {
             double station;
-            return RwGeometry.TryStationInProfileView(pv, viewPoint, out station)
+            return MseGeometry.TryStationInProfileView(pv, viewPoint, out station)
                 ? station
                 : double.NaN;
         }
@@ -265,7 +265,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             var db = Autodesk.AutoCAD.ApplicationServices.Application
                         .DocumentManager.MdiActiveDocument.Database;
-            return RwHandles.Resolve(db, h);
+            return MseHandles.Resolve(db, h);
         }
     }
 }

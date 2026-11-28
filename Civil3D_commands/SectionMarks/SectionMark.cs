@@ -128,7 +128,7 @@ namespace Civil3D_commands.SectionMarks
     }
 
     /// <summary>
-    /// Хранилище отметок: словарь RW_SECTIONMARKS в NOD, по Xrecord на отметку.
+    /// Хранилище отметок: словарь RW_SECTIONMARKS в NOD (ключ в чертеже сохранён прежним), по Xrecord на отметку.
     /// Ссылки — Handle, как и в остальных модулях.
     /// </summary>
     internal static class SectionMarkStore
@@ -237,9 +237,9 @@ namespace Civil3D_commands.SectionMarks
         private static ResultBuffer Encode(SectionMark m)
         {
             return new ResultBuffer(
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.ProfileViewHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.SampleLineHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.SectionViewHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.ProfileViewHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.SampleLineHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.SectionViewHandle)),
                 new TypedValue((int)DxfCode.Text, m.Name ?? ""),
                 new TypedValue((int)DxfCode.Text, m.BlockName ?? ""),
                 new TypedValue((int)DxfCode.Int16, (short)(m.Reverse ? 1 : 0)),
@@ -248,13 +248,13 @@ namespace Civil3D_commands.SectionMarks
                 new TypedValue((int)DxfCode.Real, m.TopHigh),
                 new TypedValue((int)DxfCode.Real, m.BotLow),
                 new TypedValue((int)DxfCode.Real, m.BotHigh),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.BlockHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.TopTickHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.BotTickHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.TopArrowHandle)),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.BotArrowHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.BlockHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.TopTickHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.BotTickHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.TopArrowHandle)),
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.BotArrowHandle)),
                 new TypedValue((int)DxfCode.Real, m.Station),
-                new TypedValue((int)DxfCode.Text, RwHandles.ToText(m.AlignmentHandle)));
+                new TypedValue((int)DxfCode.Text, MseHandles.ToText(m.AlignmentHandle)));
         }
 
         private static SectionMark Decode(string key, Xrecord xr)
@@ -270,9 +270,9 @@ namespace Civil3D_commands.SectionMarks
             return new SectionMark
             {
                 Id = id,
-                ProfileViewHandle = RwHandles.Parse(Convert.ToString(v[0].Value)),
-                SampleLineHandle = RwHandles.Parse(Convert.ToString(v[1].Value)),
-                SectionViewHandle = RwHandles.Parse(Convert.ToString(v[2].Value)),
+                ProfileViewHandle = MseHandles.Parse(Convert.ToString(v[0].Value)),
+                SampleLineHandle = MseHandles.Parse(Convert.ToString(v[1].Value)),
+                SectionViewHandle = MseHandles.Parse(Convert.ToString(v[2].Value)),
                 Name = Convert.ToString(v[3].Value),
                 BlockName = Convert.ToString(v[4].Value),
                 Reverse = Convert.ToInt32(v[5].Value) != 0,
@@ -281,16 +281,16 @@ namespace Civil3D_commands.SectionMarks
                 TopHigh = Convert.ToDouble(v[8].Value),
                 BotLow = Convert.ToDouble(v[9].Value),
                 BotHigh = Convert.ToDouble(v[10].Value),
-                BlockHandle = RwHandles.Parse(Convert.ToString(v[11].Value)),
-                TopTickHandle = RwHandles.Parse(Convert.ToString(v[12].Value)),
-                BotTickHandle = RwHandles.Parse(Convert.ToString(v[13].Value)),
-                TopArrowHandle = RwHandles.Parse(Convert.ToString(v[14].Value)),
-                BotArrowHandle = RwHandles.Parse(Convert.ToString(v[15].Value)),
+                BlockHandle = MseHandles.Parse(Convert.ToString(v[11].Value)),
+                TopTickHandle = MseHandles.Parse(Convert.ToString(v[12].Value)),
+                BotTickHandle = MseHandles.Parse(Convert.ToString(v[13].Value)),
+                TopArrowHandle = MseHandles.Parse(Convert.ToString(v[14].Value)),
+                BotArrowHandle = MseHandles.Parse(Convert.ToString(v[15].Value)),
                 Station = Convert.ToDouble(v[16].Value),
 
                 // Записи первой версии (17 значений) трассы не хранят — её даёт вид профиля.
                 AlignmentHandle = v.Length > 17
-                    ? RwHandles.Parse(Convert.ToString(v[17].Value))
+                    ? MseHandles.Parse(Convert.ToString(v[17].Value))
                     : new Handle(0)
             };
         }
@@ -316,13 +316,13 @@ namespace Civil3D_commands.SectionMarks
         /// </summary>
         public static bool Sync(Transaction tr, Database db, SectionMark m)
         {
-            var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
-            var sl = RwHandles.Open<SampleLine>(tr, db, m.SampleLineHandle, OpenMode.ForRead);
+            var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+            var sl = MseHandles.Open<SampleLine>(tr, db, m.SampleLineHandle, OpenMode.ForRead);
             if (pv == null || sl == null) return false;
 
             // Запись первой версии привязана ещё и к виду сечения: стёрт он — стёрта и отметка.
             if (m.SectionViewHandle.Value != 0 &&
-                RwHandles.Open<SectionView>(tr, db, m.SectionViewHandle, OpenMode.ForRead) == null)
+                MseHandles.Open<SectionView>(tr, db, m.SectionViewHandle, OpenMode.ForRead) == null)
                 return false;
 
             var alignment = tr.GetObject(pv.AlignmentId, OpenMode.ForRead) as Alignment;
@@ -364,11 +364,11 @@ namespace Civil3D_commands.SectionMarks
                 return true;
             }
 
-            Point3d[] top = RwGeometry.ProfileSegment(pv, m.Station, m.TopLow, m.Station, m.TopHigh);
-            Point3d[] bot = RwGeometry.ProfileSegment(pv, m.Station, m.BotLow, m.Station, m.BotHigh);
+            Point3d[] top = MseGeometry.ProfileSegment(pv, m.Station, m.TopLow, m.Station, m.TopHigh);
+            Point3d[] bot = MseGeometry.ProfileSegment(pv, m.Station, m.BotLow, m.Station, m.BotHigh);
             Point3d tipPoint;
             if (top == null || bot == null ||
-                !RwGeometry.TryPointInProfileView(pv, m.Station, eMax, out tipPoint)) return true;
+                !MseGeometry.TryPointInProfileView(pv, m.Station, eMax, out tipPoint)) return true;
 
             SectionMarkTag.EnsureRegApp(tr, db);
             string layer = EnsureLayer(tr, db);
@@ -386,7 +386,7 @@ namespace Civil3D_commands.SectionMarks
         /// <summary>Подхватить высоты чёрточек, которые пользователь передвинул.</summary>
         public static void ReadTicks(Transaction tr, Database db, SectionMark m)
         {
-            var pv = RwHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
+            var pv = MseHandles.Open<ProfileView>(tr, db, m.ProfileViewHandle, OpenMode.ForRead);
             if (pv == null) return;
 
             double lo, hi;
@@ -413,7 +413,7 @@ namespace Civil3D_commands.SectionMarks
             {
                 if (link.Value > MarkPart.BotArrow) continue;   // привязки к чертежу не рисуются
 
-                var obj = RwHandles.Open<Entity>(tr, db, link.Key, OpenMode.ForWrite);
+                var obj = MseHandles.Open<Entity>(tr, db, link.Key, OpenMode.ForWrite);
                 if (obj != null && !obj.IsErased) obj.Erase();
             }
 
@@ -431,12 +431,12 @@ namespace Civil3D_commands.SectionMarks
             Transaction tr, Database db, ProfileView pv, Handle h, out double lo, out double hi)
         {
             lo = hi = 0.0;
-            var ln = RwHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
+            var ln = MseHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
             if (ln == null) return false;
 
             double s1, e1, s2, e2;
-            if (!RwGeometry.TryStationInProfileView(pv, ln.StartPoint, out s1, out e1)) return false;
-            if (!RwGeometry.TryStationInProfileView(pv, ln.EndPoint, out s2, out e2)) return false;
+            if (!MseGeometry.TryStationInProfileView(pv, ln.StartPoint, out s1, out e1)) return false;
+            if (!MseGeometry.TryStationInProfileView(pv, ln.EndPoint, out s2, out e2)) return false;
 
             lo = Math.Min(e1, e2);
             hi = Math.Max(e1, e2);
@@ -447,7 +447,7 @@ namespace Civil3D_commands.SectionMarks
             Transaction tr, Database db, BlockTableRecord space, string layer,
             SectionMark m, Handle existing, Point3d[] pts, bool top)
         {
-            var ln = RwHandles.Open<Line>(tr, db, existing, OpenMode.ForWrite);
+            var ln = MseHandles.Open<Line>(tr, db, existing, OpenMode.ForWrite);
             if (ln == null)
             {
                 ln = new Line();
@@ -482,7 +482,7 @@ namespace Civil3D_commands.SectionMarks
             var headBase = new Point2d(mid.X - dir * headLen, mid.Y);
             var tail = new Point2d(mid.X - dir * arrowLen, mid.Y);
 
-            var pl = RwHandles.Open<Polyline>(tr, db, existing, OpenMode.ForWrite);
+            var pl = MseHandles.Open<Polyline>(tr, db, existing, OpenMode.ForWrite);
             if (pl == null)
             {
                 pl = new Polyline();
@@ -511,7 +511,7 @@ namespace Civil3D_commands.SectionMarks
             ObjectId btrId = EnsureBlock(tr, db, m.BlockName);
             if (btrId.IsNull) btrId = EnsureBlock(tr, db, DefaultBlockName);
 
-            var br = RwHandles.Open<BlockReference>(tr, db, m.BlockHandle, OpenMode.ForWrite);
+            var br = MseHandles.Open<BlockReference>(tr, db, m.BlockHandle, OpenMode.ForWrite);
 
             // Другой блок, чем в модели (пользователь выбрал иной): старый вставку заменяем.
             if (br != null && br.DynamicBlockTableRecord != btrId)

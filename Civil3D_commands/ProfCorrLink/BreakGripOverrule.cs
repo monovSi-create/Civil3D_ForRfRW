@@ -87,7 +87,7 @@ namespace Civil3D_commands.AssociativeBreaks
             // тем, что при перетаскивании линия пропадала с экрана и правка
             // до модели не доходила: своя геометрия, поставленная в обход base,
             // видимо, оставалась на временной копии. Не повторять — для точной
-            // постановки границы есть ветка «Перенести» в RW_EDITMODE с настоящим jig.
+            // постановки границы есть ветка «Перенести» в MSE_EDITMODE с настоящим jig.
             try { base.MoveGripPointsAt(entity, grips, Constrain(entity, offset), bitFlags); }
             catch { }
         }
@@ -124,7 +124,7 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 using (var tr = doc.Database.TransactionManager.StartTransaction())
                 {
-                    var pv = RwHandles.Open<ProfileView>(
+                    var pv = MseHandles.Open<ProfileView>(
                         tr, doc.Database, m.ProfileViewHandle, OpenMode.ForRead);
 
                     if (pv == null) { tr.Commit(); return flat; }
@@ -132,11 +132,11 @@ namespace Civil3D_commands.AssociativeBreaks
                     var line = entity as Line;
                     if (line == null) { tr.Commit(); return flat; }
 
-                    Point3d mid = RwGeometry.Midpoint(line);
+                    Point3d mid = MseGeometry.Midpoint(line);
                     Vector3d result;
 
                     double station;
-                    if (!RwGeometry.TryStationInProfileView(pv, mid + flat, out station))
+                    if (!MseGeometry.TryStationInProfileView(pv, mid + flat, out station))
                     {
                         // Утащили за пределы вида — дальше не пускаем.
                         result = new Vector3d(0.0, 0.0, 0.0);
@@ -159,13 +159,13 @@ namespace Civil3D_commands.AssociativeBreaks
                         // от начала левого профиля до конца правого.
                         if (m.IsSplit)
                         {
-                            var leftProfile = RwHandles.Open<Profile>(
+                            var leftProfile = MseHandles.Open<Profile>(
                                 tr, doc.Database, m.ProfileHandle, OpenMode.ForRead);
                             if (leftProfile != null) lo = Math.Max(lo, leftProfile.StartingStation);
                             hi = Math.Min(hi, session.SplitEnd(tr, m, hi));
                         }
 
-                        double clamped = RwGeometry.Clamp(station, lo, hi);
+                        double clamped = MseGeometry.Clamp(station, lo, hi);
 
                         if (Math.Abs(clamped - station) < 1e-9)
                         {
@@ -175,7 +175,7 @@ namespace Civil3D_commands.AssociativeBreaks
                         {
                             // Пикет зажат — пересчитываем смещение под него.
                             Point3d edge;
-                            result = RwGeometry.TryPointInProfileView(
+                            result = MseGeometry.TryPointInProfileView(
                                          pv, clamped, pv.ElevationMin, out edge)
                                 ? new Vector3d(edge.X - mid.X, 0.0, 0.0)
                                 : new Vector3d(0.0, 0.0, 0.0);
@@ -268,7 +268,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 double unit = WorldPerPixel() * ArrowPixels;
                 if (unit <= 0.0) return result;
 
-                Point3d p = RwGeometry.Midpoint(ln);
+                Point3d p = MseGeometry.Midpoint(ln);
 
                 wd.SubEntityTraits.Color = 5;
                 wd.SubEntityTraits.FillType = FillType.FillAlways;

@@ -2,16 +2,16 @@
 
   <!--
     Проверка конвейера «код → DLL → .atc + значок → .pkt». Не часть плагина.
-    Сборка:  dotnet build SectionBuilder\RwSaSpike\RwSaSpike.csproj -c Release
-    Запуск:  SectionBuilder\RwSaSpike\bin\Release\net48\RwSaSpike.exe [папка вывода] [папка Autodesk]
+    Сборка:  dotnet build SectionBuilder\MseSaSpike\MseSaSpike.csproj -c Release
+    Запуск:  SectionBuilder\MseSaSpike\bin\Release\net48\MseSaSpike.exe [папка вывода] [папка Autodesk]
   -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>10</LangVersion>
-    <RootNamespace>RwSaSpike</RootNamespace>
-    <AssemblyName>RwSaSpike</AssemblyName>
+    <RootNamespace>MseSaSpike</RootNamespace>
+    <AssemblyName>MseSaSpike</AssemblyName>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>

@@ -14,17 +14,17 @@ using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
 namespace Civil3D_commands.Ui
 {
     /// <summary>Одна кнопка ленты.</summary>
-    public sealed class RwButton
+    public sealed class MseButton
     {
         public string Command;      // имя команды AutoCAD
         public string Title;        // подпись на кнопке (коротко)
         public string Tip;          // подсказка (что делает)
-        public RwGlyph Glyph;
-        public RwBadge Badge;
+        public MseGlyph Glyph;
+        public MseBadge Badge;
         public Color Accent;
         public bool Transparent;    // прозрачная команда: запускается и изнутри чужой команды
 
-        public RwButton(string command, string title, string tip, RwGlyph glyph, RwBadge badge,
+        public MseButton(string command, string title, string tip, MseGlyph glyph, MseBadge badge,
                         Color accent, bool transparent = false)
         {
             Command = command; Title = title; Tip = tip;
@@ -35,151 +35,151 @@ namespace Civil3D_commands.Ui
     /// <summary>
     /// Колонка панели: либо одна большая кнопка, либо до трёх маленьких друг над другом.
     /// </summary>
-    public sealed class RwColumn
+    public sealed class MseColumn
     {
-        public List<RwButton> Buttons = new List<RwButton>();
+        public List<MseButton> Buttons = new List<MseButton>();
         public bool Large => Buttons.Count == 1 && LargeFlag;
         public bool LargeFlag;
 
-        public static RwColumn Big(RwButton b)
+        public static MseColumn Big(MseButton b)
         {
-            var c = new RwColumn { LargeFlag = true };
+            var c = new MseColumn { LargeFlag = true };
             c.Buttons.Add(b);
             return c;
         }
 
-        public static RwColumn Small(params RwButton[] buttons)
+        public static MseColumn Small(params MseButton[] buttons)
         {
-            var c = new RwColumn();
+            var c = new MseColumn();
             c.Buttons.AddRange(buttons.Take(3));
             return c;
         }
     }
 
-    public sealed class RwPanelDef
+    public sealed class MsePanelDef
     {
         public string Id;
         public string Title;
-        public List<RwColumn> Columns = new List<RwColumn>();
+        public List<MseColumn> Columns = new List<MseColumn>();
     }
 
     /// <summary>
     /// Каталог команд плагина: единый источник для ленты, значков и документации.
     /// Имена команд — как в <c>[CommandMethod]</c>; менять их здесь и в коде вместе.
     /// </summary>
-    public static class RwCatalog
+    public static class MseCatalog
     {
-        public static List<RwPanelDef> Panels()
+        public static List<MsePanelDef> Panels()
         {
-            var panels = new List<RwPanelDef>();
+            var panels = new List<MsePanelDef>();
 
             // ---------------- Облицовка ----------------
-            var facing = new RwPanelDef { Id = "RW_PANEL_FACING", Title = "Облицовка" };
-            facing.Columns.Add(RwColumn.Big(new RwButton("RW_FacingCreate", "Создать",
+            var facing = new MsePanelDef { Id = "MSE_PANEL_FACING", Title = "Облицовка" };
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingCreate", "Создать",
                 "Создать параметрическую облицовку стены по линии в плане.",
-                RwGlyph.Wall, RwBadge.Plus, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Big(new RwButton("RW_FacingByProfile", "По профилю",
+                MseGlyph.Wall, MseBadge.Plus, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingByProfile", "По профилю",
                 "Пересчитать облицовку по профилю: стена растёт и обрезается вместе с ним.",
-                RwGlyph.Profile, RwBadge.Project, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Small(
-                new RwButton("RW_FacingEdit", "Правка", "Изменить параметры облицовки: блок, ряды, отметку низа.",
-                    RwGlyph.Wall, RwBadge.Edit, RwIcons.Facing),
-                new RwButton("RW_FacingRebuild", "Перестроить", "Перестроить выбранную облицовку.",
-                    RwGlyph.Wall, RwBadge.Refresh, RwIcons.Facing),
-                new RwButton("RW_FacingDelete", "Удалить", "Удалить облицовку вместе с контроллером.",
-                    RwGlyph.Wall, RwBadge.Delete, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Small(
-                new RwButton("RW_FacingRebuildAll", "Перестроить всё", "Перестроить всю облицовку чертежа.",
-                    RwGlyph.Layers, RwBadge.Refresh, RwIcons.Facing),
-                new RwButton("RW_FacingRotate", "Повернуть", "Повернуть раскладку блоков облицовки.",
-                    RwGlyph.Wall, RwBadge.Rotate, RwIcons.Facing),
-                new RwButton("RW_FacingMode", "Режим", "Переключить режим отображения облицовки.",
-                    RwGlyph.Wall, RwBadge.Gear, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Small(
-                new RwButton("RW_FacingGap", "Разрывы", "Разрывы в ряду облицовки.",
-                    RwGlyph.Break, RwBadge.Edit, RwIcons.Facing),
-                new RwButton("RW_FacingReplace", "Заменить блок", "Заменить блок облицовки на другой.",
-                    RwGlyph.Wall, RwBadge.Swap, RwIcons.Facing),
-                new RwButton("RW_FacingProject", "Проекции", "Восстановить проекции облицовки на видах.",
-                    RwGlyph.Wall, RwBadge.Project, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Big(new RwButton("RW_FacingTable", "Таблички",
+                MseGlyph.Profile, MseBadge.Project, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_FacingEdit", "Правка", "Изменить параметры облицовки: блок, ряды, отметку низа.",
+                    MseGlyph.Wall, MseBadge.Edit, MseIcons.Facing),
+                new MseButton("MSE_FacingRebuild", "Перестроить", "Перестроить выбранную облицовку.",
+                    MseGlyph.Wall, MseBadge.Refresh, MseIcons.Facing),
+                new MseButton("MSE_FacingDelete", "Удалить", "Удалить облицовку вместе с контроллером.",
+                    MseGlyph.Wall, MseBadge.Delete, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_FacingRebuildAll", "Перестроить всё", "Перестроить всю облицовку чертежа.",
+                    MseGlyph.Layers, MseBadge.Refresh, MseIcons.Facing),
+                new MseButton("MSE_FacingRotate", "Повернуть", "Повернуть раскладку блоков облицовки.",
+                    MseGlyph.Wall, MseBadge.Rotate, MseIcons.Facing),
+                new MseButton("MSE_FacingMode", "Режим", "Переключить режим отображения облицовки.",
+                    MseGlyph.Wall, MseBadge.Gear, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_FacingGap", "Разрывы", "Разрывы в ряду облицовки.",
+                    MseGlyph.Break, MseBadge.Edit, MseIcons.Facing),
+                new MseButton("MSE_FacingReplace", "Заменить блок", "Заменить блок облицовки на другой.",
+                    MseGlyph.Wall, MseBadge.Swap, MseIcons.Facing),
+                new MseButton("MSE_FacingProject", "Проекции", "Восстановить проекции облицовки на видах.",
+                    MseGlyph.Wall, MseBadge.Project, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingTable", "Таблички",
                 "Таблички слева от вида профиля.",
-                RwGlyph.Table, RwBadge.Plus, RwIcons.Facing)));
-            facing.Columns.Add(RwColumn.Small(
-                new RwButton("RW_FacingDiag", "Диагностика", "Счётчики оверрула облицовки.",
-                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service),
-                new RwButton("RW_FacingAngle", "Угол", "Диагностика поворота облицовки.",
-                    RwGlyph.Wall, RwBadge.Info, RwIcons.Service)));
+                MseGlyph.Table, MseBadge.Plus, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_FacingDiag", "Диагностика", "Счётчики оверрула облицовки.",
+                    MseGlyph.Wall, MseBadge.Info, MseIcons.Service),
+                new MseButton("MSE_FacingAngle", "Угол", "Диагностика поворота облицовки.",
+                    MseGlyph.Wall, MseBadge.Info, MseIcons.Service)));
             panels.Add(facing);
 
             // ---------------- Редактирование коридора ----------------
-            var breaks = new RwPanelDef { Id = "RW_PANEL_BREAKS", Title = "Редактирование коридора" };
-            breaks.Columns.Add(RwColumn.Big(new RwButton("RW_LINKPROFILECORRIDOR", "Связать",
+            var breaks = new MsePanelDef { Id = "MSE_PANEL_BREAKS", Title = "Редактирование коридора" };
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_LINKPROFILECORRIDOR", "Связать",
                 "Связать вид профиля с коридором (мастер).",
-                RwGlyph.Link, RwBadge.Plus, RwIcons.Breaks)));
-            breaks.Columns.Add(RwColumn.Big(new RwButton("RW_EDITMODE", "Редактор связи",
+                MseGlyph.Link, MseBadge.Plus, MseIcons.Breaks)));
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_EDITMODE", "Редактор связи",
                 "Единый вход в правку: связь, разрыв, перенос, конструкции, смена отметки.",
-                RwGlyph.Marker, RwBadge.Edit, RwIcons.Breaks)));
-            breaks.Columns.Add(RwColumn.Big(new RwButton("RW_BOTTOMSTEP", "Смена отметки",
+                MseGlyph.Marker, MseBadge.Edit, MseIcons.Breaks)));
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_BOTTOMSTEP", "Смена отметки",
                 "Разделить профиль и коридор на две части с вертикальным скачком отметки.",
-                RwGlyph.Level, RwBadge.Plus, RwIcons.Breaks)));
-            breaks.Columns.Add(RwColumn.Small(
-                new RwButton("RW_CREATEBREAK", "Разрыв", "Создать разрыв коридора (со ступенью или без).",
-                    RwGlyph.Break, RwBadge.Plus, RwIcons.Breaks),
-                new RwButton("RW_DELETEBREAK", "Удалить разрыв", "Удалить разрыв по его прокси.",
-                    RwGlyph.Break, RwBadge.Delete, RwIcons.Breaks),
-                new RwButton("RW_REFRESHBREAKS", "Обновить", "Перестроить прокси и оформление разрывов.",
-                    RwGlyph.Marker, RwBadge.Refresh, RwIcons.Breaks)));
-            breaks.Columns.Add(RwColumn.Small(
-                new RwButton("RW_SAVEBREAKS", "Сохранить", "Записать модель разрывов в чертёж.",
-                    RwGlyph.Marker, RwBadge.Save, RwIcons.Breaks),
-                new RwButton("RW_BREAKDIAG", "Диагностика", "Диагностика связи, маркеров и областей коридора.",
-                    RwGlyph.Marker, RwBadge.Info, RwIcons.Service)));
+                MseGlyph.Level, MseBadge.Plus, MseIcons.Breaks)));
+            breaks.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_CREATEBREAK", "Разрыв", "Создать разрыв коридора (со ступенью или без).",
+                    MseGlyph.Break, MseBadge.Plus, MseIcons.Breaks),
+                new MseButton("MSE_DELETEBREAK", "Удалить разрыв", "Удалить разрыв по его прокси.",
+                    MseGlyph.Break, MseBadge.Delete, MseIcons.Breaks),
+                new MseButton("MSE_REFRESHBREAKS", "Обновить", "Перестроить прокси и оформление разрывов.",
+                    MseGlyph.Marker, MseBadge.Refresh, MseIcons.Breaks)));
+            breaks.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_SAVEBREAKS", "Сохранить", "Записать модель разрывов в чертёж.",
+                    MseGlyph.Marker, MseBadge.Save, MseIcons.Breaks),
+                new MseButton("MSE_BREAKDIAG", "Диагностика", "Диагностика связи, маркеров и областей коридора.",
+                    MseGlyph.Marker, MseBadge.Info, MseIcons.Service)));
             panels.Add(breaks);
 
             // ---------------- Сечения коридора на профиле ----------------
-            var sections = new RwPanelDef { Id = "RW_PANEL_SECTIONS", Title = "Сечения коридора на профиле" };
-            sections.Columns.Add(RwColumn.Big(new RwButton("RW_SECTIONMARKS", "Вынести сечения",
+            var sections = new MsePanelDef { Id = "MSE_PANEL_SECTIONS", Title = "Сечения коридора на профиле" };
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKS", "Вынести сечения",
                 "Вынести отметки разрезов на профиль по линиям выборки.",
-                RwGlyph.Section, RwBadge.Plus, RwIcons.Sections)));
-            sections.Columns.Add(RwColumn.Big(new RwButton("RW_SECTIONMARKEDIT", "Править отметки",
+                MseGlyph.Section, MseBadge.Plus, MseIcons.Sections)));
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKEDIT", "Править отметки",
                 "Блок, разворот, удаление и обновление отметок разрезов.",
-                RwGlyph.Section, RwBadge.Edit, RwIcons.Sections)));
-            sections.Columns.Add(RwColumn.Small(
-                new RwButton("RW_SECTIONMARKDIAG", "Диагностика", "Диагностика отметок разрезов.",
-                    RwGlyph.Section, RwBadge.Info, RwIcons.Service)));
+                MseGlyph.Section, MseBadge.Edit, MseIcons.Sections)));
+            sections.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_SECTIONMARKDIAG", "Диагностика", "Диагностика отметок разрезов.",
+                    MseGlyph.Section, MseBadge.Info, MseIcons.Service)));
             panels.Add(sections);
 
             // ---------------- Коридор ----------------
             // На ленте оставлена одна команда; прочие (поверхности, переименование подсборок,
             // нарезка, ступени, очистка экспорта) в коде есть, но с ленты убраны как неактуальные.
-            var corridor = new RwPanelDef { Id = "RW_PANEL_CORRIDOR", Title = "Коридор" };
-            corridor.Columns.Add(RwColumn.Big(new RwButton("RW_ExtractCorridorPolylines", "Полилинии",
+            var corridor = new MsePanelDef { Id = "MSE_PANEL_CORRIDOR", Title = "Коридор" };
+            corridor.Columns.Add(MseColumn.Big(new MseButton("MSE_ExtractCorridorPolylines", "Полилинии",
                 "Полилинии из коридора по группировке Z.",
-                RwGlyph.Corridor, RwBadge.Project, RwIcons.Corridor)));
+                MseGlyph.Corridor, MseBadge.Project, MseIcons.Corridor)));
             panels.Add(corridor);
 
             // ---------------- Ведомости и свойства ----------------
-            var reports = new RwPanelDef { Id = "RW_PANEL_REPORTS", Title = "Ведомости и свойства" };
-            reports.Columns.Add(RwColumn.Big(new RwButton("RW_MATERIALS", "Ведомость",
+            var reports = new MsePanelDef { Id = "MSE_PANEL_REPORTS", Title = "Ведомости и свойства" };
+            reports.Columns.Add(MseColumn.Big(new MseButton("MSE_MATERIALS", "Ведомость",
                 "Ведомость материалов стены с таблицей.",
-                RwGlyph.List, RwBadge.Plus, RwIcons.Reports)));
-            reports.Columns.Add(RwColumn.Small(
-                new RwButton("RW_AddGeoPropsToPropertySet", "Геосвойства", "Добавить геосвойства в набор характеристик.",
-                    RwGlyph.Table, RwBadge.Gear, RwIcons.Reports)));
+                MseGlyph.List, MseBadge.Plus, MseIcons.Reports)));
+            reports.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_AddGeoPropsToPropertySet", "Геосвойства", "Добавить геосвойства в набор характеристик.",
+                    MseGlyph.Table, MseBadge.Gear, MseIcons.Reports)));
             panels.Add(reports);
 
             // ---------------- Общее ----------------
-            var general = new RwPanelDef { Id = "RW_PANEL_GENERAL", Title = "Общее" };
-            general.Columns.Add(RwColumn.Big(new RwButton("PTP", "Точка по профилю",
+            var general = new MsePanelDef { Id = "MSE_PANEL_GENERAL", Title = "Общее" };
+            general.Columns.Add(MseColumn.Big(new MseButton("PTP", "Точка по профилю",
                 "Прозрачная команда: изнутри любой команды, в ответ на запрос точки, щёлкните пикет и отметку " +
                 "на виде профиля — точка встанет в плане. Нажимается и во время другой команды.",
-                RwGlyph.Crosshair, RwBadge.None, RwIcons.General, transparent: true)));
-            general.Columns.Add(RwColumn.Small(
-                new RwButton("PTPOFF", "Выключить", "Выключить режим «Точка по профилю».",
-                    RwGlyph.Crosshair, RwBadge.Delete, RwIcons.General, transparent: true),
-                new RwButton("PTPDIAG", "Диагностика", "Диагностика прозрачной команды.",
-                    RwGlyph.Crosshair, RwBadge.Info, RwIcons.Service)));
+                MseGlyph.Crosshair, MseBadge.None, MseIcons.General, transparent: true)));
+            general.Columns.Add(MseColumn.Small(
+                new MseButton("PTPOFF", "Выключить", "Выключить режим «Точка по профилю».",
+                    MseGlyph.Crosshair, MseBadge.Delete, MseIcons.General, transparent: true),
+                new MseButton("PTPDIAG", "Диагностика", "Диагностика прозрачной команды.",
+                    MseGlyph.Crosshair, MseBadge.Info, MseIcons.Service)));
             panels.Add(general);
 
             return panels;
@@ -187,22 +187,22 @@ namespace Civil3D_commands.Ui
     }
 
     /// <summary>
-    /// Собственная вкладка ленты «RW Стена». Создаётся при загрузке плагина; если ленты
+    /// Собственная вкладка ленты «MSE Стена». Создаётся при загрузке плагина; если ленты
     /// ещё нет (плагин грузится вместе с запуском программы), ждёт её появления.
-    /// Если вкладка пропала (смена рабочего пространства) — команда <c>RW_RIBBON</c>
+    /// Если вкладка пропала (смена рабочего пространства) — команда <c>MSE_RIBBON</c>
     /// создаёт её заново.
     /// </summary>
-    public static class RwRibbon
+    public static class MseRibbon
     {
-        public const string TabId = "RW_TAB_MAIN";
-        public const string TabTitle = "RW Стена";
+        public const string TabId = "MSE_TAB_MAIN";
+        public const string TabTitle = "MSE Стена";
 
         private static bool _hooked;
         private static bool _building;
         private static int _idleLeft;
-        private static readonly RwCommandHandler Handler = new RwCommandHandler();
+        private static readonly MseCommandHandler Handler = new MseCommandHandler();
 
-        // Счётчики для RW_RIBBON: по ним видно, возвращалась ли вкладка сама.
+        // Счётчики для MSE_RIBBON: по ним видно, возвращалась ли вкладка сама.
         public static int Restored;
         public static string LastError;
 
@@ -296,18 +296,18 @@ namespace Civil3D_commands.Ui
 
             var tab = new RibbonTab { Id = TabId, Title = TabTitle, Name = TabTitle };
 
-            foreach (RwPanelDef def in RwCatalog.Panels())
+            foreach (MsePanelDef def in MseCatalog.Panels())
                 tab.Panels.Add(BuildPanel(def));
 
             ribbon.Tabs.Add(tab);
         }
 
-        private static RibbonPanel BuildPanel(RwPanelDef def)
+        private static RibbonPanel BuildPanel(MsePanelDef def)
         {
             var source = new RibbonPanelSource { Id = def.Id + "_SRC", Title = def.Title, Name = def.Title };
             var panel = new RibbonPanel { Source = source, Id = def.Id };
 
-            foreach (RwColumn col in def.Columns)
+            foreach (MseColumn col in def.Columns)
             {
                 if (col.Large)
                 {
@@ -329,11 +329,11 @@ namespace Civil3D_commands.Ui
             return panel;
         }
 
-        private static RibbonButton MakeButton(RwButton def, bool large)
+        private static RibbonButton MakeButton(MseButton def, bool large)
         {
             var button = new RibbonButton
             {
-                Id = "RW_BTN_" + def.Command,
+                Id = "MSE_BTN_" + def.Command,
                 Text = def.Title,
                 Name = def.Title,
                 ShowText = true,
@@ -359,9 +359,9 @@ namespace Civil3D_commands.Ui
         }
 
         // Значок — PNG из памяти. BitmapImage с OnLoad не держит поток открытым.
-        private static System.Windows.Media.ImageSource Source(RwButton def, int size)
+        private static System.Windows.Media.ImageSource Source(MseButton def, int size)
         {
-            byte[] png = RwIcons.ToPng(def.Glyph, def.Badge, def.Accent, size);
+            byte[] png = MseIcons.ToPng(def.Glyph, def.Badge, def.Accent, size);
 
             using (var ms = new MemoryStream(png))
             {
@@ -381,7 +381,7 @@ namespace Civil3D_commands.Ui
     /// двумя Esc — как у штатных кнопок ленты: недоделанный ввод прежней команды сбрасывается.
     /// Прозрачная (начинается с апострофа) идёт как есть: её смысл — работать поверх чужой.
     /// </summary>
-    public sealed class RwCommandHandler : ICommand
+    public sealed class MseCommandHandler : ICommand
     {
         public event EventHandler CanExecuteChanged { add { } remove { } }
 

@@ -17,7 +17,7 @@ namespace Civil3D_commands.Shared
     /// несуществующий объект возвращает ObjectId.Null, и вызывающему достаточно
     /// проверить IsNull, не думая, откуда взялась ссылка.
     /// </summary>
-    public static class RwHandles
+    public static class MseHandles
     {
         /// <summary>Текстовый признак «ссылки нет». Пишется в записи вместо хэндла.</summary>
         public const string NullText = "0";
