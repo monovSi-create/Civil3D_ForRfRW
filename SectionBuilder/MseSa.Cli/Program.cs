@@ -51,7 +51,7 @@ namespace MseSa.Cli
             Console.WriteLine("MseSa.Cli sample [layerwall|tw1wall|cushion] [файл.json]");
             Console.WriteLine("MseSa.Cli templates");
             Console.WriteLine("MseSa.Cli validate модель.json ...");
-            Console.WriteLine("MseSa.Cli generate модель.json ... [-o папка] [-a папка Autodesk] [-n имя пакета] [-c каталог]");
+            Console.WriteLine("MseSa.Cli generate модель.json ... [-o папка] [-a папка Autodesk] [-n имя пакета] [-c каталог] [-i значок.png]");
             return 2;
         }
 
@@ -118,6 +118,7 @@ namespace MseSa.Cli
         {
             var o = new GenerationOptions { OutputDir = Path.Combine(Directory.GetCurrentDirectory(), "out") };
             var files = new List<string>();
+            string iconPath = null;
 
             for (int i = 0; i < a.Count; i++)
             {
@@ -127,6 +128,7 @@ namespace MseSa.Cli
                     case "-a": o.AutodeskDir = a[++i]; break;
                     case "-n": o.PackageName = a[++i]; break;
                     case "-c": o.CategoryDisplay = a[++i]; break;
+                    case "-i": iconPath = a[++i]; break;
                     default: files.Add(a[i]); break;
                 }
             }
@@ -135,6 +137,11 @@ namespace MseSa.Cli
             if (string.IsNullOrEmpty(o.AutodeskDir)) o.AutodeskDir = FindAcadDir();
 
             var models = files.Select(Load).ToList();
+
+            // Один значок на все модели вызова: редактор собирает по одной модели.
+            if (!string.IsNullOrEmpty(iconPath))
+                foreach (SectionModel m in models) o.Icons[m.Name] = File.ReadAllBytes(iconPath);
+
             GenerationResult r = SubassemblyGenerator.Generate(models, o);
 
             foreach (string m in r.Messages) Console.WriteLine(m);

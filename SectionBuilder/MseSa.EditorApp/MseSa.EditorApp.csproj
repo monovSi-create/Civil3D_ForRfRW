@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Редактор сечений отдельным окном, без Civil 3D. Нужен для работы над моделями вне чертежа
+    и для проверки интерфейса: ключ snapshot файл.png рисует окно в картинку и выходит.
+    Рядом кладётся MseSa.Cli.exe - им собирается пакет.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MseSa.EditorApp</RootNamespace>
+    <AssemblyName>MseSa.EditorApp</AssemblyName>
+    <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MseSa.Editor\MseSa.Editor.csproj" />
+    <ProjectReference Include="..\MseSa.Cli\MseSa.Cli.csproj" />
+  </ItemGroup>
+
+</Project>

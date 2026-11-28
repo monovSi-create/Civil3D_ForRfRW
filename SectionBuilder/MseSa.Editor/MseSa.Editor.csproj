@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Окно редактора сечений: вкладки заготовок, пространство узлов, предпросмотр, свойства, проверка.
+    Библиотека без зависимостей от Autodesk и от Roslyn: окно открывает плагин из Civil 3D, а пакет
+    собирается ОТДЕЛЬНЫМ процессом (MseSa.Cli), чтобы Roslyn и его сборки не попадали в процесс Civil.
+    Интерфейс строится кодом, без XAML: проще собирать и проверять в обеих целях.
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <LangVersion>10</LangVersion>
+    <RootNamespace>MseSa.Editor</RootNamespace>
+    <AssemblyName>MseSa.Editor</AssemblyName>
+    <Nullable>disable</Nullable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MseSa.Core\MseSa.Core.csproj" />
+    <ProjectReference Include="..\MseSa.Templates\MseSa.Templates.csproj" />
+  </ItemGroup>
+
+</Project>
