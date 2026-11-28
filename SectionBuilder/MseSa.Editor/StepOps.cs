@@ -100,13 +100,13 @@ namespace MseSa.Editor
         {
             switch (s.TypeName)
             {
-                case "let": return "Переменная";
-                case "point": return "Точка";
-                case "link": return "Связь";
-                case "path": return "Контур";
-                case "repeat": return "Цикл";
-                case "if": return "Условие";
-                case "group": return "Группа";
+                case "let": return Loc.T("Переменная");
+                case "point": return Loc.T("Точка");
+                case "link": return Loc.T("Связь");
+                case "path": return Loc.T("Контур");
+                case "repeat": return Loc.T("Цикл");
+                case "if": return Loc.T("Условие");
+                case "group": return Loc.T("Группа");
                 default: return s.TypeName;
             }
         }
@@ -117,9 +117,9 @@ namespace MseSa.Editor
             var pt = s as PointStep; if (pt != null) return pt.Name;
             var g = s as GroupStep; if (g != null) return g.Name;
             var lk = s as LinkStep; if (lk != null) return lk.From + " → " + lk.To;
-            var p = s as PathStep; if (p != null) return string.IsNullOrEmpty(p.Name) ? (p.Closed ? "замкнутый контур" : "цепочка") : p.Name;
-            var r = s as RepeatStep; if (r != null) return "для " + r.Var;
-            var i = s as IfStep; if (i != null) return "если";
+            var p = s as PathStep; if (p != null) return string.IsNullOrEmpty(p.Name) ? (p.Closed ? Loc.T("замкнутый контур") : Loc.T("цепочка")) : p.Name;
+            var r = s as RepeatStep; if (r != null) return Loc.T("для ") + r.Var;
+            var i = s as IfStep; if (i != null) return Loc.T("если");
             return s.TypeName;
         }
 
@@ -128,12 +128,12 @@ namespace MseSa.Editor
             var let = s as LetStep; if (let != null) return "= " + Cut(let.Value, 34);
             var pt = s as PointStep; if (pt != null) return "(" + Cut(pt.Offset, 14) + "; " + Cut(pt.Elevation, 14) + ")";
             var lk = s as LinkStep; if (lk != null) return string.Join(", ", lk.Codes);
-            var p = s as PathStep; if (p != null) return p.Points.Count + " точек" + (p.ShapeCodes.Count > 0 ? ", фигура «" + p.ShapeCodes[0] + "»" : "");
+            var p = s as PathStep; if (p != null) return p.Points.Count + Loc.T(" точек") + (p.ShapeCodes.Count > 0 ? Loc.T(", фигура «") + p.ShapeCodes[0] + "»" : "");
             var r = s as RepeatStep;
             if (r != null)
-                return (string.IsNullOrEmpty(r.While) ? "×" + Cut(r.Count, 16) : "пока " + Cut(r.While, 20)) + ", " + Count(r.Body) + " шагов";
+                return (string.IsNullOrEmpty(r.While) ? "×" + Cut(r.Count, 16) : Loc.T("пока ") + Cut(r.While, 20)) + ", " + Count(r.Body) + Loc.T(" шагов");
             var i = s as IfStep; if (i != null) return Cut(i.Cond, 30);
-            var g = s as GroupStep; if (g != null) return Count(g.Body) + " шагов";
+            var g = s as GroupStep; if (g != null) return Count(g.Body) + Loc.T(" шагов");
             return "";
         }
 
@@ -184,8 +184,19 @@ namespace MseSa.Editor
             return info;
         }
 
+        /// <summary>То же, но выключенный верхний шаг разбирается так, будто он включён (для показа проводов к нему).</summary>
+        public static Info AnalyzeAsEnabled(Step top, ISet<string> outerLets)
+        {
+            bool was = top.Disabled;
+            top.Disabled = false;
+            try { return Analyze(top, outerLets); }
+            finally { top.Disabled = was; }
+        }
+
         private static void Walk(Step s, List<HashSet<string>> scopes, Info info, ISet<string> outer, bool isTop)
         {
+            if (s.Disabled) return;
+
             var let = s as LetStep;
             if (let != null)
             {
@@ -277,6 +288,63 @@ namespace MseSa.Editor
                 string baseName = dot > 0 && !n.StartsWith("has.", StringComparison.Ordinal) ? n.Substring(0, dot) : n;
                 if (!Local(baseName, scopes)) info.Reads.Add(baseName);
             }
+        }
+    }
+}
+
+namespace MseSa.Editor
+{
+    /// <summary>Что осталось без дела после удаления узла: параметры и цели, на которые больше никто не ссылается.</summary>
+    public static class ModelCleanup
+    {
+        /// <summary>Параметр Side нужен любой стене (сторона), его не предлагаем к удалению.</summary>
+        private static readonly string[] Protected = { "Side" };
+
+        public static void Unused(SectionModel m, out List<ParamDef> parameters, out List<TargetDef> targets)
+        {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            var outer = new HashSet<string>(m.Steps.OfType<LetStep>().Select(l => l.Name), StringComparer.Ordinal);
+
+            // Выключенные шаги тоже считаются: их можно включить обратно, и тогда им понадобятся их параметры.
+            foreach (Step s in m.Steps)
+                foreach (string r in DefUse.AnalyzeAsEnabled(s, outer).Reads)
+                    used.Add(r.StartsWith("has.", StringComparison.Ordinal) ? r.Substring(4) : r);
+
+            foreach (AlongRule rule in m.Rules)
+                foreach (string e in RuleExpressions(rule))
+                {
+                    if (string.IsNullOrWhiteSpace(e)) continue;
+                    try
+                    {
+                        foreach (string n in MseSa.Expr.Expression.Names(e))
+                        {
+                            string b = n.StartsWith("has.", StringComparison.Ordinal) ? n.Substring(4) : n;
+                            int dot = b.IndexOf('.');
+                            used.Add(dot > 0 ? b.Substring(0, dot) : b);
+                        }
+                    }
+                    catch (MseSa.Expr.ExprException) { }
+                }
+
+            foreach (AlongRule rule in m.Rules)
+            {
+                var lv = rule as LevelCrossingsRule; if (lv != null) used.Add(lv.Target ?? "");
+                var br = rule as ProfileBreaksRule; if (br != null) used.Add(br.Target ?? "");
+            }
+
+            parameters = m.Params.Where(p => !used.Contains(p.Name) && Array.IndexOf(Protected, p.Name) < 0).ToList();
+            targets = m.Targets.Where(t => !used.Contains(t.Name)).ToList();
+        }
+
+        private static IEnumerable<string> RuleExpressions(AlongRule r)
+        {
+            var lv = r as LevelCrossingsRule;
+            if (lv != null) return new[] { lv.BaseHeight, lv.StepHeight, lv.Count };
+            var pr = r as PeriodicRule;
+            if (pr != null) return new[] { pr.Step, pr.Offset };
+            var tr = r as BoundaryTransitionRule;
+            if (tr != null) return new[] { tr.Offset, tr.Height, tr.Slope, tr.LevelHeight, tr.Levels, tr.Probe };
+            return new string[0];
         }
     }
 }

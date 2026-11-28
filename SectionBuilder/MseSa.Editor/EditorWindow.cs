@@ -36,12 +36,24 @@ namespace MseSa.Editor
         private readonly TabControl _right;
         private readonly TextBlock _status;
 
+        private readonly Action _onChanged, _onSelection;
+        private bool _switching;
+
+        /// <summary>Последнее открытое окно: язык меняется заменой окна, и плагину нужно знать текущее.</summary>
+        public static EditorWindow Active { get; private set; }
+
         public EditorWindow(IEditorHost host, SectionModel model = null)
+            : this(host, new EditorSession(model ?? NewWall()))
+        {
+        }
+
+        // Окно поверх уже существующего документа: так делается смена языка (интерфейс строится в конструкторе).
+        private EditorWindow(IEditorHost host, EditorSession session)
         {
             _host = host;
-            _session = new EditorSession(model ?? NewWall());
+            _session = session;
 
-            Title = "Редактор сечений MSE";
+            Title = Loc.T("Редактор сечений MSE");
             Width = 1500;
             Height = 900;
             MinWidth = 1000;
@@ -73,28 +85,28 @@ namespace MseSa.Editor
             steps.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             steps.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             Grid.SetRow(_tree, 0);
-            var split = new GridSplitter { Height = 5, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var split = RowSplitter();
             Grid.SetRow(split, 1);
             Grid.SetRow(_stepEditor, 2);
             steps.Children.Add(_tree); steps.Children.Add(split); steps.Children.Add(_stepEditor);
 
             _right = new TabControl();
-            _right.Items.Add(new TabItem { Header = "Шаги", Content = steps });
-            _right.Items.Add(new TabItem { Header = "Значения", Content = _inputs });
-            _right.Items.Add(new TabItem { Header = "Параметры", Content = _params });
-            _right.Items.Add(new TabItem { Header = "Цели", Content = _targets });
-            _right.Items.Add(new TabItem { Header = "Правила", Content = _rules });
-            _right.Items.Add(new TabItem { Header = "Проверка", Content = _issues });
-            _right.Items.Add(new TabItem { Header = "Модель", Content = _modelForm });
+            _right.Items.Add(new TabItem { Header = Loc.T("Шаги"), Content = steps });
+            _right.Items.Add(new TabItem { Header = Loc.T("Значения"), Content = _inputs });
+            _right.Items.Add(new TabItem { Header = Loc.T("Параметры"), Content = _params });
+            _right.Items.Add(new TabItem { Header = Loc.T("Цели"), Content = _targets });
+            _right.Items.Add(new TabItem { Header = Loc.T("Правила"), Content = _rules });
+            _right.Items.Add(new TabItem { Header = Loc.T("Проверка"), Content = _issues });
+            _right.Items.Add(new TabItem { Header = Loc.T("Модель"), Content = _modelForm });
 
             var previewBox = new Grid();
             previewBox.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             previewBox.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var head = new DockPanel { Margin = new Thickness(8, 4, 8, 4) };
-            var fit = Ui.Button("Вписать", () => { _preview.Fit(); _preview.InvalidateVisual(); }, "Двойной щелчок по картинке — то же");
+            var fit = Ui.Button(Loc.T("Вписать"), () => { _preview.Fit(); _preview.InvalidateVisual(); }, Loc.T("Двойной щелчок по картинке — то же"));
             DockPanel.SetDock(fit, Dock.Right);
             head.Children.Add(fit);
-            head.Children.Add(Ui.Text("Сечение", 12.5, true, Ui.Accent));
+            head.Children.Add(Ui.Text(Loc.T("Сечение"), 12.5, true, Ui.Accent));
             Grid.SetRow(head, 0);
             Grid.SetRow(_preview, 1);
             previewBox.Children.Add(head);
@@ -104,7 +116,7 @@ namespace MseSa.Editor
             rightColumn.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.05, GridUnitType.Star) });
             rightColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             rightColumn.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            var split2 = new GridSplitter { Height = 5, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var split2 = RowSplitter();
             Grid.SetRow(previewBox, 0); Grid.SetRow(split2, 1); Grid.SetRow(_right, 2);
             rightColumn.Children.Add(previewBox); rightColumn.Children.Add(split2); rightColumn.Children.Add(_right);
 
@@ -112,10 +124,10 @@ namespace MseSa.Editor
             center.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             center.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var centerHead = new DockPanel { Margin = new Thickness(8, 4, 8, 4) };
-            var reset = Ui.Button("Расположить заново", () => _canvas.ResetLayout(), "Вернуть автоматическую раскладку узлов");
+            var reset = Ui.Button(Loc.T("Расположить заново"), () => _canvas.ResetLayout(), Loc.T("Вернуть автоматическую раскладку узлов"));
             DockPanel.SetDock(reset, Dock.Right);
             centerHead.Children.Add(reset);
-            centerHead.Children.Add(Ui.Text("Узлы: порядок выполнения слева направо, провода — переменные и точки между шагами", 12.5, true, Ui.Accent));
+            centerHead.Children.Add(Ui.Text(Loc.T("Узлы: порядок выполнения слева направо, провода — переменные и точки между шагами"), 12.5, true, Ui.Accent));
             Grid.SetRow(centerHead, 0);
             var scroll = new ScrollViewer
             {
@@ -123,20 +135,21 @@ namespace MseSa.Editor
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = _canvas
             };
+            _canvas.AttachPan(scroll);
             Grid.SetRow(scroll, 1);
             center.Children.Add(centerHead); center.Children.Add(scroll);
 
             var main = new Grid();
-            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(290) });
+            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
+            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 300 });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(500), MinWidth = 380 });
+            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 380 });
             Grid.SetColumn(_palette, 0);
-            var vs1 = new GridSplitter { Width = 5, VerticalAlignment = VerticalAlignment.Stretch };
+            var vs1 = ColumnSplitter();
             Grid.SetColumn(vs1, 1);
             Grid.SetColumn(center, 2);
-            var vs2 = new GridSplitter { Width = 5, VerticalAlignment = VerticalAlignment.Stretch };
+            var vs2 = ColumnSplitter();
             Grid.SetColumn(vs2, 3);
             Grid.SetColumn(rightColumn, 4);
             main.Children.Add(_palette); main.Children.Add(vs1); main.Children.Add(center);
@@ -158,12 +171,22 @@ namespace MseSa.Editor
             Content = root;
 
             // ---------- события ----------
-            _session.Changed += RefreshAll;
-            _session.SelectionChanged += () =>
+            _onChanged = RefreshAll;
+            _onSelection = () =>
             {
                 _canvas.UpdateSelection();
                 _tree.UpdateSelection();
                 if (!Ui.Committing) _stepEditor.Rebuild();
+            };
+            _session.Changed += _onChanged;
+            _session.SelectionChanged += _onSelection;
+
+            Closed += (s, e) =>
+            {
+                // Сессия переживает окно (смена языка), поэтому подписки снимаются.
+                _session.Changed -= _onChanged;
+                _session.SelectionChanged -= _onSelection;
+                if (ReferenceEquals(Active, this)) Active = null;
             };
 
             Closing += OnClosing;
@@ -172,7 +195,35 @@ namespace MseSa.Editor
             CommandBindings.Add(new CommandBinding(ApplicationCommands.Redo, (s, e) => _session.Redo(), (s, e) => e.CanExecute = _session.CanRedo));
             InputBindings.Add(new KeyBinding(ApplicationCommands.Redo, Key.Y, ModifierKeys.Control));
 
-            Loaded += (s, e) => { RefreshAll(); };
+            Loaded += (s, e) => { Active = this; RefreshAll(); };
+        }
+
+        // У GridSplitter по умолчанию HorizontalAlignment = Right, и при "поведении по выравниванию" он двигает
+        // собственную колонку и край уходит не туда, поэтому направление и соседи заданы явно.
+        private static GridSplitter ColumnSplitter()
+        {
+            return new GridSplitter
+            {
+                Width = 5,
+                ResizeDirection = GridResizeDirection.Columns,
+                ResizeBehavior = GridResizeBehavior.PreviousAndNext,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                Background = new SolidColorBrush(Color.FromRgb(0xD9, 0xDB, 0xE0))
+            };
+        }
+
+        private static GridSplitter RowSplitter()
+        {
+            return new GridSplitter
+            {
+                Height = 5,
+                ResizeDirection = GridResizeDirection.Rows,
+                ResizeBehavior = GridResizeBehavior.PreviousAndNext,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Color.FromRgb(0xD9, 0xDB, 0xE0))
+            };
         }
 
         // ------------------------------------------------------------------
@@ -184,23 +235,58 @@ namespace MseSa.Editor
             var bar = new ToolBar();
 
             var menu = new ContextMenu();
-            AddItem(menu, "Стена: габариты (пустая основа)", () => LoadNew(NewWall()));
-            AddItem(menu, "Стена TW1 целиком", () => LoadNew(Tw1()));
-            AddItem(menu, "Щебёночный матрас со ступенью", () => LoadNew(TemplateLibrary.SteppedCushion("MseSteppedCushion", "Щебёночный матрас со ступенью")));
-            AddItem(menu, "Совсем пустая", () => LoadNew(Blank()));
-            var newButton = new Button { Content = "Новая ▾", Padding = new Thickness(8, 3, 8, 3), ContextMenu = menu };
+            AddItem(menu, Loc.T("Стена: габариты (пустая основа)"), () => LoadNew(NewWall()));
+            AddItem(menu, Loc.T("Стена TW1 целиком"), () => LoadNew(Tw1()));
+            AddItem(menu, Loc.T("Щебёночный матрас со ступенью"), () => LoadNew(TemplateLibrary.SteppedCushion("MseSteppedCushion", Loc.T("Щебёночный матрас со ступенью"))));
+            AddItem(menu, Loc.T("Совсем пустая"), () => LoadNew(Blank()));
+            var newButton = new Button { Content = Loc.T("Новая ▾"), Padding = new Thickness(8, 3, 8, 3), ContextMenu = menu };
             newButton.Click += (s, e) => { menu.PlacementTarget = newButton; menu.IsOpen = true; };
 
             bar.Items.Add(newButton);
-            bar.Items.Add(Tool("Открыть…", Open));
-            bar.Items.Add(Tool("Сохранить", () => Save(false)));
-            bar.Items.Add(Tool("Сохранить как…", () => Save(true)));
+            bar.Items.Add(Tool(Loc.T("Открыть…"), Open));
+            bar.Items.Add(Tool(Loc.T("Сохранить"), () => Save(false)));
+            bar.Items.Add(Tool(Loc.T("Сохранить как…"), () => Save(true)));
             bar.Items.Add(new Separator());
-            bar.Items.Add(Tool("Отменить", () => _session.Undo()));
-            bar.Items.Add(Tool("Повторить", () => _session.Redo()));
+            bar.Items.Add(Tool(Loc.T("Отменить"), () => _session.Undo()));
+            bar.Items.Add(Tool(Loc.T("Повторить"), () => _session.Redo()));
             bar.Items.Add(new Separator());
-            bar.Items.Add(Tool("Создать пакет для Civil 3D…", CreatePackage));
+            bar.Items.Add(Tool(Loc.T("Создать пакет для Civil 3D…"), CreatePackage));
+            bar.Items.Add(new Separator());
+
+            var lang = new ComboBox { Width = 100, ToolTip = "Язык / Language" };
+            lang.Items.Add("Русский");
+            lang.Items.Add("English");
+            lang.SelectedIndex = Loc.English ? 1 : 0;
+            lang.SelectionChanged += (s, e) =>
+            {
+                bool english = lang.SelectedIndex == 1;
+                if (english != Loc.English) SwitchLanguage(english);
+            };
+            bar.Items.Add(lang);
             return bar;
+        }
+
+        /// <summary>
+        /// Интерфейс строится в конструкторе, поэтому язык меняется заменой окна: новое окно работает с тем же
+        /// документом (модель, отмена, выбор), на том же месте и с тем же размером.
+        /// </summary>
+        private void SwitchLanguage(bool english)
+        {
+            Loc.English = english;
+
+            var next = new EditorWindow(_host, _session)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = Left, Top = Top, Width = ActualWidth, Height = ActualHeight,
+                WindowState = WindowState
+            };
+
+            IntPtr owner = new System.Windows.Interop.WindowInteropHelper(this).Owner;
+            if (owner != IntPtr.Zero) new System.Windows.Interop.WindowInteropHelper(next).Owner = owner;
+
+            _switching = true;
+            next.Show();
+            Close();
         }
 
         private static Button Tool(string text, Action click)
@@ -223,25 +309,25 @@ namespace MseSa.Editor
 
         private static SectionModel NewWall()
         {
-            SectionModel m = ModelComposer.NewModel("MseWall", "Стена");
+            SectionModel m = ModelComposer.NewModel("MseWall", Loc.T("Стена"));
             ModelComposer.Add(m, TemplateLibrary.Find("mse.frame"));
             return m;
         }
 
         private static SectionModel Blank()
         {
-            SectionModel m = ModelComposer.NewModel("MseSection", "Сечение");
+            SectionModel m = ModelComposer.NewModel("MseSection", Loc.T("Сечение"));
             m.Params.Add(new ParamDef
             {
-                Name = "Side", Kind = ParamKind.Enum, Default = 0.0, Display = "Сторона",
-                Items = { new EnumItem { Key = "Right", Display = "Справа", Value = 0 }, new EnumItem { Key = "Left", Display = "Слева", Value = 1 } }
+                Name = "Side", Kind = ParamKind.Enum, Default = 0.0, Display = Loc.T("Сторона"),
+                Items = { new EnumItem { Key = "Right", Display = Loc.T("Справа"), Value = 0 }, new EnumItem { Key = "Left", Display = Loc.T("Слева"), Value = 1 } }
             });
             return m;
         }
 
         private static SectionModel Tw1()
         {
-            SectionModel m = TemplateLibrary.Tw1Wall("MseTw1Wall", "АГС TW1: стена с дренажом");
+            SectionModel m = TemplateLibrary.Tw1Wall("MseTw1Wall", Loc.T("АГС TW1: стена с дренажом"));
             // Как в подсборке на VB счётчики по умолчанию нулевые, а сечение без георешёток неинтересно:
             // в новой модели стоит четыре слоя RE560 — любое число правится в «Параметрах».
             ParamDef p = m.FindParam("RE560Count");
@@ -263,7 +349,7 @@ namespace MseSa.Editor
         {
             if (!ConfirmDiscard()) return;
 
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Модель сечения (*.json)|*.json", Title = "Открыть модель" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("Модель сечения (*.json)|*.json"), Title = Loc.T("Открыть модель") };
             if (dlg.ShowDialog(this) != true) return;
 
             try
@@ -272,7 +358,7 @@ namespace MseSa.Editor
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Файл не прочитан", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Loc.T("Файл не прочитан"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -283,9 +369,9 @@ namespace MseSa.Editor
             {
                 var dlg = new Microsoft.Win32.SaveFileDialog
                 {
-                    Filter = "Модель сечения (*.json)|*.json",
+                    Filter = Loc.T("Модель сечения (*.json)|*.json"),
                     FileName = _session.Model.Name + ".json",
-                    Title = "Сохранить модель"
+                    Title = Loc.T("Сохранить модель")
                 };
                 if (dlg.ShowDialog(this) != true) return false;
                 path = dlg.FileName;
@@ -299,7 +385,7 @@ namespace MseSa.Editor
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Не сохранено", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Loc.T("Не сохранено"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
         }
@@ -308,23 +394,23 @@ namespace MseSa.Editor
         {
             if (!_session.Dirty) return true;
 
-            MessageBoxResult r = MessageBox.Show(this, "Сохранить изменения в модели «" + _session.Model.Name + "»?",
-                "Несохранённые изменения", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            MessageBoxResult r = MessageBox.Show(this, Loc.T("Сохранить изменения в модели «") + _session.Model.Name + "»?",
+                Loc.T("Несохранённые изменения"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.Cancel) return false;
             return r == MessageBoxResult.No || Save(false);
         }
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (!ConfirmDiscard()) e.Cancel = true;
+            if (!_switching && !ConfirmDiscard()) e.Cancel = true;
         }
 
         private void CreatePackage()
         {
             if (ModelValidator.HasErrors(_session.Issues))
             {
-                MessageBox.Show(this, "В модели есть ошибки — пакет не соберётся. Они перечислены на вкладке «Проверка».",
-                    "Создать пакет", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, Loc.T("В модели есть ошибки — пакет не соберётся. Они перечислены на вкладке «Проверка»."),
+                    Loc.T("Создать пакет"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 _right.SelectedIndex = 5;
                 return;
             }
@@ -380,9 +466,9 @@ namespace MseSa.Editor
                 });
 
             if (_session.Issues.Count == 0)
-                _issues.Items.Add(new ListBoxItem { Content = "Замечаний нет: модель можно собрать в пакет.", Foreground = Brushes.SeaGreen });
+                _issues.Items.Add(new ListBoxItem { Content = Loc.T("Замечаний нет: модель можно собрать в пакет."), Foreground = Brushes.SeaGreen });
 
-            ((TabItem)_right.Items[5]).Header = _session.Issues.Count == 0 ? "Проверка ✓" : "Проверка (" + _session.Issues.Count + ")";
+            ((TabItem)_right.Items[5]).Header = _session.Issues.Count == 0 ? Loc.T("Проверка ✓") : Loc.T("Проверка (") + _session.Issues.Count + ")";
         }
 
         private void RefreshStatus(PreviewResult r)
@@ -391,30 +477,30 @@ namespace MseSa.Editor
             int warnings = _session.Issues.Count - errors;
 
             _status.Foreground = r.Error != null || errors > 0 ? Ui.ErrorBorder : Ui.Muted;
-            _status.Text = (string.IsNullOrEmpty(_session.FilePath) ? "не сохранено" : _session.FilePath) +
-                "   |   шагов: " + StepOps.Count(_session.Model.Steps) +
-                "   |   параметров: " + _session.Model.Params.Count +
-                "   |   целей: " + _session.Model.Targets.Count +
-                "   |   ошибок: " + errors + ", предупреждений: " + warnings +
-                (r.Geometry != null ? "   |   точек: " + r.Geometry.Points.Count + ", фигур: " + r.Geometry.Shapes.Count : "") +
-                (r.Error != null ? "   |   ОШИБКА ПОСТРОЕНИЯ" : "");
+            _status.Text = (string.IsNullOrEmpty(_session.FilePath) ? Loc.T("не сохранено") : _session.FilePath) +
+                Loc.T("   |   шагов: ") + StepOps.Count(_session.Model.Steps) +
+                Loc.T("   |   параметров: ") + _session.Model.Params.Count +
+                Loc.T("   |   целей: ") + _session.Model.Targets.Count +
+                Loc.T("   |   ошибок: ") + errors + Loc.T(", предупреждений: ") + warnings +
+                (r.Geometry != null ? Loc.T("   |   точек: ") + r.Geometry.Points.Count + Loc.T(", фигур: ") + r.Geometry.Shapes.Count : "") +
+                (r.Error != null ? Loc.T("   |   ОШИБКА ПОСТРОЕНИЯ") : "");
         }
 
         private void RefreshTitle()
         {
-            Title = "Редактор сечений MSE — " + _session.Model.Display + " (" + _session.Model.Name + ")" + (_session.Dirty ? " *" : "");
+            Title = Loc.T("Редактор сечений MSE — ") + _session.Model.Display + " (" + _session.Model.Name + ")" + (_session.Dirty ? " *" : "");
         }
 
         private void RebuildModelForm()
         {
             SectionModel m = _session.Model;
             var f = new FormPanel { Margin = new Thickness(10) };
-            f.Row("Имя", Ui.Field(m.Name, v => _session.Edit(() => m.Name = v),
-                v => ModelValidator.IsIdentifier(v) ? null : "латиница, цифры и _, не с цифры"), "Имя класса подсборки и файла пакета");
-            f.Row("Название", Ui.Field(m.Display, v => _session.Edit(() => m.Display = v)), "Как инструмент назван на палитре");
-            f.Row("Каталог", Ui.Field(m.Category, v => _session.Edit(() => m.Category = v)), "Вкладка каталога инструментов Civil 3D");
-            f.Row("Единицы", Ui.Field(m.Units, v => _session.Edit(() => m.Units = v)));
-            f.Row("Описание", Ui.Field(m.Description ?? "", v => _session.Edit(() => m.Description = v), null, true));
+            f.Row(Loc.T("Имя"), Ui.Field(m.Name, v => _session.Edit(() => m.Name = v),
+                v => ModelValidator.IsIdentifier(v) ? null : Loc.T("латиница, цифры и _, не с цифры")), Loc.T("Имя класса подсборки и файла пакета"));
+            f.Row(Loc.T("Название"), Ui.Field(m.Display, v => _session.Edit(() => m.Display = v)), Loc.T("Как инструмент назван на палитре"));
+            f.Row(Loc.T("Каталог"), Ui.Field(m.Category, v => _session.Edit(() => m.Category = v)), Loc.T("Вкладка каталога инструментов Civil 3D"));
+            f.Row(Loc.T("Единицы"), Ui.Field(m.Units, v => _session.Edit(() => m.Units = v)));
+            f.Row(Loc.T("Описание"), Ui.Field(m.Description ?? "", v => _session.Edit(() => m.Description = v), null, true));
             _modelForm.Content = f;
         }
     }

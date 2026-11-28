@@ -254,6 +254,7 @@ namespace MseSa.Validation
                 for (int i = 0; i < steps.Count; i++)
                 {
                     Step s = steps[i];
+                    if (s.Disabled) continue;
                     string p = path + "[" + i + "]";
 
                     var let = s as LetStep;

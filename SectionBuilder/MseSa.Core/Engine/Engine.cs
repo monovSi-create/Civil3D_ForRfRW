@@ -139,6 +139,7 @@ namespace MseSa.Engine
             {
                 foreach (Step s in steps)
                 {
+                    if (s.Disabled) continue;
                     if (++_count > _opt.MaxSteps)
                         throw new EngineException("Выполнено больше " + _opt.MaxSteps +
                                                   " шагов — похоже на бесконечный цикл.");

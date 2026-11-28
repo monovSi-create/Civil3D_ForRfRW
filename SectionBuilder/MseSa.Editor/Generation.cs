@@ -70,13 +70,13 @@ namespace MseSa.Editor
 
             if (host == null || string.IsNullOrEmpty(host.AutodeskDir))
             {
-                r.Log = "Не найдена папка Autodesk с библиотеками Civil 3D — генерация невозможна.";
+                r.Log = Loc.T("Не найдена папка Autodesk с библиотеками Civil 3D — генерация невозможна.");
                 return r;
             }
 
             if (!File.Exists(host.GeneratorExe))
             {
-                r.Log = "Не найден генератор: " + host.GeneratorExe;
+                r.Log = Loc.T("Не найден генератор: ") + host.GeneratorExe;
                 return r;
             }
 
@@ -114,7 +114,7 @@ namespace MseSa.Editor
                     if (!p.WaitForExit(300000))
                     {
                         try { p.Kill(); } catch (Exception) { }
-                        r.Log = "Генератор не ответил за 5 минут.";
+                        r.Log = Loc.T("Генератор не ответил за 5 минут.");
                         return r;
                     }
 
@@ -125,7 +125,7 @@ namespace MseSa.Editor
             }
             catch (Exception ex)
             {
-                r.Log = "Генератор не запустился: " + ex.Message;
+                r.Log = Loc.T("Генератор не запустился: ") + ex.Message;
             }
             finally
             {
@@ -155,7 +155,7 @@ namespace MseSa.Editor
             _host = host;
             _model = model;
 
-            Title = "Создать пакет конструкции для Civil 3D";
+            Title = Loc.T("Создать пакет конструкции для Civil 3D");
             Width = 640;
             Height = 560;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -164,7 +164,7 @@ namespace MseSa.Editor
             _package = new TextBox { Text = model.Name, Padding = new Thickness(3) };
             _category = new TextBox { Text = string.IsNullOrEmpty(model.Category) ? "MSE" : model.Category, Padding = new Thickness(3) };
             _folder = new TextBox { Text = host == null ? "" : host.DefaultOutputDir, Padding = new Thickness(3) };
-            _icon = new TextBox { Padding = new Thickness(3), ToolTip = "PNG, лучше квадратный; приводится к 64×64. Пусто — значок рисуется по умолчанию." };
+            _icon = new TextBox { Padding = new Thickness(3), ToolTip = Loc.T("PNG, лучше квадратный; приводится к 64×64. Пусто — значок рисуется по умолчанию.") };
             _log = new TextBox
             {
                 IsReadOnly = true, TextWrapping = TextWrapping.Wrap, FontFamily = new System.Windows.Media.FontFamily("Consolas"),
@@ -172,12 +172,12 @@ namespace MseSa.Editor
             };
 
             var form = new FormPanel { Margin = new Thickness(0, 0, 0, 6) };
-            form.Row("Имя пакета", _package, "Файл .pkt и имя сборки: латиница, цифры, _");
-            form.Row("Каталог в палитре", _category, "Название вкладки каталога инструментов Civil 3D");
-            form.Row("Папка", _folder);
-            form.Row("Значок (PNG)", _icon);
+            form.Row(Loc.T("Имя пакета"), _package, Loc.T("Файл .pkt и имя сборки: латиница, цифры, _"));
+            form.Row(Loc.T("Каталог в палитре"), _category, Loc.T("Название вкладки каталога инструментов Civil 3D"));
+            form.Row(Loc.T("Папка"), _folder);
+            form.Row(Loc.T("Значок (PNG)"), _icon);
 
-            _go = Ui.Button("Создать пакет", Go);
+            _go = Ui.Button(Loc.T("Создать пакет"), Go);
             _go.IsDefault = true;
 
             var root = new DockPanel { Margin = new Thickness(14) };
@@ -185,9 +185,9 @@ namespace MseSa.Editor
             {
                 Children =
                 {
-                    Ui.Text("Модель: " + model.Display + " (" + model.Name + ")", 13, true, Ui.Accent),
+                    Ui.Text(Loc.T("Модель: ") + model.Display + " (" + model.Name + ")", 13, true, Ui.Accent),
                     new Border { Height = 8 }, form,
-                    new StackPanel { Orientation = Orientation.Horizontal, Children = { _go, Ui.Button("Закрыть", Close) } }
+                    new StackPanel { Orientation = Orientation.Horizontal, Children = { _go, Ui.Button(Loc.T("Закрыть"), Close) } }
                 }
             };
             DockPanel.SetDock(top, Dock.Top);
@@ -196,13 +196,13 @@ namespace MseSa.Editor
             Content = root;
 
             if (host == null || string.IsNullOrEmpty(host.AutodeskDir))
-                _log.Text = "Папка Autodesk с библиотеками Civil 3D не найдена — собрать пакет не получится.";
+                _log.Text = Loc.T("Папка Autodesk с библиотеками Civil 3D не найдена — собрать пакет не получится.");
         }
 
         private void Go()
         {
             _go.IsEnabled = false;
-            _log.Text = "Идёт сборка: компиляция подсборки через Roslyn занимает несколько секунд…";
+            _log.Text = Loc.T("Идёт сборка: компиляция подсборки через Roslyn занимает несколько секунд…");
 
             string package = _package.Text.Trim(), category = _category.Text.Trim(), folder = _folder.Text.Trim(), icon = _icon.Text.Trim();
 
@@ -213,8 +213,8 @@ namespace MseSa.Editor
                     _go.IsEnabled = true;
                     GeneratorResult r = t.Result;
                     _log.Text = r.Log + (r.Success
-                        ? "\n\nГотово. Импортируйте пакет в Civil 3D: палитра инструментов → правая кнопка → «Импорт…» → " + r.PktPath
-                        : "\n\nПакет не создан.");
+                        ? Loc.T("\n\nГотово. Импортируйте пакет в Civil 3D: палитра инструментов → правая кнопка → «Импорт…» → ") + r.PktPath
+                        : Loc.T("\n\nПакет не создан."));
 
                     if (r.Success && File.Exists(r.PktPath))
                         Process.Start("explorer.exe", "/select,\"" + r.PktPath + "\"");

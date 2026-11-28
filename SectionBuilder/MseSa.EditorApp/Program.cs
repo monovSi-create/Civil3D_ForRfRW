@@ -18,16 +18,30 @@ namespace MseSa.EditorApp
         [STAThread]
         private static int Main(string[] args)
         {
-            string file = null, snapshot = null;
+            string file = null, snapshot = null, lang = null;
+            int disable = -1;
+            string builderSnapshot = null;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--snapshot") snapshot = args[++i];
+                else if (args[i] == "--builder") builderSnapshot = args[++i];
+                else if (args[i] == "--lang") lang = args[++i];
+                else if (args[i] == "--disable") disable = int.Parse(args[++i]);
                 else file = args[i];
             }
 
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
 
             SectionModel model = file == null ? null : ModelJson.FromJson(File.ReadAllText(file, Encoding.UTF8));
+            if (lang != null) Loc.English = lang == "en";
+            if (model != null && disable >= 0) model.Steps[disable].Disabled = true;
+            if (builderSnapshot != null)
+            {
+                EditorLauncher.SnapshotBuilder(model ?? new SectionModel(), builderSnapshot);
+                app.Shutdown();
+                return 0;
+            }
+
             var window = new EditorWindow(new StandaloneHost(), model);
 
             if (snapshot == null)

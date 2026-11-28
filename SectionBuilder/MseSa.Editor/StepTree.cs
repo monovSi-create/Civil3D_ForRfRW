@@ -20,7 +20,7 @@ namespace MseSa.Editor
         private readonly Func<TemplatePalette> _palette;
         private bool _rebuilding;
 
-        private static readonly string[] Kinds = { "Переменная", "Точка", "Связь", "Контур", "Цикл", "Условие", "Группа" };
+        private static readonly string[] KindNames = { "Переменная", "Точка", "Связь", "Контур", "Цикл", "Условие", "Группа" };
 
         public StepTree(EditorSession session, Func<TemplatePalette> palette)
         {
@@ -31,18 +31,18 @@ namespace MseSa.Editor
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
             _kind = new ComboBox { Width = 105, Margin = new Thickness(0, 0, 6, 0) };
-            foreach (string k in Kinds) _kind.Items.Add(k);
+            foreach (string k in KindNames) _kind.Items.Add(Loc.T(k));
             _kind.SelectedIndex = 1;
 
             var bar = new WrapPanel { Margin = new Thickness(4) };
             bar.Children.Add(_kind);
-            bar.Children.Add(Ui.Button("+ после", () => Add(false), "Добавить после выбранного шага"));
-            bar.Children.Add(Ui.Button("+ внутрь", () => Add(true), "Добавить внутрь выбранной группы, цикла или условия"));
-            bar.Children.Add(Ui.Button("↑", () => Move(-1), "Выше (раньше выполняется)"));
-            bar.Children.Add(Ui.Button("↓", () => Move(1), "Ниже (позже выполняется)"));
-            bar.Children.Add(Ui.Button("Копия", Duplicate));
-            bar.Children.Add(Ui.Button("Удалить", Delete));
-            bar.Children.Add(Ui.Button("В шаблон…", SaveAsTemplate, "Сохранить выбранную группу как свой шаблон"));
+            bar.Children.Add(Ui.Button(Loc.T("+ после"), () => Add(false), Loc.T("Добавить после выбранного шага")));
+            bar.Children.Add(Ui.Button(Loc.T("+ внутрь"), () => Add(true), Loc.T("Добавить внутрь выбранной группы, цикла или условия")));
+            bar.Children.Add(Ui.Button("↑", () => Move(-1), Loc.T("Выше (раньше выполняется)")));
+            bar.Children.Add(Ui.Button("↓", () => Move(1), Loc.T("Ниже (позже выполняется)")));
+            bar.Children.Add(Ui.Button(Loc.T("Копия"), Duplicate));
+            bar.Children.Add(Ui.Button(Loc.T("Удалить"), Delete));
+            bar.Children.Add(Ui.Button(Loc.T("В шаблон…"), SaveAsTemplate, Loc.T("Сохранить выбранную группу как свой шаблон")));
             SetRow(bar, 0);
             Children.Add(bar);
 
@@ -72,14 +72,15 @@ namespace MseSa.Editor
             {
                 Tag = s,
                 IsExpanded = true,
-                Header = StepOps.Kind(s) + ": " + StepOps.Title(s) + "   " + StepOps.Summary(s)
+                Header = (s.Disabled ? "⊘ " : "") + StepOps.Kind(s) + ": " + StepOps.Title(s) + "   " + (s.Disabled ? Loc.T("(выключен)") : StepOps.Summary(s)),
+                Opacity = s.Disabled ? 0.5 : 1.0
             };
 
             var iff = s as IfStep;
             if (iff != null)
             {
-                item.Items.Add(Branch("то", iff.Then));
-                if (iff.Else.Count > 0) item.Items.Add(Branch("иначе", iff.Else));
+                item.Items.Add(Branch(Loc.T("то"), iff.Then));
+                if (iff.Else.Count > 0) item.Items.Add(Branch(Loc.T("иначе"), iff.Else));
                 return item;
             }
 
@@ -130,7 +131,7 @@ namespace MseSa.Editor
             var taken = new HashSet<string>(StepOps.All(_session.Model.Steps).Select(StepOps.Title));
             Func<string, string> unique = prefix => { for (int i = 1; ; i++) if (!taken.Contains(prefix + i)) return prefix + i; };
 
-            switch ((string)_kind.SelectedItem)
+            switch (_kind.SelectedIndex < 0 ? "" : KindNames[_kind.SelectedIndex])
             {
                 case "Переменная": return new LetStep { Name = unique("v"), Value = "0" };
                 case "Точка": return new PointStep { Name = unique("P"), Offset = "0", Elevation = "0" };
@@ -138,7 +139,7 @@ namespace MseSa.Editor
                 case "Контур": return new PathStep { Closed = true };
                 case "Цикл": return new RepeatStep { Var = "i", Count = "3" };
                 case "Условие": return new IfStep { Cond = "true" };
-                default: return new GroupStep { Name = "Группа" };
+                default: return new GroupStep { Name = Loc.T("Группа") };
             }
         }
 
@@ -188,7 +189,7 @@ namespace MseSa.Editor
             if (sel == null) return;
 
             if (StepOps.Count(new List<Step> { sel }) > 6 &&
-                MessageBox.Show("Удалить «" + StepOps.Title(sel) + "» со всем содержимым?", "Удаление шага",
+                MessageBox.Show(Loc.T("Удалить «") + StepOps.Title(sel) + Loc.T("» со всем содержимым?"), Loc.T("Удаление шага"),
                                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
             _session.Edit(() => StepOps.Delete(_session.Model, sel));
@@ -199,8 +200,8 @@ namespace MseSa.Editor
             var group = _session.Selected as GroupStep;
             if (group == null || _session.Model.Steps.IndexOf(group) < 0)
             {
-                MessageBox.Show("Выберите группу верхнего уровня: в шаблон сохраняются целые группы.",
-                                "Шаблон", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Loc.T("Выберите группу верхнего уровня: в шаблон сохраняются целые группы."),
+                                Loc.T("Шаблон"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -210,12 +211,12 @@ namespace MseSa.Editor
 
             try
             {
-                _palette().SaveGroupAsTemplate(group, name, tab);
-                _palette().ShowMine();
+                Template saved = _palette().SaveGroupAsTemplate(group, name, tab);
+                _palette().ShowTab(saved.Tab);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Шаблон не сохранён", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, Loc.T("Шаблон не сохранён"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -228,9 +229,9 @@ namespace MseSa.Editor
             var tabs = new ComboBox { Margin = new Thickness(0, 4, 0, 10) };
             var map = new Dictionary<string, TemplateTab>
             {
-                { "Общее", TemplateTab.Common }, { "Облицовочные элементы", TemplateTab.Facing },
-                { "Армирующие элементы", TemplateTab.Reinforcement }, { "Слои засыпки", TemplateTab.Fill },
-                { "Основание", TemplateTab.Base }
+                { Loc.T("Общее"), TemplateTab.Common }, { Loc.T("Облицовочные элементы"), TemplateTab.Facing },
+                { Loc.T("Армирующие элементы"), TemplateTab.Reinforcement }, { Loc.T("Слои засыпки"), TemplateTab.Fill },
+                { Loc.T("Основание"), TemplateTab.Base }
             };
             foreach (string k in map.Keys) tabs.Items.Add(k);
             tabs.SelectedIndex = 4;
@@ -238,13 +239,13 @@ namespace MseSa.Editor
             bool ok = false;
             var win = new Window
             {
-                Title = "Сохранить как шаблон",
+                Title = Loc.T("Сохранить как шаблон"),
                 Width = 360, SizeToContent = SizeToContent.Height,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false
             };
-            var go = Ui.Button("Сохранить", () => { ok = true; win.Close(); });
+            var go = Ui.Button(Loc.T("Сохранить"), () => { ok = true; win.Close(); });
             go.IsDefault = true;
 
             win.Content = new StackPanel
@@ -252,9 +253,9 @@ namespace MseSa.Editor
                 Margin = new Thickness(14),
                 Children =
                 {
-                    Ui.Text("Название шаблона"), name,
-                    Ui.Text("Вкладка, в которой будет предложен шаблон (также виден на «Мои»)"), tabs,
-                    new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { go, Ui.Button("Отмена", () => win.Close()) } }
+                    Ui.Text(Loc.T("Название шаблона")), name,
+                    Ui.Text(Loc.T("Вкладка, в которой будет предложен шаблон")), tabs,
+                    new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { go, Ui.Button(Loc.T("Отмена"), () => win.Close()) } }
                 }
             };
 

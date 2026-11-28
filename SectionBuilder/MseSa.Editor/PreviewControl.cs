@@ -99,6 +99,37 @@ namespace MseSa.Editor
             CaptureMouse();
         }
 
+        // Зажатое колесо мыши двигает картинку так же, как левая кнопка.
+        protected override void OnMouseDown(MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Middle)
+            {
+                Focus();
+                _dragging = true;
+                _dragFrom = e.GetPosition(this);
+                CaptureMouse();
+                Cursor = Cursors.ScrollAll;
+                e.Handled = true;
+                return;
+            }
+
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Middle)
+            {
+                _dragging = false;
+                ReleaseMouseCapture();
+                Cursor = null;
+                e.Handled = true;
+                return;
+            }
+
+            base.OnMouseUp(e);
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             if (!_dragging) return;
@@ -135,13 +166,13 @@ namespace MseSa.Editor
 
             if (!string.IsNullOrEmpty(_error))
             {
-                DrawText(dc, "Ошибка построения:\n" + _error, new Point(12, 12), 12, Brushes.Firebrick, ActualWidth - 24);
+                DrawText(dc, Loc.T("Ошибка построения:") + "\n" + _error, new Point(12, 12), 12, Brushes.Firebrick, ActualWidth - 24);
                 return;
             }
 
             if (_geometry == null || _geometry.Points.Count == 0)
             {
-                DrawText(dc, "Нечего показывать: модель не создаёт геометрию", new Point(12, 12), 12, Brushes.Gray, ActualWidth - 24);
+                DrawText(dc, Loc.T("Нечего показывать: модель не создаёт геометрию"), new Point(12, 12), 12, Brushes.Gray, ActualWidth - 24);
                 return;
             }
 
@@ -208,7 +239,7 @@ namespace MseSa.Editor
             var pen = new Pen(new SolidColorBrush(Color.FromRgb(0x2F, 0x6B, 0x9A)), 1.2) { DashStyle = new DashStyle(new double[] { 6, 4 }, 0) };
             Point a = ToScreen(0, _centerE - ActualHeight / _scale), b = ToScreen(0, _centerE + ActualHeight / _scale);
             dc.DrawLine(pen, a, b);
-            DrawText(dc, "ось", new Point(a.X + 4, 4), 10, new SolidColorBrush(Color.FromRgb(0x2F, 0x6B, 0x9A)), 60);
+            DrawText(dc, Loc.T("ось"), new Point(a.X + 4, 4), 10, new SolidColorBrush(Color.FromRgb(0x2F, 0x6B, 0x9A)), 60);
         }
 
         private void DrawLegend(DrawingContext dc)

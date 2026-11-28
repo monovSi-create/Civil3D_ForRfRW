@@ -67,6 +67,10 @@ namespace MseSa.Model
     public abstract class Step
     {
         public string Comment;
+
+        /// <summary>Шаг выключен: в построении и проверке его нет (узел отсоединён от результата).</summary>
+        public bool Disabled;
+
         public abstract string TypeName { get; }
     }
 
@@ -364,6 +368,7 @@ namespace MseSa.Model
             var d = new Dictionary<string, object>();
             d["type"] = s.TypeName;
             if (!string.IsNullOrEmpty(s.Comment)) d["comment"] = s.Comment;
+            if (s.Disabled) d["disabled"] = true;
 
             var let = s as LetStep;
             if (let != null) { d["name"] = let.Name; d["value"] = let.Value; return d; }
@@ -675,6 +680,7 @@ namespace MseSa.Model
             }
 
             s.Comment = JsonText.GetString(d, "comment", null);
+            s.Disabled = JsonText.GetBool(d, "disabled", false);
             return s;
         }
 

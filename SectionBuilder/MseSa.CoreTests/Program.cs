@@ -27,6 +27,7 @@ namespace MseSa.CoreTests
             Run("JSON", JsonTests);
             Run("Выражения", ExpressionTests);
             Run("Движок: фигуры и сторона", EngineBasics);
+            Run("Движок: выключенные шаги", DisabledSteps);
             Run("Движок: циклы", EngineLoops);
             Run("Движок: условия и цели", EngineConditions);
             Run("Движок: ошибки", EngineErrors);
@@ -228,6 +229,31 @@ namespace MseSa.CoreTests
             m.Params.Add(new ParamDef { Name = "Height", Kind = ParamKind.Double, Default = 0.5 });
             m.Steps.AddRange(Box("B", "0", "0", "Width", "Height", "Блок"));
             return m;
+        }
+
+        // Выключенный шаг: в построении, проверке и JSON ведёт себя как отсутствующий, но остаётся в модели.
+        private static void DisabledSteps()
+        {
+            SectionModel m = SimpleModel();
+            GeometryCollector all = RunModel(m, new RunOptions());
+            int shapesBefore = all.Shapes.Count;
+            Check(shapesBefore == 1, "до выключения есть фигура");
+
+            foreach (Step s in m.Steps) s.Disabled = true;
+            GeometryCollector none = RunModel(m, new RunOptions());
+            Check(none.Points.Count == 0 && none.Shapes.Count == 0, "выключенные шаги не строят геометрию");
+            Check(!ModelValidator.Validate(m).Any(i => i.Message.Contains("неизвестн")), "выключенные шаги не проверяются");
+
+            SectionModel back = ModelJson.FromJson(ModelJson.ToJson(m));
+            Check(back.Steps.All(s => s.Disabled), "признак «выключен» переживает JSON");
+
+            // Включённый шаг с выключенным соседом: выключен только сосед.
+            foreach (Step s in m.Steps) s.Disabled = false;
+            m.Steps[m.Steps.Count - 1].Disabled = true;
+            GeometryCollector part = RunModel(m, new RunOptions());
+            Check(part.Shapes.Count < shapesBefore || part.Links.Count < all.Links.Count || part.Points.Count < all.Points.Count,
+                  "выключен один шаг — результат изменился");
+            Check(!ModelJson.ToJson(SimpleModel()).Contains("disabled"), "в JSON нет лишнего ключа, пока всё включено");
         }
 
         private static void EngineBasics()

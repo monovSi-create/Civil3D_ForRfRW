@@ -28,7 +28,7 @@ namespace MseSa.Editor
             {
                 Content = new TextBlock
                 {
-                    Text = "Выберите узел на схеме или шаг в дереве.",
+                    Text = Loc.T("Выберите узел на схеме или шаг в дереве."),
                     Foreground = Ui.Muted,
                     Margin = new Thickness(12),
                     TextWrapping = TextWrapping.Wrap
@@ -38,74 +38,75 @@ namespace MseSa.Editor
 
             var form = new FormPanel { Margin = new Thickness(10) };
             form.Wide(Ui.Text(StepOps.Kind(s) + ": " + StepOps.Title(s), 14, true, Ui.Accent));
+            form.Wide(Ui.Check(Loc.T("Включён в построение"), !s.Disabled, v => Apply(() => s.Disabled = !v)));
 
             var let = s as LetStep;
             if (let != null)
             {
-                form.Row("Имя", Name(let.Name, v => let.Name = v));
-                form.Row("Значение", Expr(let.Value, v => let.Value = v), "Выражение. Уже объявленная выше переменная обновляется (так копятся суммы в циклах).");
+                form.Row(Loc.T("Имя"), Name(let.Name, v => let.Name = v));
+                form.Row(Loc.T("Значение"), Expr(let.Value, v => let.Value = v), Loc.T("Выражение. Уже объявленная выше переменная обновляется (так копятся суммы в циклах)."));
             }
 
             var pt = s as PointStep;
             if (pt != null)
             {
-                form.Row("Имя", Name(pt.Name, v => pt.Name = v), "Поля точки в выражениях: имя.o (смещение) и имя.e (отметка)");
-                form.Row("Смещение", Expr(pt.Offset, v => pt.Offset = v), "Растёт от оси наружу; сторона учитывается при построении");
-                form.Row("Отметка", Expr(pt.Elevation, v => pt.Elevation = v), "От точки присоединения");
-                form.Row("Коды", Codes(pt.Codes), "Коды точки через запятую");
+                form.Row(Loc.T("Имя"), Name(pt.Name, v => pt.Name = v), Loc.T("Поля точки в выражениях: имя.o (смещение) и имя.e (отметка)"));
+                form.Row(Loc.T("Смещение"), Expr(pt.Offset, v => pt.Offset = v), Loc.T("Растёт от оси наружу; сторона учитывается при построении"));
+                form.Row(Loc.T("Отметка"), Expr(pt.Elevation, v => pt.Elevation = v), Loc.T("От точки присоединения"));
+                form.Row(Loc.T("Коды"), Codes(pt.Codes), Loc.T("Коды точки через запятую"));
             }
 
             var lk = s as LinkStep;
             if (lk != null)
             {
-                form.Row("От точки", Ui.Field(lk.From, v => Apply(() => lk.From = v)));
-                form.Row("До точки", Ui.Field(lk.To, v => Apply(() => lk.To = v)));
-                form.Row("Коды", Codes(lk.Codes));
+                form.Row(Loc.T("От точки"), Ui.Field(lk.From, v => Apply(() => lk.From = v)));
+                form.Row(Loc.T("До точки"), Ui.Field(lk.To, v => Apply(() => lk.To = v)));
+                form.Row(Loc.T("Коды"), Codes(lk.Codes));
             }
 
             var path = s as PathStep;
             if (path != null)
             {
-                form.Row("Точки", Ui.Field(string.Join(", ", path.Points), v => Apply(() => path.Points = Split(v)), null, true),
-                         "Имена ранее созданных точек через запятую, по порядку обхода");
-                form.Row("", Ui.Check("Замкнутый контур", path.Closed, v => Apply(() => path.Closed = v)));
-                form.Row("Коды связей", Codes(path.LinkCodes), "Общие для всех рёбер");
-                form.Row("Рёбра", Ui.Field(EdgesText(path), v => Apply(() => path.Edges = ParseEdges(v)), v => EdgesError(v, path), true),
-                         "Свои коды ребра: «номер: код1 | код2; номер: код». Заменяют общие.");
-                form.Row("Коды фигуры", Codes(path.ShapeCodes), "Замкнутый контур с кодами фигуры даёт материал (shape)");
+                form.Row(Loc.T("Точки"), Ui.Field(string.Join(", ", path.Points), v => Apply(() => path.Points = Split(v)), null, true),
+                         Loc.T("Имена ранее созданных точек через запятую, по порядку обхода"));
+                form.Row("", Ui.Check(Loc.T("Замкнутый контур"), path.Closed, v => Apply(() => path.Closed = v)));
+                form.Row(Loc.T("Коды связей"), Codes(path.LinkCodes), Loc.T("Общие для всех рёбер"));
+                form.Row(Loc.T("Рёбра"), Ui.Field(EdgesText(path), v => Apply(() => path.Edges = ParseEdges(v)), v => EdgesError(v, path), true),
+                         Loc.T("Свои коды ребра: «номер: код1 | код2; номер: код». Заменяют общие."));
+                form.Row(Loc.T("Коды фигуры"), Codes(path.ShapeCodes), Loc.T("Замкнутый контур с кодами фигуры даёт материал (shape)"));
             }
 
             var rep = s as RepeatStep;
             if (rep != null)
             {
-                form.Row("Счётчик", Name(rep.Var, v => rep.Var = v));
-                form.Row("От", Expr(rep.From, v => rep.From = v));
-                form.Row("Шаг", Expr(rep.StepBy, v => rep.StepBy = v));
-                form.Row("Повторов", Expr(rep.Count, v => rep.Count = v), "Число повторений. Пусто условие — считается по нему");
-                form.Row("Пока (условие)", Ui.Field(rep.While ?? "", v => Apply(() => rep.While = string.IsNullOrWhiteSpace(v) ? null : v),
+                form.Row(Loc.T("Счётчик"), Name(rep.Var, v => rep.Var = v));
+                form.Row(Loc.T("От"), Expr(rep.From, v => rep.From = v));
+                form.Row(Loc.T("Шаг"), Expr(rep.StepBy, v => rep.StepBy = v));
+                form.Row(Loc.T("Повторов"), Expr(rep.Count, v => rep.Count = v), Loc.T("Число повторений. Пусто условие — считается по нему"));
+                form.Row(Loc.T("Пока (условие)"), Ui.Field(rep.While ?? "", v => Apply(() => rep.While = string.IsNullOrWhiteSpace(v) ? null : v),
                                                     v => string.IsNullOrWhiteSpace(v) ? null : Expression.Validate(v)),
-                         "Если задано, цикл идёт, пока условие истинно");
-                form.Row("Предел", Ui.Field(rep.MaxIterations.ToString(), v =>
+                         Loc.T("Если задано, цикл идёт, пока условие истинно"));
+                form.Row(Loc.T("Предел"), Ui.Field(rep.MaxIterations.ToString(), v =>
                 {
                     int n;
                     if (int.TryParse(v, out n) && n > 0) Apply(() => rep.MaxIterations = n);
-                }, v => { int n; return int.TryParse(v, out n) && n > 0 ? null : "целое число больше нуля"; }),
-                         "Предохранитель от бесконечного цикла");
+                }, v => { int n; return int.TryParse(v, out n) && n > 0 ? null : Loc.T("целое число больше нуля"); }),
+                         Loc.T("Предохранитель от бесконечного цикла"));
             }
 
             var iff = s as IfStep;
-            if (iff != null) form.Row("Условие", Expr(iff.Cond, v => iff.Cond = v));
+            if (iff != null) form.Row(Loc.T("Условие"), Expr(iff.Cond, v => iff.Cond = v));
 
             var grp = s as GroupStep;
-            if (grp != null) form.Row("Название", Ui.Field(grp.Name, v => Apply(() => grp.Name = v)));
+            if (grp != null) form.Row(Loc.T("Название"), Ui.Field(grp.Name, v => Apply(() => grp.Name = v)));
 
-            form.Row("Комментарий", Ui.Field(s.Comment ?? "", v => Apply(() => s.Comment = string.IsNullOrWhiteSpace(v) ? null : v)));
+            form.Row(Loc.T("Комментарий"), Ui.Field(s.Comment ?? "", v => Apply(() => s.Comment = string.IsNullOrWhiteSpace(v) ? null : v)));
 
             // Что этот шаг читает и пишет — по этому на схеме идут провода.
             HashSet<string> outer = new HashSet<string>(_session.Model.Steps.OfType<LetStep>().Select(l => l.Name));
             DefUse.Info info = DefUse.Analyze(s, outer);
-            if (info.Reads.Count > 0) form.Wide(Hint("Читает: " + string.Join(", ", info.Reads.OrderBy(x => x))));
-            if (info.Writes.Count > 0) form.Wide(Hint("Задаёт: " + string.Join(", ", info.Writes.OrderBy(x => x))));
+            if (info.Reads.Count > 0) form.Wide(Hint(Loc.T("Читает: ") + string.Join(", ", info.Reads.OrderBy(x => x))));
+            if (info.Writes.Count > 0) form.Wide(Hint(Loc.T("Задаёт: ") + string.Join(", ", info.Writes.OrderBy(x => x))));
 
             Content = form;
         }
@@ -132,7 +133,7 @@ namespace MseSa.Editor
         private TextBox Name(string value, Action<string> set)
         {
             return Ui.Field(value, v => Apply(() => set(v)),
-                v => MseSa.Validation.ModelValidator.IsIdentifier(v) ? null : "латиница, цифры и _, не с цифры");
+                v => MseSa.Validation.ModelValidator.IsIdentifier(v) ? null : Loc.T("латиница, цифры и _, не с цифры"));
         }
 
         private TextBox Codes(List<string> list)
@@ -181,9 +182,9 @@ namespace MseSa.Editor
 
             int edges = p.Closed ? p.Points.Count : p.Points.Count - 1;
             foreach (EdgeCodes e in ParseEdges(text))
-                if (e.Index < 0 || e.Index >= edges) return "ребра " + e.Index + " нет (в контуре их " + edges + ")";
+                if (e.Index < 0 || e.Index >= edges) return Loc.T("ребра ") + e.Index + Loc.T(" нет (в контуре их ") + edges + ")";
 
-            return text.Split(';').Any(x => x.Trim().Length > 0 && x.IndexOf(':') < 0) ? "формат: номер: код | код; номер: код" : null;
+            return text.Split(';').Any(x => x.Trim().Length > 0 && x.IndexOf(':') < 0) ? Loc.T("формат: номер: код | код; номер: код") : null;
         }
     }
 }

@@ -30,7 +30,7 @@ namespace MseSa.Editor
         {
             var f = new FormPanel { Margin = new Thickness(10) };
 
-            f.Wide(Ui.Text("Параметры", 12.5, true, Ui.Accent));
+            f.Wide(Ui.Text(Loc.T("Параметры"), 12.5, true, Ui.Accent));
             foreach (ParamDef p in _session.Model.Params)
             {
                 ParamDef param = p;
@@ -62,14 +62,14 @@ namespace MseSa.Editor
                     {
                         double d;
                         if (TryParse(v, out d)) { _session.PreviewParams[param.Name] = d; _changed(); }
-                    }, v => { double d; return TryParse(v, out d) ? null : "число"; }));
+                    }, v => { double d; return TryParse(v, out d) ? null : Loc.T("число"); }));
                 }
             }
 
-            if (_session.Model.Params.Count == 0) f.Wide(Ui.Text("Параметров нет.", 11.5, false, Ui.Muted));
+            if (_session.Model.Params.Count == 0) f.Wide(Ui.Text(Loc.T("Параметров нет."), 11.5, false, Ui.Muted));
 
             f.Wide(Spacer());
-            f.Wide(Ui.Text("Цели", 12.5, true, Ui.Accent));
+            f.Wide(Ui.Text(Loc.T("Цели"), 12.5, true, Ui.Accent));
             foreach (TargetDef t in _session.Model.Targets)
             {
                 TargetDef target = t;
@@ -80,10 +80,10 @@ namespace MseSa.Editor
                     double d;
                     if (TryParse(v, out d) && _session.PreviewTargets[target.Name].HasValue)
                     { _session.PreviewTargets[target.Name] = d; _changed(); }
-                }, v => { double d; return TryParse(v, out d) ? null : "число"; });
+                }, v => { double d; return TryParse(v, out d) ? null : Loc.T("число"); });
                 value.IsEnabled = now.HasValue;
 
-                var on = Ui.Check("задана", now.HasValue, v =>
+                var on = Ui.Check(Loc.T("задана"), now.HasValue, v =>
                 {
                     double d;
                     _session.PreviewTargets[target.Name] = v ? (TryParse(value.Text, out d) ? d : 0.0) : (double?)null;
@@ -91,20 +91,20 @@ namespace MseSa.Editor
                     _changed();
                 });
 
-                f.Row(t.DisplayOrName + " (" + (t.Kind == TargetKind.Elevation ? "отметка" : t.Kind == TargetKind.Offset ? "смещение" : "поверхность") + ")",
+                f.Row(t.DisplayOrName + " (" + (t.Kind == TargetKind.Elevation ? Loc.T("отметка") : t.Kind == TargetKind.Offset ? Loc.T("смещение") : Loc.T("поверхность")) + ")",
                       new StackPanel { Children = { on, value } },
-                      "Отметка — от точки присоединения, смещение — от неё наружу");
+                      Loc.T("Отметка — от точки присоединения, смещение — от неё наружу"));
             }
 
-            if (_session.Model.Targets.Count == 0) f.Wide(Ui.Text("Целей нет.", 11.5, false, Ui.Muted));
+            if (_session.Model.Targets.Count == 0) f.Wide(Ui.Text(Loc.T("Целей нет."), 11.5, false, Ui.Muted));
 
             f.Wide(Spacer());
-            f.Wide(Ui.Text("Положение в области коридора", 12.5, true, Ui.Accent));
-            f.Row("", Ui.Check("скачок профиля в начале области", _session.PreviewStartStep, v => { _session.PreviewStartStep = v; _changed(); }));
-            f.Row("", Ui.Check("скачок профиля в конце области", _session.PreviewEndStep, v => { _session.PreviewEndStep = v; _changed(); }));
-            f.Row("От начала, м", Ui.Field(Show(_session.PreviewDistFromStart), v => { double d; if (TryParse(v, out d)) { _session.PreviewDistFromStart = d; _changed(); } }));
-            f.Row("До конца, м", Ui.Field(Show(_session.PreviewDistToEnd), v => { double d; if (TryParse(v, out d)) { _session.PreviewDistToEnd = d; _changed(); } }));
-            f.Wide(Ui.Text("Нужны моделям, которые меняют сечение у границ области (подушка со ступенью, труба «пилой»).", 11, false, Ui.Muted));
+            f.Wide(Ui.Text(Loc.T("Положение в области коридора"), 12.5, true, Ui.Accent));
+            f.Row("", Ui.Check(Loc.T("скачок профиля в начале области"), _session.PreviewStartStep, v => { _session.PreviewStartStep = v; _changed(); }));
+            f.Row("", Ui.Check(Loc.T("скачок профиля в конце области"), _session.PreviewEndStep, v => { _session.PreviewEndStep = v; _changed(); }));
+            f.Row(Loc.T("От начала, м"), Ui.Field(Show(_session.PreviewDistFromStart), v => { double d; if (TryParse(v, out d)) { _session.PreviewDistFromStart = d; _changed(); } }));
+            f.Row(Loc.T("До конца, м"), Ui.Field(Show(_session.PreviewDistToEnd), v => { double d; if (TryParse(v, out d)) { _session.PreviewDistToEnd = d; _changed(); } }));
+            f.Wide(Ui.Text(Loc.T("Нужны моделям, которые меняют сечение у границ области (подушка со ступенью, труба «пилой»)."), 11, false, Ui.Muted));
 
             Content = f;
         }

@@ -21,31 +21,46 @@ namespace MseSa.Editor
             public string DefaultOutputDir { get; set; }
         }
 
-        private static EditorWindow _window;
-
         /// <summary>Открыть окно редактора (одно на сеанс); если оно уже открыто — вынести вперёд.</summary>
         public static void Show(string generatorExe, string autodeskDir, string outputDir, IntPtr owner, string modelFile)
         {
-            if (_window != null && _window.IsLoaded)
+            EditorWindow open = EditorWindow.Active;
+            if (open != null && open.IsLoaded)
             {
-                if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-                _window.Activate();
+                if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+                open.Activate();
                 return;
             }
 
             SectionModel model = string.IsNullOrEmpty(modelFile) ? null
                 : ModelJson.FromJson(File.ReadAllText(modelFile, Encoding.UTF8));
 
-            _window = new EditorWindow(new FixedHost
+            var window = new EditorWindow(new FixedHost
             {
                 GeneratorExe = generatorExe,
                 AutodeskDir = autodeskDir,
                 DefaultOutputDir = outputDir
             }, model);
 
-            if (owner != IntPtr.Zero) new WindowInteropHelper(_window).Owner = owner;
-            _window.Closed += (s, e) => _window = null;
-            _window.Show();
+            if (owner != IntPtr.Zero) new WindowInteropHelper(window).Owner = owner;
+            window.Show();
+        }
+
+        /// <summary>Для проверки без Civil 3D: нарисовать конструктор шаблона с примером в PNG.</summary>
+        public static void SnapshotBuilder(SectionModel model, string png)
+        {
+            var dlg = new TemplateBuilderDialog(new EditorSession(model), "test");
+            dlg.Show();
+            dlg.FillExample();
+            dlg.Dispatcher.Invoke(new Action(() => { }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            dlg.UpdateLayout();
+            var root = (FrameworkElement)dlg.Content;
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(root);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using (FileStream fs = File.Create(png)) enc.Save(fs);
+            dlg.Close();
         }
     }
 }
