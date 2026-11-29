@@ -135,6 +135,12 @@ namespace Civil3D_commands.Ui
                     MseGlyph.Marker, MseBadge.Save, MseIcons.Breaks),
                 new MseButton("MSE_BREAKDIAG", "Diagnostics", "Diagnostics of the link, markers and corridor regions.",
                     MseGlyph.Marker, MseBadge.Info, MseIcons.Service)));
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_REBUILD", "Rebuild corridor",
+                "Rebuild the corridors once, after all link, break and elevation edits (automatic rebuild is off while editing).",
+                MseGlyph.Corridor, MseBadge.Refresh, MseIcons.Breaks)));
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_TARGETS", "Region targets",
+                "Set one target slot of one applied element (profile, alignment, surface or drawing object) for all regions of a corridor.",
+                MseGlyph.Corridor, MseBadge.Gear, MseIcons.Breaks)));
             panels.Add(breaks);
 
             // ---------------- Сечения коридора на профиле ----------------

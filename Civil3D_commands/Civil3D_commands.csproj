@@ -109,6 +109,7 @@
     <Compile Include="SectionMarks\SectionMarkReactor.cs" />
     <Compile Include="Shared\MseGeometry.cs" />
     <Compile Include="Shared\MseHandles.cs" />
+    <Compile Include="Shared\MseLayers.cs" />
     <Compile Include="FaceArr\FacingWallArray.cs" />
     <Compile Include="FaceArr\FacingWallCommands.cs" />
     <Compile Include="FaceArr\FacingWallController.cs" />
@@ -121,6 +122,8 @@
     <Compile Include="ProfCorrLink\AssociativeBreakManager.Split.cs" />
     <Compile Include="ProfCorrLink\BreakCommands.cs" />
     <Compile Include="ProfCorrLink\BreakCommands.BottomStep.cs" />
+    <Compile Include="ProfCorrLink\BreakCommands.Targets.cs" />
+    <Compile Include="ProfCorrLink\CorridorRebuild.cs" />
     <Compile Include="ProfCorrLink\BreakArrowMouse.cs" />
     <Compile Include="ProfCorrLink\BreakController.cs" />
     <Compile Include="ProfCorrLink\BreakLink.cs" />

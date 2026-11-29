@@ -185,10 +185,10 @@ namespace Civil3D_commands.FaceArr
     public static class FacingWallLayoutGrip
     {
         /// <summary>Слой маркеров в плане.</summary>
-        public const string PlanLayerName = "RW_FACINGWALL_GRIP_PLAN";
+        public const string PlanLayerName = "MSE_FACINGWALL_GRIP_PLAN";
 
         /// <summary>Слой маркеров в виде профиля. Отдельный от слоя ручек рядов.</summary>
-        public const string ProfileLayerName = "RW_FACINGWALL_GRIP_LAYOUT";
+        public const string ProfileLayerName = "MSE_FACINGWALL_GRIP_LAYOUT";
 
         /// <summary>Длина планового маркера от оси трассы.</summary>
         public const double PlanMarkerLength = 3.0;
@@ -359,6 +359,7 @@ namespace Civil3D_commands.FaceArr
         {
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
 
+            MseLayers.MigrateLegacy(tr, lt, name);
             if (lt.Has(name)) return lt[name];
 
             lt.UpgradeOpen();

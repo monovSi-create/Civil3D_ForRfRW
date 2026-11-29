@@ -35,7 +35,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public const string AttributeTag = "LABEL";
 
         /// <summary>Слой контроллеров. Он единственный никогда не блокируется — иначе связь не выбрать.</summary>
-        public const string LayerName = "RW_BREAK_CONTROLLER";
+        public const string LayerName = "MSE_BREAK_CONTROLLER";
 
         /// <summary>
         /// Геометрия определения блока построена в единичном размере, а нужный

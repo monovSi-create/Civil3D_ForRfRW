@@ -480,7 +480,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (link != null)
                 {
-                    corridor = MseHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForWrite);
+                    corridor = CorridorRebuild.OpenHeld(tr, db, link.CorridorHandle);
                     leftBaseline = _session.GetBaselineByProfile(tr, corridor, profile.Handle);
 
                     if (corridor == null || leftBaseline == null)
@@ -624,8 +624,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (corridor != null)
                 {
-                    BreakTrace.Step("corridor: Rebuild");
-                    corridor.Rebuild();
+                    BreakTrace.Step("corridor: rebuild deferred");
+                    CorridorRebuild.Defer(corridor);
 
                     BreakTrace.Step("overlay");
                     RefreshOverlays(tr, link, rightLinkOut);
@@ -764,7 +764,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     var alignment = pv != null
                         ? tr.GetObject(pv.AlignmentId, OpenMode.ForRead) as Alignment
                         : null;
-                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var corridor = CorridorRebuild.OpenHeld(tr, db, m.CorridorHandle);
 
                     List<Handle> chain = ChainRightOf(m);
                     BreakTrace.Step(string.Format(CultureInfo.InvariantCulture,
@@ -822,8 +822,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     if (corridor != null)
                     {
-                        BreakTrace.Step("corridor: Rebuild");
-                        corridor.Rebuild();
+                        BreakTrace.Step("corridor: rebuild deferred");
+                        CorridorRebuild.Defer(corridor);
                     }
 
                     if (firstRight != null && pv != null)
@@ -903,7 +903,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     var left = MseHandles.Open<Profile>(tr, db, leftHandle, OpenMode.ForWrite);
                     var right = MseHandles.Open<Profile>(tr, db, rightHandle, OpenMode.ForWrite);
-                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var corridor = CorridorRebuild.OpenHeld(tr, db, m.CorridorHandle);
 
                     BreakTrace.Step(string.Format(CultureInfo.InvariantCulture,
                         "=== DELETE ELEVATION CHANGE at {0:F3}, shift {1:F3}", m.Station, m.StepHeight));
@@ -989,8 +989,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     if (corridor != null)
                     {
-                        BreakTrace.Step("corridor: Rebuild");
-                        corridor.Rebuild();
+                        BreakTrace.Step("corridor: rebuild deferred");
+                        CorridorRebuild.Defer(corridor);
                     }
 
                     RefreshOverlays(tr, _session.FindLinkByProfile(leftHandle, m.CorridorHandle));
@@ -1090,7 +1090,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     var alignment = MseHandles.Open<Alignment>(tr, db, m.AlignmentHandle, OpenMode.ForRead);
                     // Коридор необязателен: на первом этапе смена отметки делит только
                     // профили, и тогда участков и базовых линий нет.
-                    var corridor = MseHandles.Open<Corridor>(tr, db, m.CorridorHandle, OpenMode.ForWrite);
+                    var corridor = CorridorRebuild.OpenHeld(tr, db, m.CorridorHandle);
 
                     if (left == null || right == null)
                         throw new InvalidOperationException(
@@ -1115,8 +1115,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                         if (corridor != null)
                         {
-                            BreakTrace.Step("corridor: Rebuild");
-                            corridor.Rebuild();
+                            BreakTrace.Step("corridor: rebuild deferred");
+                            CorridorRebuild.Defer(corridor);
                         }
                     }
 

@@ -304,7 +304,7 @@ namespace Civil3D_commands.SectionMarks
     internal static class SectionMarkBuilder
     {
         public const string DefaultBlockName = "RW_sectionOnProfile";
-        public const string LayerName = "RW_SECTION_MARK";
+        public const string LayerName = "MSE_SECTION_MARK";
 
         // Теги атрибута блока, в который кладётся название сечения.
         private static readonly string[] NameTags =
@@ -579,6 +579,7 @@ namespace Civil3D_commands.SectionMarks
         private static string EnsureLayer(Transaction tr, Database db)
         {
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+            MseLayers.MigrateLegacy(tr, lt, LayerName);
             if (lt.Has(LayerName)) return LayerName;
 
             lt.UpgradeOpen();

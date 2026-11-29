@@ -579,6 +579,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 // «Отметка» — смена отметки коридора (то же, что MSE_BOTTOMSTEP);
                 // не «Смена»: оно начиналось бы на ту же букву, что и «Связь».
                 kw.Keywords.Add("Level",    "Elevation",  "Elevation");
+                // Цели всех участков коридора и перестроение (T и R - первые буквы остальных не заняты).
+                kw.Keywords.Add("Targets",  "Targets",    "Targets");
+                kw.Keywords.Add("Rebuild",  "Rebuild",    "Rebuild");
                 kw.Keywords.Default = "Break";   // глобальное имя, не подпись
 
                 PromptResult res = ed.GetKeywords(kw);
@@ -608,6 +611,14 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     case "Level":
                         BottomStepMenu(doc, session);
+                        break;
+
+                    case "Targets":
+                        using (new BoundaryUnlock(doc, session)) TargetsCore(doc, session);
+                        break;
+
+                    case "Rebuild":
+                        RebuildCore(doc, session);
                         break;
 
                     case "Delete":

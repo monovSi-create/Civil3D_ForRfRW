@@ -40,10 +40,10 @@ namespace Civil3D_commands.AssociativeBreaks
     /// </summary>
     public static class BreakOverlay
     {
-        public const string BoundaryLayer = "RW_BREAK_BOUNDARY";
-        public const string FillLayer     = "RW_BREAK_FILL";
-        public const string InfoLayer     = "RW_BREAK_INFO";
-        public const string AssemblyLayer = "RW_BREAK_ASSEMBLY";
+        public const string BoundaryLayer = "MSE_BREAK_BOUNDARY";
+        public const string FillLayer     = "MSE_BREAK_FILL";
+        public const string InfoLayer     = "MSE_BREAK_INFO";
+        public const string AssemblyLayer = "MSE_BREAK_ASSEMBLY";
 
         /// <summary>Тип линии границ участков — штриховой.</summary>
         public const string BoundaryLinetype = "DASHED";
@@ -638,6 +638,7 @@ namespace Civil3D_commands.AssociativeBreaks
             try
             {
                 var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                MseLayers.MigrateLegacy(tr, lt, name);
                 if (!lt.Has(name)) return;
 
                 var ltr = (LayerTableRecord)tr.GetObject(lt[name], OpenMode.ForWrite);
@@ -668,6 +669,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public static ObjectId EnsureLayer(Transaction tr, Database db, string name, short colorIndex)
         {
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+            MseLayers.MigrateLegacy(tr, lt, name);
             if (lt.Has(name)) return lt[name];
 
             lt.UpgradeOpen();

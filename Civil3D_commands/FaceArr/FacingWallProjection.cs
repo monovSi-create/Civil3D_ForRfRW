@@ -37,10 +37,10 @@ namespace Civil3D_commands.FaceArr
         public const FacingWallProjectionMode DefaultMode = FacingWallProjectionMode.Outline;
 
         /// <summary>Слой профильных объектов. Создаётся при необходимости.</summary>
-        public const string LayerName = "RW_FACINGWALL_PROFILE";
+        public const string LayerName = "MSE_FACINGWALL_PROFILE";
 
         /// <summary>Слой отрезков-ручек. Отдельный, чтобы их можно было погасить.</summary>
-        public const string GripLayerName = "RW_FACINGWALL_GRIP";
+        public const string GripLayerName = "MSE_FACINGWALL_GRIP";
 
         /// <summary>
         /// Слой отрезков-ручек РАЗРЫВОВ. Отдельный от ручек рядов не ради
@@ -48,7 +48,7 @@ namespace Civil3D_commands.FaceArr
         /// по слоям (а значит, и по цвету) попасть мышью в нужный было бы
         /// делом случая.
         /// </summary>
-        public const string GapGripLayerName = "RW_FACINGWALL_GRIP_GAP";
+        public const string GapGripLayerName = "MSE_FACINGWALL_GRIP_GAP";
 
         /// <summary>
         /// Построить проекции ОДНОГО ряда. Возвращает созданные объекты.
@@ -303,6 +303,7 @@ namespace Civil3D_commands.FaceArr
         {
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
 
+            MseLayers.MigrateLegacy(tr, lt, name);
             if (lt.Has(name)) return lt[name];
 
             lt.UpgradeOpen();

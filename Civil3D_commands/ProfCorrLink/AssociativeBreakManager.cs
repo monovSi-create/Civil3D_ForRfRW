@@ -371,7 +371,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (done)
                 {
                     Corridor corridor = _session.GetCorridor(tr, link);
-                    corridor?.Rebuild();
+                    CorridorRebuild.Defer(corridor);
 
                     // Имя конструкции подписано на границах участка — оформление
                     // устарело ровно сейчас.
@@ -535,7 +535,7 @@ namespace Civil3D_commands.AssociativeBreaks
         private void RebuildCorridor(Transaction tr, StationMarker m)
         {
             var corridor = _session.GetCorridor(tr, m);
-            corridor?.Rebuild(); // один Rebuild на всю операцию
+            CorridorRebuild.Defer(corridor); // один Rebuild на всю операцию
         }
 
         private static ObjectId Resolve(Handle h)

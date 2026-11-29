@@ -271,6 +271,15 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     EditModeStore.Save(_doc.Database, _editProfiles);
 
+                    // Режим правки: коридор связи не должен перестраиваться при каждом изменении профиля.
+                    if (on)
+                    {
+                        var corridors = new System.Collections.Generic.List<Handle>();
+                        foreach (BreakLink l in Links)
+                            if (l.ProfileHandle.Value == profileHandle.Value) corridors.Add(l.CorridorHandle);
+                        CorridorRebuild.HoldByHandles(_doc, corridors);
+                    }
+
                     RefreshOverlay();
 
                     ObjectId profId = MseHandles.Resolve(_doc.Database, profileHandle);
@@ -383,7 +392,7 @@ namespace Civil3D_commands.AssociativeBreaks
         public Corridor GetCorridor(Transaction tr, IBreakTarget target)
         {
             if (target == null) return null;
-            return MseHandles.Open<Corridor>(tr, _doc.Database, target.CorridorHandle, OpenMode.ForWrite);
+            return CorridorRebuild.OpenHeld(tr, _doc.Database, target.CorridorHandle);
         }
 
         private sealed class Guard : IDisposable
