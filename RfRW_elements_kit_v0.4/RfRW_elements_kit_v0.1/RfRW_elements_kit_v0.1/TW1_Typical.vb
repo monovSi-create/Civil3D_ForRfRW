@@ -565,7 +565,8 @@ Public Class TW1_Typical
             Dim levelWidth = 0.21 'ширина выравнивающего слоя по облицовке
             If corridorState.CurrentStation = corridorState.CurrentRegionStartStation Then
                 createPipeAddStations(tm, corridorState, oPipeStep, oPipeSlope) 'доп сечения для трубы
-                createSoilAddStations(tm, corridorState, elevationTarget, lowerLayerH, gStep,
+                'первая решётка лежит на oBaseElevation над origin (нижний слой начинается с -prepHeight), а не на lowerLayerH
+                createSoilAddStations(tm, corridorState, elevationTarget, oBaseElevation, gStep,
                                       RE520_count + RE540_count + RE560_count + RE570_count + RE580_count,
                                         False, 0, 0, False)
             End If
@@ -1564,11 +1565,33 @@ Public Class TW1_Typical
             End If
         Next
     End Sub
+    Private Const SoilHeightTol As Double = 0.001   ' высота слоя над уровнем в сечении пары, м
+    Private Const SoilMinGap As Double = 0.0005     ' ближе к чужому сечению станцию не ставим, м
+    ' станции, которые коридор не принял (ключ: коридор|базовая линия|пикет): иначе защита от эха
+    ' видит расхождение на каждой перестройке и пересоздаёт набор бесконечно
+    Private Shared ReadOnly _rejectedSoilStations As New HashSet(Of String)()
+
+    Private Shared Function NearSorted(sorted As List(Of Double), st As Double, tol As Double) As Boolean
+        If sorted.Count = 0 Then Return False
+        Dim ix As Integer = sorted.BinarySearch(st)
+        If ix >= 0 Then Return True
+        ix = Not ix  ' индекс первого элемента больше st
+        If ix < sorted.Count AndAlso sorted(ix) - st < tol Then Return True
+        If ix > 0 AndAlso st - sorted(ix - 1) < tol Then Return True
+        Return False
+    End Function
+
     ''' <summary>
-    ''' Добавляет пары доп. сечений (±0.0005 м) в пикетах где продольный профиль
-    ''' пересекает уровни георешёток. Уровни строятся той же логикой что и в wallCreate:
-    ''' baseLayerStep снизу, затем шаг verticalStep (или verticalStep/2 в зонах
-    ''' двойного армирования), с поправкой смещения при переходе через зону.
+    ''' Добавляет пары доп. сечений там, где продольный профиль пересекает уровни, на которых
+    ''' меняется состав слоёв засыпки: каждая георешётка и верх последней решётки
+    ''' (основание самого верхнего слоя). Сечения стоят так, чтобы высота слоя над уровнем
+    ''' в них была ровно ±<see cref="SoilHeightTol"/> (1 мм): станция = точка пересечения
+    ''' ± SoilHeightTol / |уклон|. Тогда верхний слой в соседних сечениях не вырождается
+    ''' в нулевую толщину, и по нему строятся корректные солиды и объёмы.
+    ''' Уровни повторяют логику wallCreate: решётки на base + j*verticalStep, j = 0..allLayers
+    ''' (последний — «лишняя» решётка после цикла, верх последнего слоя).
+    ''' baseLayerStep — отметка первой решётки над origin, то есть oBaseElevation БЕЗ толщины
+    ''' подготовки: wallCreate стартует с отметки -prepHeight и поднимается на base + prepHeight.
     ''' </summary>
     Public Sub createSoilAddStations(tm As DBTransactionManager,
                                   corridorState As CorridorState,
@@ -1588,14 +1611,15 @@ Public Class TW1_Typical
         Dim startSt As Double = corridorState.CurrentRegionStartStation
         Dim endSt As Double = corridorState.CurrentRegionEndStation
 
-        ' --- 1. Строим список ВЫСОТ уровней георешёток (относительно подошвы) ---
-        ' Повторяем логику reinfStep из wallCreate шаг-в-шаг.
+        ' --- 1. Список ВЫСОТ уровней (относительно origin) ---
+        ' Решётка j лежит на baseLayerStep + j*verticalStep, j = 0..allLayers: после цикла
+        ' wallCreate ставит ещё одну точку (верх последнего слоя), геосетка в ней не создаётся.
         Dim levelHeights As New List(Of Double)
-        Dim h As Double = baseLayerStep      ' первый уровень — над нижним слоем песка
+        Dim h As Double = baseLayerStep      ' первая решётка — над нижним слоем песка
         levelHeights.Add(h)
 
         Dim i As Integer = 1
-        Do While i < allLayers
+        Do While i <= allLayers
             Dim reinfStep As Double
 
             If IsDualReinf AndAlso i < dualReinfCountLow * 2 Then
@@ -1630,9 +1654,11 @@ Public Class TW1_Typical
             If ent.StartElevation = ent.EndElevation Then Continue For
             If ent.EndStation <= startSt OrElse ent.StartStation >= endSt Then Continue For
 
+            Dim segLen As Double = ent.EndStation - ent.StartStation
+            If segLen <= 0.000001 Then Continue For   ' вертикальный/нулевой тангенс: уклон не определён
+
             Dim segStart As Double = Math.Max(ent.StartStation, startSt)
             Dim segEnd As Double = Math.Min(ent.EndStation, endSt)
-            Dim segLen As Double = ent.EndStation - ent.StartStation
             Dim slope As Double = (ent.EndElevation - ent.StartElevation) / segLen  ' абс. отметка / пикет
 
             ' Высота стены (отметка профиля − отметка оси) на границах рабочего диапазона
@@ -1641,6 +1667,9 @@ Public Class TW1_Typical
 
             Dim hMin As Double = Math.Min(wallHStart, wallHEnd)
             Dim hMax As Double = Math.Max(wallHStart, wallHEnd)
+
+            ' Смещение по пикету, на котором высота над уровнем меняется на SoilHeightTol
+            Dim dSt As Double = SoilHeightTol / Math.Abs(slope)
 
             For Each levelH As Double In levelHeights
 
@@ -1654,11 +1683,13 @@ Public Class TW1_Typical
 
                 If stationExact <= segStart OrElse stationExact >= segEnd Then Continue For
 
-                Dim stBefore As Double = Math.Round(stationExact - 0.0005, 4)
-                Dim stAfter As Double = Math.Round(stationExact + 0.0005, 4)
+                ' Сечения ±1 мм по высоте; за пределы сегмента (излом профиля) не выходим,
+                ' линейная оценка высоты там уже неверна
+                Dim stBefore As Double = Math.Round(stationExact - dSt, 4)
+                Dim stAfter As Double = Math.Round(stationExact + dSt, 4)
 
-                If stBefore > startSt AndAlso Not sectionsToAdd.Contains(stBefore) Then sectionsToAdd.Add(stBefore)
-                If stAfter < endSt AndAlso Not sectionsToAdd.Contains(stAfter) Then sectionsToAdd.Add(stAfter)
+                If stBefore > segStart AndAlso Not sectionsToAdd.Contains(stBefore) Then sectionsToAdd.Add(stBefore)
+                If stAfter < segEnd AndAlso Not sectionsToAdd.Contains(stAfter) Then sectionsToAdd.Add(stAfter)
 
             Next
         Next
@@ -1668,6 +1699,7 @@ Public Class TW1_Typical
         ' --- 3. Запись в коридор с защитой от эха ---
         Dim corridor As Corridor = tm.GetObject(corridorState.CurrentCorridorId, OpenMode.ForWrite)
         Dim descSoil As String = "скачок засыпки "
+        Dim inv As System.Globalization.CultureInfo = System.Globalization.CultureInfo.InvariantCulture
 
         For Each b As Baseline In corridor.Baselines
             If corridorState.CurrentProfileId <> b.ProfileId Then Continue For
@@ -1676,37 +1708,68 @@ Public Class TW1_Typical
                 If reg.StartStation <> startSt AndAlso
                reg.EndStation <> corridorState.CurrentRegionEndStation Then Continue For
 
+                Dim desc As String = descSoil & b.Name
                 Dim settings = reg.AppliedAssemblySetting
                 Dim infos = settings.AdditionalAppliedAssemblies
 
+                ' Свои прежние сечения (в список, а не удалять на лету: коллекцию нельзя менять во время перебора)
                 Dim existingSoil As New List(Of Double)
                 For Each info In infos
-                    If info.Description = descSoil & b.Name Then existingSoil.Add(Math.Round(info.Station, 4))
+                    If info.Description = desc Then existingSoil.Add(Math.Round(info.Station, 4))
                 Next
                 existingSoil.Sort()
 
-                Dim identical As Boolean = (existingSoil.Count = sectionsToAdd.Count)
+                ' Чужие сечения области (шаг по частоте, скачки облицовки, трубы): рядом с ними не ставим
+                Dim others As New List(Of Double)
+                For Each st As Double In reg.AppliedAssemblies.Stations
+                    Dim rs As Double = Math.Round(st, 4)
+                    If Not NearSorted(existingSoil, rs, 0.00005) Then others.Add(rs)
+                Next
+                others.Sort()
+
+                ' Что действительно можно записать: без отвергнутых коридором и без совпадающих с чужими
+                Dim wanted As New List(Of Double)
+                For Each st As Double In sectionsToAdd
+                    Dim key As String = corridorState.CurrentCorridorId.ToString() & "|" & b.Name & "|" &
+                                        st.ToString("F4", inv)
+                    If _rejectedSoilStations.Contains(key) Then Continue For
+                    If NearSorted(others, st, SoilMinGap) Then Continue For
+                    wanted.Add(st)
+                Next
+
+                Dim identical As Boolean = (existingSoil.Count = wanted.Count)
                 If identical Then
-                    For k As Integer = 0 To sectionsToAdd.Count - 1
-                        If Math.Abs(existingSoil(k) - sectionsToAdd(k)) > 0.0001 Then
+                    For k As Integer = 0 To wanted.Count - 1
+                        If Math.Abs(existingSoil(k) - wanted(k)) > 0.0001 Then
                             identical = False : Exit For
                         End If
                     Next
                 End If
                 If identical Then Continue For
 
-                For Each info In infos
-                    If info.Description = descSoil & b.Name Then reg.DeleteStation(info.Station)
-                Next
-
-                Dim existingAll As New HashSet(Of Double)(reg.AppliedAssemblies.Stations)
-                For Each st As Double In sectionsToAdd
-                    If existingAll.Contains(st) Then Continue For
+                For Each oldSt As Double In existingSoil
                     Try
-                        reg.AddStation(st, descSoil & b.Name)
+                        reg.DeleteStation(oldSt)
                     Catch
                     End Try
                 Next
+
+                Dim failed As Integer = 0
+                For Each st As Double In wanted
+                    Try
+                        reg.AddStation(st, desc)
+                    Catch
+                        ' коридор не принял станцию: запоминаем, чтобы не пересоздавать набор на каждой перестройке
+                        _rejectedSoilStations.Add(corridorState.CurrentCorridorId.ToString() & "|" & b.Name & "|" &
+                                                  st.ToString("F4", inv))
+                        failed += 1
+                    End Try
+                Next
+                If failed > 0 Then
+                    Utilities.RecordWarning(corridorState, CorridorError.None,
+                                            "Не приняты доп. сечения засыпки: " & failed.ToString() & " из " & wanted.Count.ToString(),
+                                            "createSoilAddStations")
+                End If
 
             Next
         Next

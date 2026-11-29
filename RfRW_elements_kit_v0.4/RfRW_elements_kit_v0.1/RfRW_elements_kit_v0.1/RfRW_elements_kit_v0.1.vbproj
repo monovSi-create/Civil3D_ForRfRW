@@ -43,20 +43,34 @@
   <PropertyGroup>
     <OptionInfer>On</OptionInfer>
   </PropertyGroup>
+  <!--
+    Папка установки AutoCAD/Civil 3D 2024. Прежние HintPath были относительными и
+    ломались при переносе проекта на другой диск; путь ищется перебором. Свой:
+    msbuild /p:AcadDir="X:\...\AutoCAD 2024\"  (обязательно со слешем в конце).
+  -->
+  <PropertyGroup>
+    <AcadDir Condition=" '$(AcadDir)' == '' AND Exists('D:\Apps\AutoCAD\AutoCAD 2024\acdbmgd.dll') ">D:\Apps\AutoCAD\AutoCAD 2024\</AcadDir>
+    <AcadDir Condition=" '$(AcadDir)' == '' AND Exists('C:\Program Files\Autodesk\AutoCAD 2024\acdbmgd.dll') ">C:\Program Files\Autodesk\AutoCAD 2024\</AcadDir>
+    <AcadDir Condition=" '$(AcadDir)' == '' ">C:\Program Files\Autodesk\AutoCAD 2024\</AcadDir>
+  </PropertyGroup>
+  <Target Name="CheckAcadDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition=" !Exists('$(AcadDir)acdbmgd.dll') "
+           Text="Не найдена установка AutoCAD 2024 по пути '$(AcadDir)'. Задайте её свойством AcadDir." />
+  </Target>
   <ItemGroup>
     <Reference Include="acdbmgd">
-      <HintPath>..\..\..\..\..\Apps\AutoCAD\AutoCAD 2024\acdbmgd.dll</HintPath>
+      <HintPath>$(AcadDir)acdbmgd.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="acmgd">
-      <HintPath>..\..\..\..\..\Apps\AutoCAD\AutoCAD 2024\acmgd.dll</HintPath>
+      <HintPath>$(AcadDir)acmgd.dll</HintPath>
     </Reference>
     <Reference Include="AecBaseMgd">
-      <HintPath>..\..\..\..\..\Apps\AutoCAD\AutoCAD 2024\AecBaseMgd.dll</HintPath>
+      <HintPath>$(AcadDir)AecBaseMgd.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="AeccDbMgd">
-      <HintPath>..\..\..\..\..\Apps\AutoCAD\AutoCAD 2024\C3D\AeccDbMgd.dll</HintPath>
+      <HintPath>$(AcadDir)C3D\AeccDbMgd.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="System" />
