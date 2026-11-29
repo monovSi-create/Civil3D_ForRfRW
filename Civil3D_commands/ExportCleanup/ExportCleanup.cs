@@ -55,9 +55,9 @@ namespace Civil3D_commands.ExportCleanup
             if (!edit)
             {
                 var kw = new PromptKeywordOptions(string.Format(
-                    "\nСохранённый список: {0} слоёв. Что сделать?", saved.Count));
-                kw.Keywords.Add("Apply", "Удалить", "Удалить");
-                kw.Keywords.Add("Edit", "Изменить", "Изменить");
+                    "\nSaved list: {0} layers. What to do?", saved.Count));
+                kw.Keywords.Add("Apply", "Delete", "Delete");
+                kw.Keywords.Add("Edit", "Edit", "Edit");
                 kw.Keywords.Default = "Apply";
                 PromptResult kr = ed.GetKeywords(kw);
                 if (kr.Status != PromptStatus.OK) return;
@@ -71,7 +71,7 @@ namespace Civil3D_commands.ExportCleanup
 
                 if (byLayer.Count == 0)
                 {
-                    ed.WriteMessage("\nВ пространстве модели нет объектов.");
+                    ed.WriteMessage("\nNo objects in model space.");
                     return;
                 }
 
@@ -136,7 +136,7 @@ namespace Civil3D_commands.ExportCleanup
                 tr.Commit();
 
                 ed.WriteMessage(string.Format(
-                    "\nУдалено объектов: {0}; слоёв: {1}. Откатывается командой UNDO.",
+                    "\nObjects deleted: {0}; layers: {1}. Undo with the UNDO command.",
                     erased, layersGone));
             }
         }
@@ -181,7 +181,7 @@ namespace Civil3D_commands.ExportCleanup
             using (var all = new Button())
             using (var none = new Button())
             {
-                form.Text = "Очистка после экспорта";
+                form.Text = "Post-export cleanup";
                 form.ClientSize = new Size(480, 420);
                 form.MinimumSize = new Size(360, 260);
                 form.FormBorderStyle = FormBorderStyle.Sizable;
@@ -190,8 +190,8 @@ namespace Civil3D_commands.ExportCleanup
                 form.ShowInTaskbar = false;
                 form.StartPosition = FormStartPosition.CenterParent;
 
-                caption.Text = "Отметьте слои, объекты которых нужно удалить. " +
-                               "Список запомнится для следующих экспортов.";
+                caption.Text = "Check the layers whose objects should be deleted. " +
+                               "The list is remembered for the next exports.";
                 caption.Dock = DockStyle.Top;
                 caption.Height = 44;
                 caption.Padding = new Padding(8, 8, 8, 0);
@@ -202,22 +202,22 @@ namespace Civil3D_commands.ExportCleanup
                 foreach (string n in names)
                     list.Items.Add(string.Format("{0}   ({1})", n, byLayer[n].Count), saved.Contains(n));
 
-                ok.Text = "Удалить";
+                ok.Text = "Delete";
                 ok.DialogResult = DialogResult.OK;
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Отмена";
+                cancel.Text = "Cancel";
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;
 
-                all.Text = "Все";
+                all.Text = "All";
                 all.Dock = DockStyle.Left;
                 all.Width = 70;
                 all.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true); };
 
-                none.Text = "Снять";
+                none.Text = "Clear";
                 none.Dock = DockStyle.Left;
                 none.Width = 70;
                 none.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false); };

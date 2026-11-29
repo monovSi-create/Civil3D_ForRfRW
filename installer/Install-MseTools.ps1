@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Устанавливает плагин «MSE Civil 3D Tools» для текущего пользователя.
+  Installs the "MSE Civil 3D Tools" plugin for the current user.
 
 .DESCRIPTION
-  Копирует папку MSE_Civil3D_Tools.bundle в %APPDATA%\Autodesk\ApplicationPlugins.
-  Права администратора не нужны. Civil 3D подхватывает бандл при следующем запуске
-  (NETLOAD не требуется) и показывает вкладку ленты «MSE Стена».
-  Работает и для обновления: прежняя версия заменяется.
+  Copies the MSE_Civil3D_Tools.bundle folder to %APPDATA%\Autodesk\ApplicationPlugins.
+  No administrator rights needed. Civil 3D picks the bundle up on its next start
+  (NETLOAD is not required) and shows the "MSE Wall" ribbon tab.
+  Also works for updating: the previous version is replaced.
 #>
 [CmdletBinding()]
 param(
@@ -27,22 +27,22 @@ if (-not $Source) {
 
 if (-not $Source -or -not (Test-Path (Join-Path $Source 'PackageContents.xml'))) {
     Write-Host ''
-    Write-Host 'ОШИБКА: не найдена папка MSE_Civil3D_Tools.bundle.' -ForegroundColor Red
-    Write-Host 'Если вы скачали архив — сначала распакуйте его ЦЕЛИКОМ (правый щелчок -> «Извлечь всё»)'
-    Write-Host 'и запускайте Install.cmd из распакованной папки, а не из окна архива.'
-    Write-Host 'Если вы работаете из исходников — сначала соберите пакет: installer\Build-Bundle.ps1.'
+    Write-Host 'ERROR: the MSE_Civil3D_Tools.bundle folder was not found.' -ForegroundColor Red
+    Write-Host 'If you downloaded an archive, extract it COMPLETELY first (right-click -> "Extract All")'
+    Write-Host 'and run Install.cmd from the extracted folder, not from the archive window.'
+    Write-Host 'If you work from the sources, build the package first: installer\Build-Bundle.ps1.'
     Write-Host ''
-    Write-Host "Искали рядом со скриптом: $PSScriptRoot"
-    throw 'бандл не найден'
+    Write-Host "Looked next to the script: $PSScriptRoot"
+    throw 'bundle not found'
 }
 
-Write-Host "Источник: $Source"
+Write-Host "Source: $Source"
 
 $running = Get-Process acad -ErrorAction SilentlyContinue
 if ($running) {
-    Write-Warning 'Civil 3D сейчас запущен. Закройте его: пока он держит сборку, заменить её нельзя.'
-    $answer = Read-Host 'Закрыли? Продолжить установку (Y/N)'
-    if ($answer -notmatch '^[YyДд]') { return }
+    Write-Warning 'Civil 3D is running. Close it: the assembly cannot be replaced while it is loaded.'
+    $answer = Read-Host 'Closed it? Continue the installation (Y/N)'
+    if ($answer -notmatch '^[Yy]') { return }
 }
 
 $plugins = Join-Path $env:APPDATA 'Autodesk\ApplicationPlugins'
@@ -55,7 +55,7 @@ New-Item -ItemType Directory -Force $plugins | Out-Null
 $legacy = Join-Path $plugins 'RW_Civil3D_Tools.bundle'
 if (Test-Path $legacy) {
     Remove-Item $legacy -Recurse -Force
-    Write-Host 'Удалён прежний пакет RW_Civil3D_Tools (заменён на MSE_Civil3D_Tools).'
+    Write-Host 'Removed the old RW_Civil3D_Tools package (replaced by MSE_Civil3D_Tools).'
 }
 
 if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
@@ -66,8 +66,8 @@ Copy-Item $Source $dest -Recurse
 Get-ChildItem $dest -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 
 Write-Host ''
-Write-Host 'Плагин установлен:' -ForegroundColor Green
+Write-Host 'Plugin installed:' -ForegroundColor Green
 Write-Host "  $dest"
 Write-Host ''
-Write-Host 'Запустите Civil 3D — появится вкладка ленты «MSE Стена».'
-Write-Host 'Если вкладки нет, введите в командной строке MSE_RIBBON.'
+Write-Host 'Start Civil 3D - the "MSE Wall" ribbon tab will appear.'
+Write-Host 'If the tab is missing, type MSE_RIBBON on the command line.'

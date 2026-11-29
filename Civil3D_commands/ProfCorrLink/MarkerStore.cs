@@ -228,8 +228,8 @@ namespace Civil3D_commands.AssociativeBreaks
             try
             {
                 Application.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-                    $"\n[MSE_Break] Записей разрывов не прочитано: {broken}. " +
-                    "Подробности — MSE_BREAKDIAG.");
+                    $"\n[MSE_Break] Break records not read: {broken}. " +
+                    "Details: MSE_BREAKDIAG.");
             }
             catch (System.Exception) { }
         }

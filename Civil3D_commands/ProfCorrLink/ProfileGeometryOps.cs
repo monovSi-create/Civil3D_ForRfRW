@@ -219,7 +219,7 @@ namespace Civil3D_commands.AssociativeBreaks
             if (host == null) return false;
 
             BaselineRegion created = host.Split(m.Station);
-            created.Name = "Участок " + regions.Count;
+            created.Name = "Region " + regions.Count;
             MoveBoundary(host, created, m.Station, m.HalfGap);
 
             m.LeftRegionId = host.RegionGUID;

@@ -78,7 +78,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Отмена";
+                cancel.Text = "Cancel";
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;

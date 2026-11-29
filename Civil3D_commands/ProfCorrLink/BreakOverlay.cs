@@ -212,19 +212,19 @@ namespace Civil3D_commands.AssociativeBreaks
             if (link == null || session == null) return lines;
 
             var pv = MseHandles.Open<ProfileView>(tr, db, link.ProfileViewHandle, OpenMode.ForRead);
-            if (pv == null) { lines.Add("вид профиля не открылся"); return lines; }
+            if (pv == null) { lines.Add("profile view failed to open"); return lines; }
 
             double yLo, yHi;
             if (!ViewBox(pv, out yLo, out yHi))
             {
-                lines.Add("габариты вида не получены — заливок не будет");
+                lines.Add("view extents not obtained - no fills");
                 return lines;
             }
 
-            lines.Add($"вид: Y {yLo:F3}..{yHi:F3} (высота {yHi - yLo:F3})");
+            lines.Add($"view: Y {yLo:F3}..{yHi:F3} (height {yHi - yLo:F3})");
 
             Baseline baseline = session.GetBaseline(tr, link);
-            if (baseline == null) { lines.Add("базовая линия не найдена"); return lines; }
+            if (baseline == null) { lines.Add("baseline not found"); return lines; }
 
             foreach (RegionInfo r in CollectRegions(tr, baseline))
             {
@@ -234,16 +234,16 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (!okA || !okB)
                 {
-                    lines.Add($"участок {r.Start:F3}..{r.End:F3} «{r.AssemblyName}»: " +
-                              $"точка вида не получена ({(okA ? "конец" : "начало")})");
+                    lines.Add($"region {r.Start:F3}..{r.End:F3} \"{r.AssemblyName}\": " +
+                              $"view point not obtained ({(okA ? "end" : "start")})");
                     continue;
                 }
 
                 double x1 = Math.Min(a.X, b.X);
                 double x2 = Math.Max(a.X, b.X);
 
-                lines.Add($"участок {r.Start:F3}..{r.End:F3} «{r.AssemblyName}»: " +
-                          $"X {x1:F3}..{x2:F3} (ширина {x2 - x1:F3})");
+                lines.Add($"region {r.Start:F3}..{r.End:F3} \"{r.AssemblyName}\": " +
+                          $"X {x1:F3}..{x2:F3} (width {x2 - x1:F3})");
             }
 
             return lines;
@@ -479,7 +479,7 @@ namespace Civil3D_commands.AssociativeBreaks
             string nextAssembly = RegionStartingAt(regions, station);
 
             // Низ: пикет и коридор — справочное, прячется вместе с режимом.
-            AddLabel(tr, db, space, link, "Пикет " + FormatStation(station),
+            AddLabel(tr, db, space, link, "Station " + FormatStation(station),
                      new Point3d(xLeft, yLo + margin, 0.0), false, height, InfoLayer, color);
 
             AddLabel(tr, db, space, link, link.CorridorName,
@@ -809,7 +809,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             return string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                "ПК {0}+{1:00.00}", (long)pk, rest);
+                "STA {0}+{1:00.00}", (long)pk, rest);
         }
 
         /// <summary>

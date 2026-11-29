@@ -20,8 +20,8 @@ namespace Civil3D_commands.Ui
             // Сколько раз вкладка возвращалась сама после смены рабочего пространства.
             Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument?
                 .Editor.WriteMessage(string.Format(
-                    "\nВкладка «MSE Стена»: восстановлена автоматически {0} раз. Ошибка: {1}",
-                    MseRibbon.Restored, MseRibbon.LastError ?? "(нет)"));
+                    "\nRibbon tab \"MSE Wall\": restored automatically {0} time(s). Error: {1}",
+                    MseRibbon.Restored, MseRibbon.LastError ?? "(none)"));
         }
     }
 }

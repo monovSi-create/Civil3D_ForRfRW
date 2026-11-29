@@ -45,8 +45,8 @@ namespace Civil3D_commands.SectionMarks
             Database db = doc.Database;
             SectionMarkReactor reactor = Activate(doc);
 
-            var opt = new PromptEntityOptions("\nВыберите вид профиля, на который нужно вынести сечения");
-            opt.SetRejectMessage("\nНужен ProfileView");
+            var opt = new PromptEntityOptions("\nSelect the profile view to place the sections on");
+            opt.SetRejectMessage("\nA ProfileView is required");
             opt.AddAllowedClass(typeof(ProfileView), true);
             PromptEntityResult res = ed.GetEntity(opt);
             if (res.Status != PromptStatus.OK) return;
@@ -54,10 +54,10 @@ namespace Civil3D_commands.SectionMarks
 
             // Откуда брать сечения. Указание в плане — основной путь: так выбирают
             // сечения соседней трассы; «Группа» — когда их много и щёлкать лень.
-            var kw = new PromptKeywordOptions("\nСечения: указать в плане / группа линий выборки / своей трассы?");
-            kw.Keywords.Add("Pick", "Указать", "Указать");
-            kw.Keywords.Add("Group", "Группа", "Группа");
-            kw.Keywords.Add("Own", "Своей", "Своей");
+            var kw = new PromptKeywordOptions("\nSections: Pick in plan / Group of sample lines / Own alignment?");
+            kw.Keywords.Add("Pick", "Pick", "Pick");
+            kw.Keywords.Add("Group", "Group", "Group");
+            kw.Keywords.Add("Own", "Own", "Own");
             kw.Keywords.Default = "Pick";   // глобальное имя, не подпись
             PromptResult kr = ed.GetKeywords(kw);
             if (kr.Status != PromptStatus.OK) return;
@@ -72,7 +72,7 @@ namespace Civil3D_commands.SectionMarks
 
             if (lineIds == null || lineIds.Count == 0)
             {
-                ed.WriteMessage("\nЛиний выборки не выбрано.");
+                ed.WriteMessage("\nNo sample lines selected.");
                 return;
             }
 
@@ -126,12 +126,12 @@ namespace Civil3D_commands.SectionMarks
             }
 
             ed.WriteMessage(string.Format(
-                "\nСечений вынесено: {0}, обновлено: {1}.", created, updated));
+                "\nSections placed: {0}, updated: {1}.", created, updated));
             if (missed.Count > 0)
                 ed.WriteMessage(string.Format(
-                    "\nНе пересекают трассу вида или лежат за его краем ({0}): {1}",
+                    "\nNot crossing the view alignment or beyond its edge ({0}): {1}",
                     missed.Count, string.Join(", ", missed)));
-            ed.WriteMessage("\nБлок, направление, удаление: MSE_SECTIONMARKEDIT.");
+            ed.WriteMessage("\nBlock, direction, delete: MSE_SECTIONMARKEDIT.");
         }
 
         /// <summary>Линии выборки, указанные мышью в плане.</summary>
@@ -139,7 +139,7 @@ namespace Civil3D_commands.SectionMarks
         {
             var so = new PromptSelectionOptions
             {
-                MessageForAdding = "\nВыберите линии выборки (сечения) в плане"
+                MessageForAdding = "\nSelect sample lines (sections) in the plan"
             };
             PromptSelectionResult sr = ed.GetSelection(so);
             if (sr.Status != PromptStatus.OK) return null;
@@ -182,7 +182,7 @@ namespace Civil3D_commands.SectionMarks
                         var g = tr.GetObject(gId, OpenMode.ForRead) as SampleLineGroup;
                         if (g == null) continue;
 
-                        labels.Add(string.Format("Трасса «{0}» — группа «{1}» ({2} лин.)",
+                        labels.Add(string.Format("Alignment \"{0}\" - group \"{1}\" ({2} lines)",
                                                  al.Name, g.Name, g.GetSampleLineIds().Count));
                         groups.Add(gId);
                     }
@@ -193,13 +193,13 @@ namespace Civil3D_commands.SectionMarks
 
             if (groups.Count == 0)
             {
-                doc.Editor.WriteMessage("\nГрупп линий выборки не найдено.");
+                doc.Editor.WriteMessage("\nNo sample line groups found.");
                 return null;
             }
 
             List<int> chosen = CheckListDialog.Show(
-                "Группы линий выборки",
-                "Отметьте группы, сечения которых нужно вынести на вид профиля.",
+                "Sample line groups",
+                "Check the groups whose sections should be placed on the profile view.",
                 labels, null);
             if (chosen == null) return null;
 
@@ -256,12 +256,12 @@ namespace Civil3D_commands.SectionMarks
             while (true)
             {
                 var kw = new PromptKeywordOptions(
-                    "\nОтображение сечений: блок / развернуть стрелки / удалить / обновить (Enter — выйти)");
+                    "\nSection marks: Block / Flip arrows / Delete / Refresh (Enter to exit)");
                 kw.AllowNone = true;
-                kw.Keywords.Add("Block", "Блок", "Блок");
-                kw.Keywords.Add("Flip", "Развернуть", "Развернуть");
-                kw.Keywords.Add("Delete", "Удалить", "Удалить");
-                kw.Keywords.Add("Refresh", "Обновить", "Обновить");
+                kw.Keywords.Add("Block", "Block", "Block");
+                kw.Keywords.Add("Flip", "Flip", "Flip");
+                kw.Keywords.Add("Delete", "Delete", "Delete");
+                kw.Keywords.Add("Refresh", "Refresh", "Refresh");
 
                 PromptResult res = ed.GetKeywords(kw);
                 if (res.Status != PromptStatus.Keyword) return;
@@ -293,8 +293,8 @@ namespace Civil3D_commands.SectionMarks
 
             int pre = blocks.FindIndex(n => string.Equals(n, current, StringComparison.OrdinalIgnoreCase));
             int pick = PickListDialog.Show(
-                "Блок отметки разреза",
-                "Блок берётся из чертежа. Название сечения пишется в его атрибут (NAME, а если такого нет — в первый).",
+                "Section mark block",
+                "The block is taken from the drawing. The section name is written to its attribute (NAME, or the first one if there is none).",
                 blocks, pre);
             if (pick < 0) return;
 
@@ -319,7 +319,7 @@ namespace Civil3D_commands.SectionMarks
             }
 
             ed.WriteMessage(string.Format(
-                "\nБлок «{0}» назначен по умолчанию; переставлено отметок: {1}.", chosen, changed));
+                "\nBlock \"{0}\" set as default; marks replaced: {1}.", chosen, changed));
         }
 
         /// <summary>Развернуть стрелки отметки, указанной по любой её части.</summary>
@@ -328,7 +328,7 @@ namespace Civil3D_commands.SectionMarks
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
-            PromptEntityResult res = ed.GetEntity("\nВыберите блок, чёрточку или стрелку отметки");
+            PromptEntityResult res = ed.GetEntity("\nSelect a mark block, tick or arrow");
             if (res.Status != PromptStatus.OK) return;
 
             bool done = false;
@@ -349,7 +349,7 @@ namespace Civil3D_commands.SectionMarks
                 reactor.Reindex(marks);
             }
 
-            ed.WriteMessage(done ? "\nНаправление взгляда изменено." : "\nЭто не часть отметки разреза.");
+            ed.WriteMessage(done ? "\nView direction changed." : "\nThis is not part of a section mark.");
         }
 
         /// <summary>
@@ -361,8 +361,8 @@ namespace Civil3D_commands.SectionMarks
             Editor ed = doc.Editor;
             Database db = doc.Database;
 
-            var opt = new PromptEntityOptions("\nВыберите блок или чёрточку отметки [Все отметки вида профиля]");
-            opt.Keywords.Add("View", "Вид", "Вид");
+            var opt = new PromptEntityOptions("\nSelect a mark block or tick [View = all marks of a profile view]");
+            opt.Keywords.Add("View", "View", "View");
             opt.AllowNone = false;
             PromptEntityResult res = ed.GetEntity(opt);
 
@@ -371,8 +371,8 @@ namespace Civil3D_commands.SectionMarks
 
             if (res.Status == PromptStatus.Keyword)
             {
-                var po = new PromptEntityOptions("\nВыберите вид профиля");
-                po.SetRejectMessage("\nНужен ProfileView");
+                var po = new PromptEntityOptions("\nSelect a profile view");
+                po.SetRejectMessage("\nA ProfileView is required");
                 po.AddAllowedClass(typeof(ProfileView), true);
                 PromptEntityResult pr = ed.GetEntity(po);
                 if (pr.Status != PromptStatus.OK) return;
@@ -417,8 +417,8 @@ namespace Civil3D_commands.SectionMarks
             }
 
             ed.WriteMessage(removed > 0
-                ? string.Format("\nУдалено отметок: {0}.", removed)
-                : "\nЭто не часть отметки разреза.");
+                ? string.Format("\nMarks deleted: {0}.", removed)
+                : "\nThis is not part of a section mark.");
         }
 
         /// <summary>Перерисовать все отметки: вернуть стёртое, убрать осиротевшие.</summary>
@@ -456,7 +456,7 @@ namespace Civil3D_commands.SectionMarks
             }
 
             ed.WriteMessage(string.Format(
-                "\nОтметок перерисовано: {0}, удалено осиротевших: {1}.", ok, removed));
+                "\nMarks redrawn: {0}, orphans deleted: {1}.", ok, removed));
         }
 
         /// <summary>Отметка, чьей нарисованной частью (блок, чёрточка, стрелка) является объект.</summary>
@@ -481,18 +481,18 @@ namespace Civil3D_commands.SectionMarks
 
             // Намеренно без Activate: диагностика не должна сама включать то, о чём спрашивает.
             ed.WriteMessage(string.Format(
-                "\nОверрул чёрточек включён: {0}" +
-                "\nСобытий по отметкам: {1}, синхронизаций: {2}, удалений: {3}" +
-                "\nПоследняя ошибка: {4}",
+                "\nTick overrule enabled: {0}" +
+                "\nMark events: {1}, syncs: {2}, deletions: {3}" +
+                "\nLast error: {4}",
                 SectionMarkGrips.IsRegistered,
                 SectionMarkReactor.Events, SectionMarkReactor.Syncs, SectionMarkReactor.Deletes,
-                SectionMarkReactor.LastError ?? "(нет)"));
+                SectionMarkReactor.LastError ?? "(none)"));
 
             using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
             {
-                ed.WriteMessage("\nОтметок в чертеже: " +
+                ed.WriteMessage("\nMarks in drawing: " +
                                 SectionMarkStore.LoadAll(tr, doc.Database).Count);
-                ed.WriteMessage("\nБлок по умолчанию: " +
+                ed.WriteMessage("\nDefault block: " +
                                 SectionMarkStore.GetDefaultBlock(tr, doc.Database));
                 tr.Commit();
             }

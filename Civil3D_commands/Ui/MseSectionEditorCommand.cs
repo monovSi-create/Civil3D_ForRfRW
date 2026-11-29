@@ -28,7 +28,7 @@ namespace Civil3D_commands.Ui
                 if (folder == null)
                 {
                     if (ed != null)
-                        ed.WriteMessage("\nРедактор сечений не найден: нет папки SectionEditor рядом с плагином.");
+                        ed.WriteMessage("\nSection editor not found: no SectionEditor folder next to the plugin.");
                     return;
                 }
 
@@ -47,7 +47,7 @@ namespace Civil3D_commands.Ui
             catch (System.Exception ex)
             {
                 System.Exception inner = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
-                if (ed != null) ed.WriteMessage("\nРедактор сечений не открылся: " + inner.Message);
+                if (ed != null) ed.WriteMessage("\nSection editor failed to open: " + inner.Message);
             }
         }
 

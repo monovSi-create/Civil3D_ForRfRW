@@ -60,7 +60,7 @@ namespace Civil3D_commands.FaceArr
             List<ObjectId> blocks = CollectBlocks(def);
             if (blocks.Count == 0)
             {
-                doc.Editor.WriteMessage("\nВ массиве нет блоков для проецирования.");
+                doc.Editor.WriteMessage("\nThe array has no blocks to project.");
                 return false;
             }
 
@@ -87,8 +87,8 @@ namespace Civil3D_commands.FaceArr
             }
 
             doc.Editor.WriteMessage(
-                "\nВыбрано блоков: {0}. Запускаю {1} — укажите вид профиля и " +
-                "настройте стиль в окне.", blocks.Count, CommandName);
+                "\nBlocks selected: {0}. Starting {1} - pick a profile view and " +
+                "set the style in the dialog.", blocks.Count, CommandName);
 
             doc.SendStringToExecute("_." + CommandName + " ", true, false, true);
             return true;
@@ -140,7 +140,7 @@ namespace Civil3D_commands.FaceArr
             {
                 if (looksLikeOurCommand)
                 {
-                    doc.Editor.WriteMessage("\nПроекции не созданы.");
+                    doc.Editor.WriteMessage("\nNo projections created.");
                     Unhook(doc);
                 }
                 return;   // не наша команда — ждём дальше
@@ -165,12 +165,12 @@ namespace Civil3D_commands.FaceArr
                 }
 
                 doc.Editor.WriteMessage(
-                    "\nПроекций создано: {0}. Они привязаны к массиву и будут " +
-                    "стёрты при смене режима.", created.Count);
+                    "\nProjections created: {0}. They are bound to the array and will " +
+                    "be erased when the mode changes.", created.Count);
             }
             catch (System.Exception ex)
             {
-                doc.Editor.WriteMessage("\nНе удалось запомнить проекции: " + ex.Message);
+                doc.Editor.WriteMessage("\nFailed to remember the projections: " + ex.Message);
             }
         }
 

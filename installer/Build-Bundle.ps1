@@ -1,18 +1,18 @@
 ﻿<#
 .SYNOPSIS
-  Собирает установочный пакет плагина для Civil 3D 2024-2026.
+  Builds the plugin installation package for Civil 3D 2024-2026.
 
 .DESCRIPTION
-  Результат — папка  dist\MSE_Civil3D_Tools.bundle  (формат Autodesk Application Package,
-  подхватывается Civil 3D сам, без NETLOAD) и архив  dist\MSE_Civil3D_Tools_v<версия>.zip
-  с бандлом и скриптами установки.
+  The result is the folder  dist\MSE_Civil3D_Tools.bundle  (Autodesk Application Package format,
+  picked up by Civil 3D itself, no NETLOAD) and the archive  dist\MSE_Civil3D_Tools_v<version>.zip
+  with the bundle and the install scripts.
 
-  Под каждую версию собирается СВОЯ сборка:
+  A SEPARATE assembly is built for each version:
     2024        -> .NET Framework 4.8  (проект Civil3D_commands\Civil3D_commands.csproj)
     2025, 2026  -> .NET 8              (проект Civil3D_commands.Net8\Civil3D_commands.Net8.csproj)
-  Собирать надо против библиотек Autodesk ТОЙ версии, поэтому версия попадает в пакет,
-  только если её установка найдена на этой машине (или путь задан параметром).
-  Не найденные версии пропускаются с предупреждением; хотя бы одна нужна.
+  It must be built against the Autodesk libraries of THAT version, so a version goes into the package
+  only if its installation is found on this machine (or the path is given as a parameter).
+  Versions that are not found are skipped with a warning; at least one is required.
 
 .EXAMPLE
   .\Build-Bundle.ps1
@@ -62,7 +62,7 @@ function Find-MSBuild {
     }
     $fallback = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
     if (Test-Path $fallback) { return $fallback }
-    throw 'MSBuild не найден (нужна Visual Studio 2019/2022 с компонентом MSBuild).'
+    throw 'MSBuild not found (Visual Studio 2019/2022 with the MSBuild component is required).'
 }
 
 # --- чистая папка бандла ---------------------------------------------------------
@@ -74,11 +74,11 @@ $built = @()
 foreach ($t in $targets) {
     $dir = Find-AcadDir $t.Year $t.Override
     if (-not $dir) {
-        Write-Warning "AutoCAD/Civil 3D $($t.Year) не найден — версия пропущена (задайте -AcadDir$($t.Year))."
+        Write-Warning "AutoCAD/Civil 3D $($t.Year) not found - version skipped (set -AcadDir$($t.Year))."
         continue
     }
 
-    Write-Host "== $($t.Year): сборка против $dir" -ForegroundColor Cyan
+    Write-Host "== $($t.Year): building against $dir" -ForegroundColor Cyan
     # Путь передаётся переменной окружения: завершающий слеш в аргументе командной
     # строки PowerShell экранирует кавычку и портит значение.
     $env:AcadDir = $dir
@@ -87,13 +87,13 @@ foreach ($t in $targets) {
             $msbuild = Find-MSBuild
             $proj = Join-Path $root 'Civil3D_commands\Civil3D_commands.csproj'
             & $msbuild $proj /t:Rebuild "/p:Configuration=$Configuration" /nologo /v:minimal /clp:ErrorsOnly
-            if ($LASTEXITCODE -ne 0) { throw "Сборка для $($t.Year) не удалась." }
+            if ($LASTEXITCODE -ne 0) { throw "Build for $($t.Year) failed." }
             $dll = Join-Path $root "Civil3D_commands\bin\$Configuration\Civil3D_commands.dll"
         }
         else {
             $proj = Join-Path $root 'Civil3D_commands.Net8\Civil3D_commands.Net8.csproj'
             & dotnet build $proj -c $Configuration --no-incremental --nologo -v minimal
-            if ($LASTEXITCODE -ne 0) { throw "Сборка для $($t.Year) не удалась." }
+            if ($LASTEXITCODE -ne 0) { throw "Build for $($t.Year) failed." }
             $dll = Join-Path $root "Civil3D_commands.Net8\bin\$Configuration\net8.0-windows\Civil3D_commands.dll"
         }
     }
@@ -111,11 +111,11 @@ foreach ($t in $targets) {
         $edDir = Join-Path $target 'SectionEditor'
         $cliProj = Join-Path $sb 'MseSa.Cli\MseSa.Cli.csproj'
         & dotnet build $cliProj -c Release --nologo -v minimal
-        if ($LASTEXITCODE -ne 0) { throw 'Сборка MseSa.Cli не удалась.' }
+        if ($LASTEXITCODE -ne 0) { throw 'MseSa.Cli build failed.' }
         $edTfm = if ($t.Year -eq 2024) { 'net48' } else { 'net8.0-windows' }
         $edProj = Join-Path $sb 'MseSa.Editor\MseSa.Editor.csproj'
         & dotnet build $edProj -c Release -f $edTfm --nologo -v minimal
-        if ($LASTEXITCODE -ne 0) { throw "Сборка MseSa.Editor ($edTfm) не удалась." }
+        if ($LASTEXITCODE -ne 0) { throw "MseSa.Editor ($edTfm) build failed." }
         New-Item -ItemType Directory -Force $edDir | Out-Null
         Copy-Item (Join-Path $sb 'MseSa.Cli\bin\Release\net48\*') $edDir -Recurse -Force
         Copy-Item (Join-Path $sb "MseSa.Editor\bin\Release\$edTfm\*") $edDir -Recurse -Force
@@ -124,7 +124,7 @@ foreach ($t in $targets) {
     $built += $t
 }
 
-if ($built.Count -eq 0) { throw 'Ни одной версии собрать не удалось: не найдено ни одной установки Civil 3D 2024-2026.' }
+if ($built.Count -eq 0) { throw 'No version could be built: no Civil 3D 2024-2026 installation found.' }
 
 # --- значки магазина ---------------------------------------------------------------
 # Рисуются тем же кодом, что и значки ленты: из собранной net48-сборки (PowerShell 5.1
@@ -142,7 +142,7 @@ try {
         [void]$icons.GetMethod('SavePng').Invoke($null, [object[]]@([string]$iconDst, $glyph, $badge, $accent, [int]256))
     }
 }
-catch { Write-Warning "Значок не нарисован: $($_.Exception.Message)" }
+catch { Write-Warning "Icon not drawn: $($_.Exception.Message)" }
 if (-not (Test-Path $iconDst)) {
     $asset = Join-Path $PSScriptRoot 'assets\MSE_Icon.png'
     if (Test-Path $asset) { Copy-Item $asset $iconDst }
@@ -155,7 +155,7 @@ $components = ($built | ForEach-Object {
     <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="$($_.Series)" SeriesMax="$($_.Series)" />
     <ComponentEntry AppName="MSE.Civil3D.Tools" Version="$Version"
                     ModuleName="./Contents/$($_.Year)/Civil3D_commands.dll"
-                    AppDescription="Инструменты Civil 3D для проектирования армогрунтовых подпорных стен"
+                    AppDescription="Civil 3D tools for designing MSE (reinforced soil) retaining walls"
                     AppType=".NET" PerDocument="False" LoadOnAutoCADStartup="True" LoadOnCommandInvocation="False" />
   </Components>
 "@
@@ -166,7 +166,7 @@ $xml = @"
 <ApplicationPackage SchemaVersion="1.0"
                     ProductType="Application"
                     Name="MSE Civil 3D Tools"
-                    Description="Облицовка стены, ассоциативные разрывы и смена отметки коридора, отметки разрезов, поверхности коридора. Собственная вкладка ленты «MSE Стена»."
+                    Description="Wall facing, associative breaks and elevation change of the corridor, section marks, corridor surfaces. Own ribbon tab &quot;MSE Wall&quot;."
                     AppVersion="$Version"
                     Author="Andrew"
                     HelpFile="./Contents/Resources/README.txt"
@@ -216,6 +216,6 @@ finally { $archive.Dispose() }
 Remove-Item $stage -Recurse -Force
 
 Write-Host ''
-Write-Host "Готово. Версии в пакете: $(($built | ForEach-Object { $_.Year }) -join ', ')" -ForegroundColor Green
-Write-Host "  бандл : $bundle"
-Write-Host "  архив : $zip"
+Write-Host "Done. Versions in the package: $(($built | ForEach-Object { $_.Year }) -join ', ')" -ForegroundColor Green
+Write-Host "  bundle : $bundle"
+Write-Host "  archive: $zip"

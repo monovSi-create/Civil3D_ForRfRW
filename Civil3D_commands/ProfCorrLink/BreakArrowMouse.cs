@@ -108,8 +108,8 @@ namespace Civil3D_commands.AssociativeBreaks
                                 best = d;
                                 found = d <= hit ? m.Id : Guid.Empty;
                                 nearest = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                                    "{0} прокси ({1:F3},{2:F3})-({3:F3},{4:F3})",
-                                    h == m.ProfileProxyHandle ? "профильный" : "плановый",
+                                    "{0} proxy ({1:F3},{2:F3})-({3:F3},{4:F3})",
+                                    h == m.ProfileProxyHandle ? "profile" : "plan",
                                     ln.StartPoint.X, ln.StartPoint.Y, ln.EndPoint.X, ln.EndPoint.Y);
                             }
                         }
@@ -121,12 +121,12 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     _logged++;
                     BreakTrace.Step(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                        "стрелки: щелчок ({0},{1}); курсор по VIEWCTR ({2:F3},{3:F3}), по PointToWorld ({4:F3},{5:F3}); " +
-                        "px={6:F5}; до ближайшей стрелки: по VIEWCTR {7:F1} px, по PointToWorld {8:F1} px, зона {9:F0} px, {10}; ближайший: {11}",
+                        "arrows: click ({0},{1}); cursor by VIEWCTR ({2:F3},{3:F3}), by PointToWorld ({4:F3},{5:F3}); " +
+                        "px={6:F5}; distance to nearest arrow: by VIEWCTR {7:F1} px, by PointToWorld {8:F1} px, zone {9:F0} px, {10}; nearest: {11}",
                         x, y, cursor.X, cursor.Y, cursorPtw.X, cursorPtw.Y, wpp,
                         best == double.MaxValue ? -1.0 : best / wpp,
                         bestPtw == double.MaxValue ? -1.0 : bestPtw / wpp,
-                        HitPixels, found == Guid.Empty ? "мимо" : "ПОПАДАНИЕ", nearest));
+                        HitPixels, found == Guid.Empty ? "miss" : "HIT", nearest));
                 }
 
                 if (found == Guid.Empty) return;
@@ -139,7 +139,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception ex)
             {
-                BreakTrace.Step("стрелки: ОШИБКА " + ex.GetType().Name + ": " + ex.Message);
+                BreakTrace.Step("arrows: ERROR " + ex.GetType().Name + ": " + ex.Message);
             }
         }
 
@@ -167,7 +167,7 @@ namespace Civil3D_commands.AssociativeBreaks
             BreakArrowMouse.PendingMarker = Guid.Empty;
             if (id == Guid.Empty)
             {
-                doc.Editor.WriteMessage("\nНе выбрана граница: щёлкните по стрелке прокси в режиме правки.");
+                doc.Editor.WriteMessage("\nNo boundary picked: click a proxy arrow in edit mode.");
                 return;
             }
 

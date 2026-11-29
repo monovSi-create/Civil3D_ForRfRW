@@ -1222,11 +1222,11 @@ namespace Civil3D_commands.FaceArr
 
             if (def.Rows == null || def.Rows.Count == 0)
                 throw new InvalidOperationException(
-                    "Определение стены не содержит рядов.");
+                    "The wall definition contains no rows.");
 
             if (def.AlignmentId.IsNull)
                 throw new InvalidOperationException(
-                    "Не задан Alignment.");
+                    "Alignment is not set.");
 
             var result = new FacingWallBuildResult();
 
@@ -1235,7 +1235,7 @@ namespace Civil3D_commands.FaceArr
 
             if (alignment == null)
                 throw new InvalidOperationException(
-                    "Не удалось получить Alignment.");
+                    "Failed to get the Alignment.");
 
             var btr = (BlockTableRecord)tr.GetObject(
                 SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
@@ -1300,7 +1300,7 @@ namespace Civil3D_commands.FaceArr
 
             throw new Autodesk.AutoCAD.Runtime.Exception(
                 Autodesk.AutoCAD.Runtime.ErrorStatus.KeyNotFound,
-                "Определение MVBlock '" + name + "' не найдено");
+                "MVBlock definition '" + name + "' not found");
         }
 
         /// <summary>
@@ -1414,7 +1414,7 @@ namespace Civil3D_commands.FaceArr
 
             throw new Autodesk.AutoCAD.Runtime.Exception(
                 Autodesk.AutoCAD.Runtime.ErrorStatus.KeyNotFound,
-                "Блок '" + name + "' не найден в чертеже");
+                "Block '" + name + "' not found in the drawing");
         }
 
         /// <summary>Имена всех MVBlock-определений чертежа (для выбора пользователем).</summary>

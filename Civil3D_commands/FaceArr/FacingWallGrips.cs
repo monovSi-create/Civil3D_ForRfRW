@@ -41,7 +41,7 @@ namespace Civil3D_commands.FaceArr
         public static int LegacyMoveCalls;
         public static int RowMoves;
         public static string LastError;
-        public static string LastAction = "(ничего)";
+        public static string LastAction = "(nothing)";
 
         public static bool IsRegistered { get { return _instance != null; } }
 
@@ -269,9 +269,9 @@ namespace Civil3D_commands.FaceArr
         {
             if (def.IsDetachedCopy)
             {
-                LastError = "Это копия контроллера: связи с объектами сброшены. " +
-                            "Сделайте MSE_FacingRebuildAll, чтобы массив стал самостоятельным.";
-                LastAction = "отказ: копия контроллера";
+                LastError = "This is a copy of the controller: object links were reset. " +
+                            "Run MSE_FacingRebuildAll to make the array independent.";
+                LastAction = "rejected: controller copy";
                 return false;
             }
 
@@ -283,8 +283,8 @@ namespace Civil3D_commands.FaceArr
 
                 if (gap == null)
                 {
-                    LastError = "Разрыв, за которым числится этот отрезок, больше не существует.";
-                    LastAction = "отказ: разрыв исчез";
+                    LastError = "The break this segment belongs to no longer exists.";
+                    LastAction = "rejected: break is gone";
                     return false;
                 }
 
@@ -292,8 +292,8 @@ namespace Civil3D_commands.FaceArr
 
                 if (!gap.GripLineId.IsNull && gap.GripLineId.IsValid && !gap.GripLineId.IsErased)
                 {
-                    LastError = "Отрезок-ручка разрыва не числится в контроллере (копия?).";
-                    LastAction = "отказ: чужой отрезок разрыва";
+                    LastError = "The break grip segment is not listed in the controller (copy?).";
+                    LastAction = "rejected: foreign break segment";
                     return false;
                 }
 
@@ -307,9 +307,9 @@ namespace Civil3D_commands.FaceArr
 
             if (!registered.IsNull && registered.IsValid && !registered.IsErased)
             {
-                LastError = "Отрезок-ручка не числится в контроллере (копия?) — " +
-                            "перемещение отклонено.";
-                LastAction = "отказ: чужой отрезок-ручка";
+                LastError = "The grip segment is not listed in the controller (copy?) - " +
+                            "move rejected.";
+                LastAction = "rejected: foreign grip segment";
                 return false;
             }
 
@@ -445,11 +445,11 @@ namespace Civil3D_commands.FaceArr
                 }
 
                 LastAction = string.Format(
-                    "разрыв ряда {0}: {1:F3}..{2:F3}", rowIndex, survivor.Low, survivor.High);
+                    "row {0} break: {1:F3}..{2:F3}", rowIndex, survivor.Low, survivor.High);
             }
             else
             {
-                LastAction = string.Format("разрыв ряда {0} убран", rowIndex);
+                LastAction = string.Format("row {0} break removed", rowIndex);
             }
 
             return true;
@@ -523,7 +523,7 @@ namespace Civil3D_commands.FaceArr
             }
 
             LastAction = string.Format(
-                "ряд {0}: {1:F3}..{2:F3}", rowIndex, row.StartStation, row.EndStation);
+                "row {0}: {1:F3}..{2:F3}", rowIndex, row.StartStation, row.EndStation);
 
             return true;
         }
@@ -631,9 +631,9 @@ namespace Civil3D_commands.FaceArr
             }
 
             LastAction = string.Format(
-                "{0} {1}: пикет {2:F3} (раскладка {3:F3} -> {4:F3})",
-                inPlan ? "план" : "профиль",
-                isAnchor ? "якорь" : "граница", station,
+                "{0} {1}: station {2:F3} (layout {3:F3} -> {4:F3})",
+                inPlan ? "plan" : "profile",
+                isAnchor ? "anchor" : "boundary", station,
                 def.LayoutStartStation, def.LayoutEndStation);
 
             return true;

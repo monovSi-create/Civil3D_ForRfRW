@@ -54,7 +54,7 @@ namespace Civil3D_commands
                 CorridorCollection corridors = civDoc.CorridorCollection;
                 if (corridors.Count == 0)
                 {
-                    ed.WriteMessage("Нет доступных коридоров.");
+                    ed.WriteMessage("No corridors available.");
                     return;
                 }
                 // Выбор коридора через диалоговое окно
@@ -194,7 +194,7 @@ namespace Civil3D_commands
 
                         }
                     }
-                    ed.WriteMessage($"Создана поверхность: {newCorSurf.Name}");
+                    ed.WriteMessage($"Surface created: {newCorSurf.Name}");
                 }
 
 
@@ -559,7 +559,7 @@ namespace Civil3D_commands
                 }
             }
 
-            string selectedName = ShowSelectionCorridorDialog("Выберите коридор", corridorNames);
+            string selectedName = ShowSelectionCorridorDialog("Select corridor", corridorNames);
             if (string.IsNullOrEmpty(selectedName))
                 return null;
 
@@ -572,7 +572,7 @@ namespace Civil3D_commands
             string[] linkCodes = corridor.GetLinkCodes();
             if (linkCodes.Length == 0)
             {
-                Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage("Нет доступных звеньев.");
+                Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage("No links available.");
                 return new string[] { };
             }
 
@@ -582,7 +582,7 @@ namespace Civil3D_commands
                 codes.Add(code);
             }
 
-            string[] selectedLinks = ShowSelectionLinksDialog("Выберите звенья", codes);
+            string[] selectedLinks = ShowSelectionLinksDialog("Select links", codes);
             return selectedLinks;
         }
         private static string[] ShowSelectionLinksDialog(string title, List<string> options)
@@ -662,7 +662,7 @@ namespace Civil3D_commands
                 CorridorCollection corridors = civDoc.CorridorCollection;
                 if (corridors.Count == 0)
                 {
-                    ed.WriteMessage("Нет доступных коридоров.");
+                    ed.WriteMessage("No corridors available.");
                     return;
                 }
                 // Выбор коридора через диалоговое окно
@@ -802,7 +802,7 @@ namespace Civil3D_commands
                                              string val = subParam.Value;
                                              val = region.Name;
                                              Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument.Editor.WriteMessage(
-                                                 $"\nПараметр 'Имя Участка'обновлен с '{subParam.Value}' на '{region.Name}' для элемента конструкции '{subAsDisplayName}'.");
+                                                 $"\nParameter 'Region name' updated from '{subParam.Value}' to '{region.Name}' for subassembly '{subAsDisplayName}'.");
                                              break;
                                          }
                                      }
@@ -850,7 +850,7 @@ namespace Civil3D_commands
                     }
                 }
             }
-            string[] selectedSubs = ShowSelectionSubassembliesDialog("Выберите конструкции", subNames);
+            string[] selectedSubs = ShowSelectionSubassembliesDialog("Select subassemblies", subNames);
             return selectedSubs;
         }
         private static string[] ShowSelectionSubassembliesDialog(string title, List<string> options)
@@ -901,7 +901,7 @@ namespace Civil3D_commands
 
                 if (corridors.Count == 0)
                 {
-                    ed.WriteMessage("Нет доступных коридоров.");
+                    ed.WriteMessage("No corridors available.");
                     return;
                 }
                 Corridor corridor = SelectCorridor(tr, corridors);
@@ -917,7 +917,7 @@ namespace Civil3D_commands
                         {
                             string newSurfName = corridor.Name + linkCode[0];
                             surf.Name = newSurfName;
-                            ed.WriteMessage($"\nПереименована поверхность ({surf.Name}) в {newSurfName}");
+                            ed.WriteMessage($"\nSurface ({surf.Name}) renamed to {newSurfName}");
                         }
                     }
                 }
@@ -943,7 +943,7 @@ namespace Civil3D_commands
                 }
             }
 
-            string selectedName = ShowSelectionDialog("Выберите коридор", corridorNames);
+            string selectedName = ShowSelectionDialog("Select corridor", corridorNames);
             if (string.IsNullOrEmpty(selectedName))
                 return null;
 
@@ -1143,7 +1143,7 @@ namespace Civil3D_commands
                     //разбиваем коридор на области
                     BaselineRegion BLRegion = blrcoll[0];
                     int regNameNumber = 1;
-                    BLRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                    BLRegion.Name = "Region" + " " + regNameNumber.ToString();
                     BaselineRegion newRegion = null;
                     ProfileEntityCollection profEntColl = prof.Entities;
 
@@ -1158,7 +1158,7 @@ namespace Civil3D_commands
                             {
                                 curReg = BLRegion;
                                 newRegion = BLRegion.Split(station);
-                                newRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                                newRegion.Name = "Region" + " " + regNameNumber.ToString();
                                 //перестраиваем рассматриваемый участок в соответствии с entity
                                 double start = entity.StartStation;
                                 double end = entity.EndStation;
@@ -1169,7 +1169,7 @@ namespace Civil3D_commands
                             {
                                 curReg = newRegion;
                                 newRegion = newRegion.Split(station);
-                                newRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                                newRegion.Name = "Region" + " " + regNameNumber.ToString();
                                 //перестраиваем рассматриваемый участок в соответствии с entity
                                 double start = entity.StartStation;
                                 double end = entity.EndStation;
@@ -1211,18 +1211,18 @@ namespace Civil3D_commands
             Database db = doc.Database;
             Editor ed = doc.Editor;
             //выбор профиля
-            PromptEntityOptions selProfPrompt = new PromptEntityOptions("\nВыберите профиль");
-            selProfPrompt.SetRejectMessage("\nВыбранный объект не является профилем");
+            PromptEntityOptions selProfPrompt = new PromptEntityOptions("\nSelect a profile");
+            selProfPrompt.SetRejectMessage("\nThe selected object is not a profile");
             selProfPrompt.AddAllowedClass(typeof(Profile), false);
             PromptEntityResult prRes = ed.GetEntity(selProfPrompt);
             //выбор коридора
-            PromptEntityOptions selCorrPrompt = new PromptEntityOptions("\nВыберите коридор");
-            selCorrPrompt.SetRejectMessage("\nВыбранный объект не является коридором");
+            PromptEntityOptions selCorrPrompt = new PromptEntityOptions("\nSelect a corridor");
+            selCorrPrompt.SetRejectMessage("\nThe selected object is not a corridor");
             selCorrPrompt.AddAllowedClass(typeof(Corridor), false);
             PromptEntityResult prCorRes = ed.GetEntity(selCorrPrompt);
             if (prCorRes.Status != PromptStatus.OK && prRes.Status != PromptStatus.OK)
             {
-                ed.WriteMessage("\nКоманда отменена");
+                ed.WriteMessage("\nCommand cancelled");
                 return;
             }
             ObjectId from = prRes.ObjectId;
@@ -1241,13 +1241,13 @@ namespace Civil3D_commands
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
                 //выбор и обработка профиля
-                PromptEntityOptions selProfPrompt = new PromptEntityOptions("\nВыберите профиль основания");
-                selProfPrompt.SetRejectMessage("\nВыбранный объект не является профилем");
+                PromptEntityOptions selProfPrompt = new PromptEntityOptions("\nSelect the base profile");
+                selProfPrompt.SetRejectMessage("\nThe selected object is not a profile");
                 selProfPrompt.AddAllowedClass(typeof(Profile), false);
                 PromptEntityResult prRes = ed.GetEntity(selProfPrompt);
                 if (prRes.Status != PromptStatus.OK)
                 {
-                    ed.WriteMessage("\nКоманда отменена");
+                    ed.WriteMessage("\nCommand cancelled");
                     return;
                 }
                 Profile prof = tr.GetObject(prRes.ObjectId, OpenMode.ForRead) as Profile;
@@ -1259,7 +1259,7 @@ namespace Civil3D_commands
                 CorridorCollection corridors = civDoc.CorridorCollection;
                 if (corridors.Count == 0)
                 {
-                    ed.WriteMessage("Нет доступных коридоров.");
+                    ed.WriteMessage("No corridors available.");
                     return;
                 }
                 // Выбор коридора через диалоговое окно
@@ -1283,15 +1283,15 @@ namespace Civil3D_commands
                 Alignment alignment = tr.GetObject(prof.AlignmentId, OpenMode.ForRead) as Alignment; 
                 profileStations.Sort();
                 int regNameNumber = 1;
-                BLRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                BLRegion.Name = "Region" + " " + regNameNumber.ToString();
                 BaselineRegion newRegion = null;
                 ProfileEntity[] sortedEntities = profEntColl.Cast<ProfileEntity>().OrderBy(entity => entity.StartStation).ToArray();
                 foreach (ProfileEntity entity in sortedEntities)
                 {
                     if (entity.EntityType == ProfileEntityType.Tangent && entity.StartElevation == entity.EndElevation)
                     {
-                        PromptEntityOptions prSubassemblyOpt = new PromptEntityOptions("\nВыберите конструкцию сечения на участке " + regNameNumber);
-                        prSubassemblyOpt.SetRejectMessage("\nВыбраны могут быть только конструкции сечения");
+                        PromptEntityOptions prSubassemblyOpt = new PromptEntityOptions("\nSelect a subassembly in region " + regNameNumber);
+                        prSubassemblyOpt.SetRejectMessage("\nOnly subassemblies can be selected");
                         prSubassemblyOpt.AddAllowedClass(typeof(Autodesk.Civil.DatabaseServices.Assembly), false);
                         PromptEntityResult resAs = ed.GetEntity(prSubassemblyOpt);
                         Assembly inputAssembly = null;
@@ -1312,7 +1312,7 @@ namespace Civil3D_commands
                                     {
                                         if (paramString.DisplayName == "Имя участка")
                                         {
-                                            paramString.Value = "Участок" + " " + regNameNumber.ToString();
+                                            paramString.Value = "Region" + " " + regNameNumber.ToString();
                                         }
                                     }
                                 }
@@ -1325,7 +1325,7 @@ namespace Civil3D_commands
                         {
                             curReg = BLRegion;
                             newRegion = BLRegion.Split(station);
-                            newRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                            newRegion.Name = "Region" + " " + regNameNumber.ToString();
                             //перестраиваем рассматриваемый участок в соответствии с entity
                             double start = 0.0;
                             double end = 0.0;
@@ -1353,7 +1353,7 @@ namespace Civil3D_commands
                         {
                             curReg = newRegion;
                             newRegion = newRegion.Split(station);
-                            newRegion.Name = "Участок" + " " + regNameNumber.ToString();
+                            newRegion.Name = "Region" + " " + regNameNumber.ToString();
                             //перестраиваем рассматриваемый участок в соответствии с entity
                             double start = entity.StartStation;
                             double end = entity.EndStation;
@@ -1390,7 +1390,7 @@ namespace Civil3D_commands
                 //сохраниение связи профиля и коридора в XData
                 string myApp = "MyApp";
                 //SetXData(prof, corridor.ObjectId, myApp);
-                ed.WriteMessage($"\nСвязь профиля {prof.Name} с коридором {corridor.Name} установлена");
+                ed.WriteMessage($"\nProfile {prof.Name} linked to corridor {corridor.Name}");
                 //BaselineCollection bCollect = corridor.Baselines;
                 tr.Commit();
             }
@@ -1489,22 +1489,22 @@ namespace Civil3D_commands
             Database db = doc.Database;
             Editor ed = doc.Editor;
             CivilDocument civDoc = CivilApplication.ActiveDocument;
-            PromptEntityOptions profOpt = new PromptEntityOptions("\nВыберите профиль");
-            profOpt.SetRejectMessage("\nВыбраный объект не является профилем");
+            PromptEntityOptions profOpt = new PromptEntityOptions("\nSelect a profile");
+            profOpt.SetRejectMessage("\nThe selected object is not a profile");
             profOpt.AddAllowedClass(typeof(Profile), false);
             PromptEntityResult prRes = ed.GetEntity(profOpt);
             if (prRes.Status != PromptStatus.OK)
             {
-                ed.WriteMessage("\nВид профиля не выбран");
+                ed.WriteMessage("\nNo profile view selected");
                 return;
             }
             while (true)
             {
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
-                    PromptPointOptions prPointOpt = new PromptPointOptions("\nВыберите точку вставки ТВП на виде профиля");
+                    PromptPointOptions prPointOpt = new PromptPointOptions("\nPick the PVI insertion point on the profile view");
                     prPointOpt.AllowNone = true;
-                    PromptDoubleOptions prStepOp = new PromptDoubleOptions("\nВведите вертикальный шаг:");
+                    PromptDoubleOptions prStepOp = new PromptDoubleOptions("\nEnter the vertical step:");
                     prStepOp.AllowNone = true;
                     prStepOp.DefaultValue = 0.5;
                     PromptDoubleResult prStepRes = ed.GetDouble(prStepOp);
@@ -1570,26 +1570,26 @@ namespace Civil3D_commands
             {
                 CivilDocument civDoc = CivilApplication.ActiveDocument;
                 //выбор вида профиля
-                PromptEntityOptions profViewOpt = new PromptEntityOptions("\nВыберите вид профиля");
-                profViewOpt.SetRejectMessage("\nВыбраный объект не является видом профиля");
+                PromptEntityOptions profViewOpt = new PromptEntityOptions("\nSelect a profile view");
+                profViewOpt.SetRejectMessage("\nThe selected object is not a profile view");
                 profViewOpt.AddAllowedClass(typeof(ProfileView), false);
                 PromptEntityResult profViewRes = ed.GetEntity(profViewOpt);
                 if (profViewRes.Status != PromptStatus.OK )
                 {
-                    ed.WriteMessage("\nВид профиля не выбран");
+                    ed.WriteMessage("\nNo profile view selected");
                     return;
                 }
                 ProfileView profView = tr.GetObject(profViewRes.ObjectId, OpenMode.ForRead) as ProfileView;
                 if (profView == null)
                 {
-                    ed.WriteMessage("\nОшибка выбора вида профиля");
+                    ed.WriteMessage("\nProfile view selection error");
                     return;
                 }
                 //извлечение трассы по профилю
                 Alignment alignment = tr.GetObject(profView.AlignmentId, OpenMode.ForRead) as Alignment;
                 if (alignment == null)
                 {
-                    ed.WriteMessage("\nНе удалось получить трассу");
+                    ed.WriteMessage("\nFailed to get the alignment");
                     return;
                 }
                 //создание нового профиля
@@ -1599,14 +1599,14 @@ namespace Civil3D_commands
                 Profile profile = tr.GetObject(profileId, OpenMode.ForWrite) as Profile;
                 if (profile == null)
                 {
-                    ed.WriteMessage("\nОшибка создания профиля");
+                    ed.WriteMessage("\nProfile creation error");
                     return;
                 }
                 //запрос у пользователя точек и вертикального шага (если такой необходим)
                 //double step;
-                PromptPointOptions prPointOpt = new PromptPointOptions("\nВыберите точку вставки ТВП на виде профиля");
+                PromptPointOptions prPointOpt = new PromptPointOptions("\nPick the PVI insertion point on the profile view");
                 prPointOpt.AllowNone = true;
-                PromptDoubleOptions prStepOp = new PromptDoubleOptions("\nВведите вертикальный шаг:");
+                PromptDoubleOptions prStepOp = new PromptDoubleOptions("\nEnter the vertical step:");
                 //prStepOp.AllowNone = true;
                 PromptDoubleResult prStepRes = ed.GetDouble(prStepOp);
                 //if (prStepOp.AllowNone)
@@ -1658,12 +1658,12 @@ namespace Civil3D_commands
                 CorridorCollection corridors = civDoc.CorridorCollection;
                 if (corridors.Count == 0)
                 {
-                    ed.WriteMessage("Нет доступных коридоров.");
+                    ed.WriteMessage("No corridors available.");
                     return;
                 }
                 // Выбор коридора через диалоговое окно
-                PromptEntityOptions prCorr = new PromptEntityOptions("\nВыберите коридор");
-                prCorr.SetRejectMessage("\nвыбран не коридор");
+                PromptEntityOptions prCorr = new PromptEntityOptions("\nSelect a corridor");
+                prCorr.SetRejectMessage("\nNot a corridor");
                 prCorr.AddAllowedClass(typeof(Corridor), true);
                 PromptEntityResult res = ed.GetEntity(prCorr);
                 Corridor corridor = tr.GetObject(res.ObjectId, OpenMode.ForWrite) as Corridor;
@@ -1708,7 +1708,7 @@ namespace Civil3D_commands
         }
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
-            JigPromptPointOptions jigOpts = new JigPromptPointOptions("\nУкажите следующую точку (Enter для завершения):");
+            JigPromptPointOptions jigOpts = new JigPromptPointOptions("\nPick the next point (Enter to finish):");
             PromptPointResult jigRes = prompts.AcquirePoint(jigOpts);
             if(jigRes.Status == PromptStatus.OK)
             {

@@ -74,114 +74,114 @@ namespace Civil3D_commands.Ui
             var panels = new List<MsePanelDef>();
 
             // ---------------- Облицовка ----------------
-            var facing = new MsePanelDef { Id = "MSE_PANEL_FACING", Title = "Облицовка" };
-            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingCreate", "Создать",
-                "Создать параметрическую облицовку стены по линии в плане.",
+            var facing = new MsePanelDef { Id = "MSE_PANEL_FACING", Title = "Facing" };
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingCreate", "Create",
+                "Create a parametric wall facing from a line in plan.",
                 MseGlyph.Wall, MseBadge.Plus, MseIcons.Facing)));
-            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingByProfile", "По профилю",
-                "Пересчитать облицовку по профилю: стена растёт и обрезается вместе с ним.",
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingByProfile", "By profile",
+                "Recalculate the facing from the profile: the wall grows and is trimmed with it.",
                 MseGlyph.Profile, MseBadge.Project, MseIcons.Facing)));
             facing.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_FacingEdit", "Правка", "Изменить параметры облицовки: блок, ряды, отметку низа.",
+                new MseButton("MSE_FacingEdit", "Edit", "Change facing parameters: block, rows, bottom elevation.",
                     MseGlyph.Wall, MseBadge.Edit, MseIcons.Facing),
-                new MseButton("MSE_FacingRebuild", "Перестроить", "Перестроить выбранную облицовку.",
+                new MseButton("MSE_FacingRebuild", "Rebuild", "Rebuild the selected facing.",
                     MseGlyph.Wall, MseBadge.Refresh, MseIcons.Facing),
-                new MseButton("MSE_FacingDelete", "Удалить", "Удалить облицовку вместе с контроллером.",
+                new MseButton("MSE_FacingDelete", "Delete", "Delete the facing together with its controller.",
                     MseGlyph.Wall, MseBadge.Delete, MseIcons.Facing)));
             facing.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_FacingRebuildAll", "Перестроить всё", "Перестроить всю облицовку чертежа.",
+                new MseButton("MSE_FacingRebuildAll", "Rebuild all", "Rebuild all facings in the drawing.",
                     MseGlyph.Layers, MseBadge.Refresh, MseIcons.Facing),
-                new MseButton("MSE_FacingRotate", "Повернуть", "Повернуть раскладку блоков облицовки.",
+                new MseButton("MSE_FacingRotate", "Rotate", "Rotate the facing block layout.",
                     MseGlyph.Wall, MseBadge.Rotate, MseIcons.Facing),
-                new MseButton("MSE_FacingMode", "Режим", "Переключить режим отображения облицовки.",
+                new MseButton("MSE_FacingMode", "Mode", "Switch the facing display mode.",
                     MseGlyph.Wall, MseBadge.Gear, MseIcons.Facing)));
             facing.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_FacingGap", "Разрывы", "Разрывы в ряду облицовки.",
+                new MseButton("MSE_FacingGap", "Gaps", "Gaps in a facing row.",
                     MseGlyph.Break, MseBadge.Edit, MseIcons.Facing),
-                new MseButton("MSE_FacingReplace", "Заменить блок", "Заменить блок облицовки на другой.",
+                new MseButton("MSE_FacingReplace", "Replace block", "Replace the facing block with another one.",
                     MseGlyph.Wall, MseBadge.Swap, MseIcons.Facing),
-                new MseButton("MSE_FacingProject", "Проекции", "Восстановить проекции облицовки на видах.",
+                new MseButton("MSE_FacingProject", "Projections", "Restore facing projections on views.",
                     MseGlyph.Wall, MseBadge.Project, MseIcons.Facing)));
-            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingTable", "Таблички",
-                "Таблички слева от вида профиля.",
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingTable", "Tables",
+                "Tables to the left of the profile view.",
                 MseGlyph.Table, MseBadge.Plus, MseIcons.Facing)));
             facing.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_FacingDiag", "Диагностика", "Счётчики оверрула облицовки.",
+                new MseButton("MSE_FacingDiag", "Diagnostics", "Facing overrule counters.",
                     MseGlyph.Wall, MseBadge.Info, MseIcons.Service),
-                new MseButton("MSE_FacingAngle", "Угол", "Диагностика поворота облицовки.",
+                new MseButton("MSE_FacingAngle", "Angle", "Facing rotation diagnostics.",
                     MseGlyph.Wall, MseBadge.Info, MseIcons.Service)));
             panels.Add(facing);
 
             // ---------------- Редактирование коридора ----------------
-            var breaks = new MsePanelDef { Id = "MSE_PANEL_BREAKS", Title = "Редактирование коридора" };
-            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_LINKPROFILECORRIDOR", "Связать",
-                "Связать вид профиля с коридором (мастер).",
+            var breaks = new MsePanelDef { Id = "MSE_PANEL_BREAKS", Title = "Corridor editing" };
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_LINKPROFILECORRIDOR", "Link",
+                "Link a profile view to a corridor (wizard).",
                 MseGlyph.Link, MseBadge.Plus, MseIcons.Breaks)));
-            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_EDITMODE", "Редактор связи",
-                "Единый вход в правку: связь, разрыв, перенос, конструкции, смена отметки.",
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_EDITMODE", "Link editor",
+                "Single entry point for editing: link, break, move, assemblies, elevation change.",
                 MseGlyph.Marker, MseBadge.Edit, MseIcons.Breaks)));
-            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_BOTTOMSTEP", "Смена отметки",
-                "Разделить профиль и коридор на две части с вертикальным скачком отметки.",
+            breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_BOTTOMSTEP", "Elevation change",
+                "Split the profile and corridor into two parts with a vertical elevation step.",
                 MseGlyph.Level, MseBadge.Plus, MseIcons.Breaks)));
             breaks.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_CREATEBREAK", "Разрыв", "Создать разрыв коридора (со ступенью или без).",
+                new MseButton("MSE_CREATEBREAK", "Break", "Create a corridor break (with or without a step).",
                     MseGlyph.Break, MseBadge.Plus, MseIcons.Breaks),
-                new MseButton("MSE_DELETEBREAK", "Удалить разрыв", "Удалить разрыв по его прокси.",
+                new MseButton("MSE_DELETEBREAK", "Delete break", "Delete a break by its proxy.",
                     MseGlyph.Break, MseBadge.Delete, MseIcons.Breaks),
-                new MseButton("MSE_REFRESHBREAKS", "Обновить", "Перестроить прокси и оформление разрывов.",
+                new MseButton("MSE_REFRESHBREAKS", "Refresh", "Rebuild break proxies and overlays.",
                     MseGlyph.Marker, MseBadge.Refresh, MseIcons.Breaks)));
             breaks.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_SAVEBREAKS", "Сохранить", "Записать модель разрывов в чертёж.",
+                new MseButton("MSE_SAVEBREAKS", "Save", "Write the break model to the drawing.",
                     MseGlyph.Marker, MseBadge.Save, MseIcons.Breaks),
-                new MseButton("MSE_BREAKDIAG", "Диагностика", "Диагностика связи, маркеров и областей коридора.",
+                new MseButton("MSE_BREAKDIAG", "Diagnostics", "Diagnostics of the link, markers and corridor regions.",
                     MseGlyph.Marker, MseBadge.Info, MseIcons.Service)));
             panels.Add(breaks);
 
             // ---------------- Сечения коридора на профиле ----------------
-            var sections = new MsePanelDef { Id = "MSE_PANEL_SECTIONS", Title = "Сечения коридора на профиле" };
-            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKS", "Вынести сечения",
-                "Вынести отметки разрезов на профиль по линиям выборки.",
+            var sections = new MsePanelDef { Id = "MSE_PANEL_SECTIONS", Title = "Corridor sections on profile" };
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKS", "Place sections",
+                "Place section marks on the profile from sample lines.",
                 MseGlyph.Section, MseBadge.Plus, MseIcons.Sections)));
-            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKEDIT", "Править отметки",
-                "Блок, разворот, удаление и обновление отметок разрезов.",
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONMARKEDIT", "Edit marks",
+                "Block, flip, delete and refresh of section marks.",
                 MseGlyph.Section, MseBadge.Edit, MseIcons.Sections)));
             sections.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_SECTIONMARKDIAG", "Диагностика", "Диагностика отметок разрезов.",
+                new MseButton("MSE_SECTIONMARKDIAG", "Diagnostics", "Section mark diagnostics.",
                     MseGlyph.Section, MseBadge.Info, MseIcons.Service)));
-            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONEDITOR", "Редактор сечений",
-                "Окно конструктора сечений стены: заготовки, узлы, предпросмотр, создание пакета для Civil 3D.",
+            sections.Columns.Add(MseColumn.Big(new MseButton("MSE_SECTIONEDITOR", "Section editor",
+                "Wall section builder window: templates, nodes, preview, creating a package for Civil 3D.",
                 MseGlyph.Section, MseBadge.Gear, MseIcons.Sections)));
             panels.Add(sections);
 
             // ---------------- Коридор ----------------
             // На ленте оставлена одна команда; прочие (поверхности, переименование подсборок,
             // нарезка, ступени, очистка экспорта) в коде есть, но с ленты убраны как неактуальные.
-            var corridor = new MsePanelDef { Id = "MSE_PANEL_CORRIDOR", Title = "Коридор" };
-            corridor.Columns.Add(MseColumn.Big(new MseButton("MSE_ExtractCorridorPolylines", "Полилинии",
-                "Полилинии из коридора по группировке Z.",
+            var corridor = new MsePanelDef { Id = "MSE_PANEL_CORRIDOR", Title = "Corridor" };
+            corridor.Columns.Add(MseColumn.Big(new MseButton("MSE_ExtractCorridorPolylines", "Polylines",
+                "Polylines from the corridor grouped by Z.",
                 MseGlyph.Corridor, MseBadge.Project, MseIcons.Corridor)));
             panels.Add(corridor);
 
             // ---------------- Ведомости и свойства ----------------
-            var reports = new MsePanelDef { Id = "MSE_PANEL_REPORTS", Title = "Ведомости и свойства" };
-            reports.Columns.Add(MseColumn.Big(new MseButton("MSE_MATERIALS", "Ведомость",
-                "Ведомость материалов стены с таблицей.",
+            var reports = new MsePanelDef { Id = "MSE_PANEL_REPORTS", Title = "Schedules and properties" };
+            reports.Columns.Add(MseColumn.Big(new MseButton("MSE_MATERIALS", "Schedule",
+                "Wall materials schedule with a table.",
                 MseGlyph.List, MseBadge.Plus, MseIcons.Reports)));
             reports.Columns.Add(MseColumn.Small(
-                new MseButton("MSE_AddGeoPropsToPropertySet", "Геосвойства", "Добавить геосвойства в набор характеристик.",
+                new MseButton("MSE_AddGeoPropsToPropertySet", "Geo props", "Add geometric properties to a property set.",
                     MseGlyph.Table, MseBadge.Gear, MseIcons.Reports)));
             panels.Add(reports);
 
             // ---------------- Общее ----------------
-            var general = new MsePanelDef { Id = "MSE_PANEL_GENERAL", Title = "Общее" };
-            general.Columns.Add(MseColumn.Big(new MseButton("PTP", "Точка по профилю",
-                "Прозрачная команда: изнутри любой команды, в ответ на запрос точки, щёлкните пикет и отметку " +
-                "на виде профиля — точка встанет в плане. Нажимается и во время другой команды.",
+            var general = new MsePanelDef { Id = "MSE_PANEL_GENERAL", Title = "General" };
+            general.Columns.Add(MseColumn.Big(new MseButton("PTP", "Point by profile",
+                "Transparent command: from inside any command, at a point prompt, click a station and elevation " +
+                "on the profile view - the point lands in plan. Works while another command is running.",
                 MseGlyph.Crosshair, MseBadge.None, MseIcons.General, transparent: true)));
             general.Columns.Add(MseColumn.Small(
-                new MseButton("PTPOFF", "Выключить", "Выключить режим «Точка по профилю».",
+                new MseButton("PTPOFF", "Turn off", "Turn off the \"Point by profile\" mode.",
                     MseGlyph.Crosshair, MseBadge.Delete, MseIcons.General, transparent: true),
-                new MseButton("PTPDIAG", "Диагностика", "Диагностика прозрачной команды.",
+                new MseButton("PTPDIAG", "Diagnostics", "Transparent command diagnostics.",
                     MseGlyph.Crosshair, MseBadge.Info, MseIcons.Service)));
             panels.Add(general);
 
@@ -198,7 +198,7 @@ namespace Civil3D_commands.Ui
     public static class MseRibbon
     {
         public const string TabId = "MSE_TAB_MAIN";
-        public const string TabTitle = "MSE Стена";
+        public const string TabTitle = "MSE Wall";
 
         private static bool _hooked;
         private static bool _building;

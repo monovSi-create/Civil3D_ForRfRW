@@ -49,7 +49,7 @@ namespace Civil3D_commands
             if (string.IsNullOrEmpty(selectedCode)) return;
 
             // 3. Запрос допуска
-            PromptDoubleOptions pdo = new PromptDoubleOptions("\nВведите допуск объединения (м): ")
+            PromptDoubleOptions pdo = new PromptDoubleOptions("\nEnter merge tolerance (m): ")
             {
                 DefaultValue  = 0.01,
                 AllowNegative = false,
@@ -87,7 +87,7 @@ namespace Civil3D_commands
                 }
 
                 tr.Commit();
-                ed.WriteMessage($"\nГотово: добавлено {count} полилиний на слой «{selectedCode}».");
+                ed.WriteMessage($"\nDone: added {count} polylines to layer \"{selectedCode}\".");
             }
         }
 
@@ -133,7 +133,7 @@ namespace Civil3D_commands
                             }
                             catch (Exception ex)
                             {
-                                ed.WriteMessage($"\n[Предупреждение] Не удалось взорвать Polyline3d: {ex.Message}");
+                                ed.WriteMessage($"\n[Warning] Failed to explode Polyline3d: {ex.Message}");
                                 continue;
                             }
                             finally
@@ -430,7 +430,7 @@ namespace Civil3D_commands
                 tr.Commit();
             }
 
-            string selected = ShowListDialog("Выберите коридор", names);
+            string selected = ShowListDialog("Select corridor", names);
             if (string.IsNullOrEmpty(selected)) return ObjectId.Null;
 
             return map[selected];
@@ -442,7 +442,7 @@ namespace Civil3D_commands
         private static string SelectCodeUI(Corridor corridor)
         {
             var codes = corridor.GetPointCodes().OrderBy(c => c).ToList();
-            return ShowListDialog("Выберите код точки", codes);
+            return ShowListDialog("Select point code", codes);
         }
 
         // ─────────────────────────────────────────────────────────────────────

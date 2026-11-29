@@ -37,8 +37,8 @@ namespace Civil3D_commands.FaceArr
             FacingWallGrips.Enable();
 
             // 1. Вид профиля. Трасса определяется через него, отдельно не спрашиваем.
-            var pvOpts = new PromptEntityOptions("\nВыберите вид профиля: ");
-            pvOpts.SetRejectMessage("\nНужен вид профиля (ProfileView).");
+            var pvOpts = new PromptEntityOptions("\nSelect a profile view: ");
+            pvOpts.SetRejectMessage("\nA profile view (ProfileView) is required.");
             pvOpts.AddAllowedClass(typeof(ProfileView), true);
 
             PromptEntityResult pvRes = ed.GetEntity(pvOpts);
@@ -56,7 +56,7 @@ namespace Civil3D_commands.FaceArr
                 var alignment = tr.GetObject(alignmentId, OpenMode.ForRead) as Alignment;
                 if (alignment == null)
                 {
-                    ed.WriteMessage("\nУ вида профиля не определена трасса.");
+                    ed.WriteMessage("\nThe profile view has no alignment defined.");
                     return;
                 }
 
@@ -68,7 +68,7 @@ namespace Civil3D_commands.FaceArr
 
             if (stationEnd - stationStart <= 0.0)
             {
-                ed.WriteMessage("\nДиапазон вида профиля не пересекается с трассой.");
+                ed.WriteMessage("\nThe profile view range does not intersect the alignment.");
                 return;
             }
 
@@ -87,31 +87,31 @@ namespace Civil3D_commands.FaceArr
 
             if (mvNames.Count == 0)
             {
-                ed.WriteMessage("\nВ чертеже нет определений многовидовых блоков.");
+                ed.WriteMessage("\nNo multi-view block definitions in the drawing.");
                 return;
             }
 
             string mvName = SelectMvBlockUI(mvNames);
-            if (mvName == null) { ed.WriteMessage("\nОтменено."); return; }
+            if (mvName == null) { ed.WriteMessage("\nCancelled."); return; }
 
             // 3a. Половинчатый блок. Необязателен: без него перевязка нечётных
             //     рядов остаётся пустой, как было раньше.
             string halfName = SelectFromListUI(
-                "Половинчатый блок (Отмена — без половинок)", mvNames, null);
+                "Half block (Cancel - no halves)", mvNames, null);
 
             if (halfName == null)
-                ed.WriteMessage("\nПоловинчатый блок не задан — края рядов будут ступенчатыми.");
+                ed.WriteMessage("\nHalf block not set - row edges will be stepped.");
 
             // 4. Параметры массива.
-            double blockWidth = AskDouble(ed, "Ширина блока вдоль трассы", 0.405);
-            double blockHeight = AskDouble(ed, "Высота блока (шаг ряда)", 0.2);
-            int rowCount = AskInt(ed, "Количество рядов", 5);
-            double faceOffset = AskDouble(ed, "Смещение от оси к грани", 0.0, true);
-            double scale = AskDouble(ed, "Масштаб блока", 1.0);
+            double blockWidth = AskDouble(ed, "Block width along the alignment", 0.405);
+            double blockHeight = AskDouble(ed, "Block height (row step)", 0.2);
+            int rowCount = AskInt(ed, "Number of rows", 5);
+            double faceOffset = AskDouble(ed, "Offset from the alignment to the face", 0.0, true);
+            double scale = AskDouble(ed, "Block scale", 1.0);
 
             if (blockWidth <= 0.0 || blockHeight <= 0.0 || rowCount <= 0)
             {
-                ed.WriteMessage("\nНедопустимые параметры массива.");
+                ed.WriteMessage("\nInvalid array parameters.");
                 return;
             }
 
@@ -156,13 +156,13 @@ namespace Civil3D_commands.FaceArr
                         total += row.BlockIds.Count;
 
                     ed.WriteMessage(
-                        "\nМассив создан. Рядов: {0}, блоков: {1}. Контроллер: {2}",
+                        "\nArray created. Rows: {0}, blocks: {1}. Controller: {2}",
                         def.RowCount, total, controllerId.Handle);
                 }
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка построения: " + ex.Message);
+                ed.WriteMessage("\nBuild error: " + ex.Message);
                 return;
             }
 
@@ -194,12 +194,12 @@ namespace Civil3D_commands.FaceArr
 
             if (rowCount == 0)
             {
-                ed.WriteMessage("\nВ контроллере нет рядов.");
+                ed.WriteMessage("\nThe controller has no rows.");
                 return;
             }
 
             var opts = new PromptIntegerOptions(
-                "\nНомер ряда (0.." + (rowCount - 1) + "): ")
+                "\nRow number (0.." + (rowCount - 1) + "): ")
             {
                 LowerLimit = 0,
                 UpperLimit = rowCount - 1,
@@ -213,11 +213,11 @@ namespace Civil3D_commands.FaceArr
             try
             {
                 FacingWallController.RebuildRow(controllerId, res.Value);
-                ed.WriteMessage("\nРяд {0} перестроен.", res.Value);
+                ed.WriteMessage("\nRow {0} rebuilt.", res.Value);
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка перестроения: " + ex.Message);
+                ed.WriteMessage("\nRebuild error: " + ex.Message);
             }
 
             ed.Regen();
@@ -241,11 +241,11 @@ namespace Civil3D_commands.FaceArr
             try
             {
                 FacingWallController.RebuildAll(controllerId);
-                ed.WriteMessage("\nМассив перестроен полностью.");
+                ed.WriteMessage("\nArray fully rebuilt.");
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка перестроения: " + ex.Message);
+                ed.WriteMessage("\nRebuild error: " + ex.Message);
             }
 
             ed.Regen();
@@ -269,11 +269,11 @@ namespace Civil3D_commands.FaceArr
             try
             {
                 FacingWallController.Delete(controllerId);
-                ed.WriteMessage("\nМассив удалён.");
+                ed.WriteMessage("\nArray deleted.");
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка удаления: " + ex.Message);
+                ed.WriteMessage("\nDelete error: " + ex.Message);
             }
 
             ed.Regen();
@@ -318,7 +318,7 @@ namespace Civil3D_commands.FaceArr
 
             if (def == null)
             {
-                ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                ed.WriteMessage("\nFailed to read the controller.");
                 return;
             }
 
@@ -335,23 +335,23 @@ namespace Civil3D_commands.FaceArr
                 // Глобальные имена латиницей, подписи русские — иначе ключевое
                 // слово не вводится при английской раскладке. Default задаётся
                 // ГЛОБАЛЬНЫМ именем: русское бросает eInvalidInput до показа.
-                var opts = new PromptKeywordOptions("\nЧто изменить");
-                opts.Keywords.Add("Whole", "Целый", "Целый");
-                opts.Keywords.Add("Half", "Половинчатый", "Половинчатый");
-                opts.Keywords.Add("Custom", "Индивидуальный", "Индивидуальный");
-                opts.Keywords.Add("Rows", "Ряды", "Ряды");
-                opts.Keywords.Add("Elevation", "Отметка", "Отметка");
-                opts.Keywords.Add("Setback", "Отскок", "Отскок");
-                opts.Keywords.Add("Direction", "Направление", "Направление");
-                opts.Keywords.Add("Profiles", "Профили", "Профили");
-                opts.Keywords.Add("Apply", "Применить", "Применить");
+                var opts = new PromptKeywordOptions("\nWhat to change");
+                opts.Keywords.Add("Whole", "Whole", "Whole");
+                opts.Keywords.Add("Half", "Half", "Half");
+                opts.Keywords.Add("Custom", "Custom", "Custom");
+                opts.Keywords.Add("Rows", "Rows", "Rows");
+                opts.Keywords.Add("Elevation", "Elevation", "Elevation");
+                opts.Keywords.Add("Setback", "Setback", "Setback");
+                opts.Keywords.Add("Direction", "Direction", "Direction");
+                opts.Keywords.Add("Profiles", "Profiles", "Profiles");
+                opts.Keywords.Add("Apply", "Apply", "Apply");
                 opts.Keywords.Default = "Apply";
                 opts.AllowNone = true;
 
                 PromptResult res = ed.GetKeywords(opts);
                 if (res.Status != PromptStatus.OK)
                 {
-                    ed.WriteMessage("\nОтменено, массив не изменён.");
+                    ed.WriteMessage("\nCancelled, the array is unchanged.");
                     return;
                 }
 
@@ -395,7 +395,7 @@ namespace Civil3D_commands.FaceArr
 
             if (!changed)
             {
-                ed.WriteMessage("\nНичего не изменено.");
+                ed.WriteMessage("\nNothing changed.");
                 return;
             }
 
@@ -422,7 +422,7 @@ namespace Civil3D_commands.FaceArr
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка перестроения: " + ex.Message);
+                ed.WriteMessage("\nRebuild error: " + ex.Message);
                 return;
             }
 
@@ -430,14 +430,14 @@ namespace Civil3D_commands.FaceArr
             foreach (FacingWallRowDefinition row in def.Rows)
                 if (row != null && row.BlockIds != null) total += row.BlockIds.Count;
 
-            ed.WriteMessage("\nМассив перестроен. Рядов: {0}, блоков: {1}.",
+            ed.WriteMessage("\nArray rebuilt. Rows: {0}, blocks: {1}.",
                 def.RowCount, total);
 
             // Проекции Civil ассоциативны, а блоки только что созданы заново.
             if (def.ProjectionMode == FacingWallProjectionMode.MvBlock)
                 ed.WriteMessage(
-                    "\nРежим «многовидовой»: проекции стёрты вместе со старыми " +
-                    "блоками, восстановите их командой MSE_FacingProject.");
+                    "\nMode \"multi-view\": projections were erased together with the old " +
+                    "blocks, restore them with MSE_FacingProject.");
 
             ed.Regen();
         }
@@ -447,25 +447,25 @@ namespace Civil3D_commands.FaceArr
         {
             bool flat = def.ProjectionMode == FacingWallProjectionMode.Block2d;
 
-            ed.WriteMessage("\n\n--- Массив облицовки ---");
-            ed.WriteMessage("\nЦелый блок .................. {0}, длина {1:F3}{2}",
-                def.MvBlockDefName ?? "не задан", def.BlockWidth,
-                flat ? ", плоский «" + (def.ViewBlockName ?? "авто") + "»" : "");
-            ed.WriteMessage("\nПоловинчатый блок ........... {0}, длина {1:F3}{2}{3}",
-                def.HalfMvBlockDefName ?? "не задан", def.HalfWidth(),
-                def.HalfBlockWidth <= 0.0 ? " (половина ячейки)" : "",
-                flat ? ", плоский «" + (def.HalfViewBlockName ?? "авто") + "»" : "");
+            ed.WriteMessage("\n\n--- Facing array ---");
+            ed.WriteMessage("\nWhole block ................. {0}, length {1:F3}{2}",
+                def.MvBlockDefName ?? "not set", def.BlockWidth,
+                flat ? ", flat \"" + (def.ViewBlockName ?? "auto") + "\"" : "");
+            ed.WriteMessage("\nHalf block .................. {0}, length {1:F3}{2}{3}",
+                def.HalfMvBlockDefName ?? "not set", def.HalfWidth(),
+                def.HalfBlockWidth <= 0.0 ? " (half a cell)" : "",
+                flat ? ", flat \"" + (def.HalfViewBlockName ?? "auto") + "\"" : "");
 
             foreach (string custom in def.CustomMvBlockNames())
-                ed.WriteMessage("\nЗаменитель .................. {0}, длина {1:F3}{2}",
+                ed.WriteMessage("\nReplacement ................. {0}, length {1:F3}{2}",
                     custom, CustomWidth(def, custom),
-                    flat ? ", плоский «" + (def.GetCustomViewBlock(custom) ?? "авто") + "»" : "");
+                    flat ? ", flat \"" + (def.GetCustomViewBlock(custom) ?? "auto") + "\"" : "");
 
-            ed.WriteMessage("\nРядов ....................... {0}", def.RowCount);
-            ed.WriteMessage("\nОтметка низа / верха ........ {0:F3} / {1:F3}",
+            ed.WriteMessage("\nRows ........................ {0}", def.RowCount);
+            ed.WriteMessage("\nBottom / top elevation ...... {0:F3} / {1:F3}",
                 def.BaseElevation, def.BaseElevation + def.RowCount * def.BlockHeight);
-            ed.WriteMessage("\nНаправление раскладки ....... {0} ({1:F3} -> {2:F3})",
-                def.LayoutForward() ? "по ходу пикетажа" : "против хода пикетажа",
+            ed.WriteMessage("\nLayout direction ............ {0} ({1:F3} -> {2:F3})",
+                def.LayoutForward() ? "along the stationing" : "against the stationing",
                 def.LayoutStartStation, def.LayoutEndStation);
 
             int gapCount = 0;
@@ -480,9 +480,9 @@ namespace Civil3D_commands.FaceArr
                     if (gap != null && gap.Manual) manualGaps++;
             }
 
-            ed.WriteMessage("\nРазрывов .................... {0} (из них ручных {1})",
+            ed.WriteMessage("\nGaps ........................ {0} (manual: {1})",
                 gapCount, manualGaps);
-            ed.WriteMessage("\nОтображение на профиле ...... {0}",
+            ed.WriteMessage("\nDisplay on profile .......... {0}",
                 ModeLabel(def.ProjectionMode));
         }
 
@@ -517,7 +517,7 @@ namespace Civil3D_commands.FaceArr
         {
             if (mvNames == null || mvNames.Count == 0)
             {
-                ed.WriteMessage("\nВ чертеже нет определений многовидовых блоков.");
+                ed.WriteMessage("\nNo multi-view block definitions in the drawing.");
                 return false;
             }
 
@@ -525,9 +525,9 @@ namespace Civil3D_commands.FaceArr
             string currentView = whole ? def.ViewBlockName : def.HalfViewBlockName;
 
             string picked = SelectFromListUI(
-                whole ? "Целый блок" : "Половинчатый блок", mvNames, currentMv);
+                whole ? "Whole block" : "Half block", mvNames, currentMv);
 
-            if (picked == null) { ed.WriteMessage("\nОтменено."); return false; }
+            if (picked == null) { ed.WriteMessage("\nCancelled."); return false; }
 
             bool sameMv = string.Equals(picked, currentMv, StringComparison.OrdinalIgnoreCase);
 
@@ -535,8 +535,8 @@ namespace Civil3D_commands.FaceArr
             if (def.ProjectionMode == FacingWallProjectionMode.Block2d)
                 viewBlock = AskViewBlock(
                     ed, db,
-                    whole ? "Плоский блок для вида профиля — целый"
-                          : "Плоский блок для вида профиля — половинчатый",
+                    whole ? "Flat block for the profile view - whole"
+                          : "Flat block for the profile view - half",
                     picked, sameMv ? currentView : null);
 
             // Определение не менялось и плоский блок не выбран — оставляем как было.
@@ -548,11 +548,11 @@ namespace Civil3D_commands.FaceArr
             // прежней. Предлагаем текущую — Enter оставляет как было.
             double currentWidth = whole ? def.BlockWidth : def.HalfWidth();
             double newWidth = AskDouble(ed,
-                whole ? "Длина целого блока" : "Длина половинчатого блока", currentWidth);
+                whole ? "Whole block length" : "Half block length", currentWidth);
 
             if (newWidth <= 0.0)
             {
-                ed.WriteMessage("\nДлина должна быть положительной, оставлена прежняя.");
+                ed.WriteMessage("\nThe length must be positive, the previous one is kept.");
                 newWidth = currentWidth;
             }
 
@@ -562,8 +562,8 @@ namespace Civil3D_commands.FaceArr
                 // на соседний целый блок. Саму сетку не трогаем: на ней держатся
                 // ручки, перевязка и привязка замен к пикетам.
                 ed.WriteMessage(
-                    "\nПоловинка не может быть длиннее половины ячейки ({0:F3}) — " +
-                    "укорочена до неё.", def.HalfStep());
+                    "\nA half cannot be longer than half a cell ({0:F3}) - " +
+                    "shortened to it.", def.HalfStep());
                 newWidth = def.HalfStep();
             }
 
@@ -590,11 +590,11 @@ namespace Civil3D_commands.FaceArr
             }
 
             if (result)
-                ed.WriteMessage("\n{0} блок: «{1}», длина {2:F3}{3}.",
-                    whole ? "Целый" : "Половинчатый", picked, newWidth,
-                    newView == null ? "" : ", плоский «" + newView + "»");
+                ed.WriteMessage("\n{0} block: \"{1}\", length {2:F3}{3}.",
+                    whole ? "Whole" : "Half", picked, newWidth,
+                    newView == null ? "" : ", flat \"" + newView + "\"");
             else
-                ed.WriteMessage("\nБлок не изменён.");
+                ed.WriteMessage("\nBlock unchanged.");
 
             return result;
         }
@@ -613,38 +613,38 @@ namespace Civil3D_commands.FaceArr
             if (customNames.Count == 0)
             {
                 ed.WriteMessage(
-                    "\nВ массиве нет заменённых блоков. Замены ставятся командой " +
+                    "\nNo replaced blocks in the array. Replacements are placed by the command " +
                     "MSE_FacingReplace.");
                 return false;
             }
 
             string target = customNames.Count == 1
                 ? customNames[0]
-                : SelectFromListUI("Какой заменитель править", customNames, null);
+                : SelectFromListUI("Which replacement to edit", customNames, null);
 
-            if (target == null) { ed.WriteMessage("\nОтменено."); return false; }
+            if (target == null) { ed.WriteMessage("\nCancelled."); return false; }
 
             double currentWidth = CustomWidth(def, target);
             string currentView = def.GetCustomViewBlock(target);
 
             string picked = SelectFromListUI(
-                "Определение вместо «" + target + "»", mvNames, target);
+                "Definition instead of \"" + target + "\"", mvNames, target);
 
-            if (picked == null) { ed.WriteMessage("\nОтменено."); return false; }
+            if (picked == null) { ed.WriteMessage("\nCancelled."); return false; }
 
             bool sameMv = string.Equals(picked, target, StringComparison.OrdinalIgnoreCase);
 
-            double newWidth = AskDouble(ed, "Длина блока-заменителя", currentWidth);
+            double newWidth = AskDouble(ed, "Replacement block length", currentWidth);
             if (newWidth <= 0.0)
             {
-                ed.WriteMessage("\nДлина должна быть положительной, оставлена прежняя.");
+                ed.WriteMessage("\nThe length must be positive, the previous one is kept.");
                 newWidth = currentWidth;
             }
 
             string viewBlock = null;
             if (def.ProjectionMode == FacingWallProjectionMode.Block2d)
                 viewBlock = AskViewBlock(
-                    ed, db, "Плоский блок для вида профиля — заменитель «" + picked + "»",
+                    ed, db, "Flat block for the profile view - replacement \"" + picked + "\"",
                     picked, sameMv ? currentView : null);
 
             string newView = (sameMv && viewBlock == null) ? currentView : viewBlock;
@@ -656,7 +656,7 @@ namespace Civil3D_commands.FaceArr
 
             if (!result)
             {
-                ed.WriteMessage("\nЗаменитель не изменён.");
+                ed.WriteMessage("\nReplacement unchanged.");
                 return false;
             }
 
@@ -683,9 +683,9 @@ namespace Civil3D_commands.FaceArr
             if (!sameMv) def.SetCustomViewBlock(target, null);
             def.SetCustomViewBlock(picked, newView);
 
-            ed.WriteMessage("\nЗаменитель: «{0}», длина {1:F3}{2}. Мест: {3}.",
+                ed.WriteMessage("\nReplacement: \"{0}\", length {1:F3}{2}. Places: {3}.",
                 picked, newWidth,
-                newView == null ? "" : ", плоский «" + newView + "»", touched);
+                newView == null ? "" : ", flat \"" + newView + "\"", touched);
 
             return true;
         }
@@ -700,11 +700,11 @@ namespace Civil3D_commands.FaceArr
             Editor ed, FacingWallDefinition def, List<FacingWallRowDefinition> removed)
         {
             int current = def.RowCount;
-            int wanted = AskInt(ed, "Количество рядов", current);
+            int wanted = AskInt(ed, "Number of rows", current);
 
             if (wanted <= 0)
             {
-                ed.WriteMessage("\nРядов должно быть не меньше одного.");
+                ed.WriteMessage("\nThere must be at least one row.");
                 return false;
             }
 
@@ -748,7 +748,7 @@ namespace Civil3D_commands.FaceArr
                 def.Rows.Add(back);
             }
 
-            ed.WriteMessage("\nРядов: {0} -> {1}, верх стены {2:F3}.",
+                ed.WriteMessage("\nRows: {0} -> {1}, wall top {2:F3}.",
                 current, def.RowCount,
                 def.BaseElevation + def.RowCount * def.BlockHeight);
 
@@ -769,13 +769,13 @@ namespace Civil3D_commands.FaceArr
             bool forward = def.LayoutForward();
 
             var opts = new PromptKeywordOptions(
-                string.Format("\nНаправление раскладки (сейчас {0})",
-                              forward ? "по ходу пикетажа" : "против хода пикетажа"));
+                string.Format("\nLayout direction (currently {0})",
+                              forward ? "along the stationing" : "against the stationing"));
 
             // Латиницей только глобальное имя: второй и третий параметры обязаны
             // быть тем самым русским словом, которое показано пользователю.
-            opts.Keywords.Add("Forward", "Прямое", "Прямое");
-            opts.Keywords.Add("Back", "Обратное", "Обратное");
+            opts.Keywords.Add("Forward", "Forward", "Forward");
+            opts.Keywords.Add("Back", "Backward", "Backward");
             opts.Keywords.Default = forward ? "Forward" : "Back";   // глобальное имя
             opts.AllowNone = true;
 
@@ -785,16 +785,16 @@ namespace Civil3D_commands.FaceArr
             bool wanted = res.StringResult == "Forward";
             if (wanted == forward)
             {
-                ed.WriteMessage("\nНаправление не изменено.");
+                ed.WriteMessage("\nDirection unchanged.");
                 return false;
             }
 
             def.ReverseLayout();
 
             ed.WriteMessage(
-                "\nРаскладка идёт {0}; якорь {1:F3}, дальняя граница {2:F3}." +
-                "\nПоловинчатые блоки переехали на другой конец рядов.",
-                wanted ? "по ходу пикетажа" : "против хода пикетажа",
+                "\nThe layout runs {0}; anchor {1:F3}, far boundary {2:F3}." +
+                "\nHalf blocks moved to the other end of the rows.",
+                wanted ? "along the stationing" : "against the stationing",
                 def.LayoutStartStation, def.LayoutEndStation);
 
             return true;
@@ -813,15 +813,15 @@ namespace Civil3D_commands.FaceArr
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
                 ed.WriteMessage(
-                    "\nСейчас: верх «{0}», низ «{1}».",
+                    "\nCurrently: top \"{0}\", bottom \"{1}\".",
                     ProfileName(tr, def.TopProfileId), ProfileName(tr, def.BottomProfileId));
                 tr.Commit();
             }
 
-            var opts = new PromptKeywordOptions("\nКакой профиль");
-            opts.Keywords.Add("Top", "Верх", "Верх");
-            opts.Keywords.Add("Bottom", "Низ", "Низ");
-            opts.Keywords.Add("Clear", "Снять", "Снять");
+            var opts = new PromptKeywordOptions("\nWhich profile");
+            opts.Keywords.Add("Top", "Top", "Top");
+            opts.Keywords.Add("Bottom", "Bottom", "Bottom");
+            opts.Keywords.Add("Clear", "Clear", "Clear");
             opts.Keywords.Default = "Top";   // глобальное имя
             opts.AllowNone = true;
 
@@ -832,7 +832,7 @@ namespace Civil3D_commands.FaceArr
             {
                 if (!def.HasProfiles())
                 {
-                    ed.WriteMessage("\nПрофили и так не заданы.");
+                    ed.WriteMessage("\nThe profiles are already not set.");
                     return false;
                 }
 
@@ -840,8 +840,8 @@ namespace Civil3D_commands.FaceArr
                 def.BottomProfileId = ObjectId.Null;
 
                 ed.WriteMessage(
-                    "\nПрофили сняты. Разрывы, которые они поставили, останутся" +
-                    " до следующего MSE_FacingByProfile — стена сама себя не пересчитывает.");
+                    "\nProfiles cleared. The breaks they placed remain" +
+                    " until the next MSE_FacingByProfile - the wall does not recalculate itself.");
                 return true;
             }
 
@@ -849,16 +849,16 @@ namespace Civil3D_commands.FaceArr
 
             ObjectId id;
             if (!AskProfile(ed, top
-                    ? "\nПрофиль ВЕРХА — ниже него должна остаться стена"
-                    : "\nПрофиль НИЗА — выше него должна остаться стена", out id))
+                    ? "\nTOP profile - the wall must stay below it"
+                    : "\nBOTTOM profile - the wall must stay above it", out id))
                 return false;
 
             if (top) def.TopProfileId = id;
             else def.BottomProfileId = id;
 
             ed.WriteMessage(
-                "\nПрофиль {0} {1}. Пересчитать стену: MSE_FacingByProfile.",
-                top ? "верха" : "низа", id.IsNull ? "снят" : "задан");
+                "\nProfile {0} {1}. Recalculate the wall: MSE_FacingByProfile.",
+                top ? "top" : "bottom", id.IsNull ? "cleared" : "set");
 
             return true;
         }
@@ -890,19 +890,19 @@ namespace Civil3D_commands.FaceArr
             if (!AskBaseElevation(
                     ed, db, def.LayoutLowStation(), def.LayoutHighStation(), out elevation))
             {
-                ed.WriteMessage("\nОтметка не изменена.");
+                ed.WriteMessage("\nElevation unchanged.");
                 return false;
             }
 
             if (Math.Abs(elevation - current) < 1e-9)
             {
-                ed.WriteMessage("\nОтметка не изменена.");
+                ed.WriteMessage("\nElevation unchanged.");
                 return false;
             }
 
             def.BaseElevation = elevation;
 
-            ed.WriteMessage("\nОтметка низа: {0:F3} -> {1:F3}.", current, elevation);
+                ed.WriteMessage("\nBottom elevation: {0:F3} -> {1:F3}.", current, elevation);
             return true;
         }
 
@@ -927,8 +927,8 @@ namespace Civil3D_commands.FaceArr
             if (names.Count == 0)
             {
                 ed.WriteMessage(
-                    "\nВ определении «{0}» нет обычных блоков — " +
-                    "на виде профиля показать его нечем.", mvName);
+                    "\nThe definition \"{0}\" has no ordinary blocks - " +
+                    "there is nothing to show it with in the profile view.", mvName);
                 return null;
             }
 
@@ -964,12 +964,12 @@ namespace Civil3D_commands.FaceArr
         private static bool ChangeSetback(Editor ed, FacingWallDefinition def)
         {
             ed.WriteMessage(
-                "\nОтскок сейчас: {0:F3} (смещение верхнего ряда: {1:F3}).",
+                "\nSetback now: {0:F3} (top row offset: {1:F3}).",
                 def.RowSetback,
                 def.RowSetback * Math.Max(def.RowCount - 1, 0));
 
             var opts = new PromptDoubleOptions(
-                "\nОтскок на каждый ряд (0 — стена вертикальная, минус — наклон в другую сторону)")
+                "\nSetback per row (0 - vertical wall, negative - lean the other way)")
             {
                 DefaultValue = def.RowSetback,
                 UseDefaultValue = true,
@@ -1011,9 +1011,9 @@ namespace Civil3D_commands.FaceArr
             ObjectId controllerId = SelectController(doc);
             if (controllerId.IsNull) return;
 
-            var opts = new PromptKeywordOptions("\nТаблички");
-            opts.Keywords.Add("Build", "Построить", "Построить");
-            opts.Keywords.Add("Delete", "Удалить", "Удалить");
+            var opts = new PromptKeywordOptions("\nTables");
+            opts.Keywords.Add("Build", "Build", "Build");
+            opts.Keywords.Add("Delete", "Delete", "Delete");
             opts.Keywords.Default = "Build";   // глобальное имя, не подпись
             opts.AllowNone = true;
 
@@ -1032,7 +1032,7 @@ namespace Civil3D_commands.FaceArr
                     FacingWallDefinition def = FacingWallController.Load(controllerId, tr);
                     if (def == null)
                     {
-                        ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                        ed.WriteMessage("\nFailed to read the controller.");
                         tr.Commit();
                         return;
                     }
@@ -1055,20 +1055,20 @@ namespace Civil3D_commands.FaceArr
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка построения табличек: " + ex.Message);
+                ed.WriteMessage("\nTable build error: " + ex.Message);
                 return;
             }
 
             if (remove)
-                ed.WriteMessage("\nТаблички удалены.");
+                ed.WriteMessage("\nTables deleted.");
             else if (done)
                 ed.WriteMessage(
-                    "\nТаблички построены слева от вида профиля. Блоков всего: {0}." +
-                    "\nДальше они обновляются сами при каждом перестроении массива.", total);
+                    "\nTables built to the left of the profile view. Total blocks: {0}." +
+                    "\nFrom now on they update by themselves on every array rebuild.", total);
             else
                 ed.WriteMessage(
-                    "\nТаблички не построены: вид профиля не найден или ещё не отрисован." +
-                    "\nПокажите вид на экране и повторите команду.");
+                    "\nTables not built: the profile view was not found or is not drawn yet." +
+                    "\nShow the view on screen and repeat the command.");
 
             ed.Regen();
         }
@@ -1096,9 +1096,9 @@ namespace Civil3D_commands.FaceArr
             ObjectId controllerId = SelectController(doc);
             if (controllerId.IsNull) return;
 
-            var opts = new PromptKeywordOptions("\nРазрыв в ряду");
-            opts.Keywords.Add("Add", "Добавить", "Добавить");
-            opts.Keywords.Add("Clear", "Очистить", "Очистить");
+            var opts = new PromptKeywordOptions("\nGap in a row");
+            opts.Keywords.Add("Add", "Add", "Add");
+            opts.Keywords.Add("Clear", "Clear", "Clear");
             opts.Keywords.Default = "Add";   // глобальное имя, не подпись
             opts.AllowNone = true;
 
@@ -1116,24 +1116,24 @@ namespace Civil3D_commands.FaceArr
             if (!clear)
             {
                 Point3d p1, p2;
-                if (!AskPoint(ed, "\nНачало разрыва (в виде профиля или в плане)", out p1)) return;
-                if (!AskPoint(ed, "\nКонец разрыва", out p2)) return;
+                if (!AskPoint(ed, "\nGap start (in the profile view or in plan)", out p1)) return;
+                if (!AskPoint(ed, "\nGap end", out p2)) return;
 
                 if (!ToStations(doc, controllerId, p1, p2, out from, out to))
                 {
                     ed.WriteMessage(
-                        "\nТочки не попали ни в вид профиля, ни на трассу — разрыв не создан." +
-                        "\nЩёлкайте внутри сетки вида профиля либо рядом с осью в плане.");
+                        "\nThe points are neither in the profile view nor on the alignment - gap not created." +
+                        "\nClick inside the profile view grid or near the alignment in plan.");
                     return;
                 }
 
                 if (Math.Abs(to - from) < 1e-6)
                 {
-                    ed.WriteMessage("\nНулевая длина разрыва — ничего не изменено.");
+                    ed.WriteMessage("\nZero gap length - nothing changed.");
                     return;
                 }
 
-                ed.WriteMessage("\nРазрыв {0:F3} .. {1:F3}.", Math.Min(from, to), Math.Max(from, to));
+                ed.WriteMessage("\nGap {0:F3} .. {1:F3}.", Math.Min(from, to), Math.Max(from, to));
             }
 
             int touched = 0;
@@ -1146,7 +1146,7 @@ namespace Civil3D_commands.FaceArr
                     FacingWallDefinition def = FacingWallController.Load(controllerId, tr);
                     if (def == null)
                     {
-                        ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                        ed.WriteMessage("\nFailed to read the controller.");
                         tr.Commit();
                         return;
                     }
@@ -1197,16 +1197,16 @@ namespace Civil3D_commands.FaceArr
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка правки разрывов: " + ex.Message);
+                ed.WriteMessage("\nGap edit error: " + ex.Message);
                 return;
             }
 
             ed.WriteMessage(clear
-                ? string.Format("\nРазрывы сняты в рядах: {0}.", touched)
-                : string.Format("\nРазрыв добавлен в рядах: {0}.", touched));
+                ? string.Format("\nGaps removed in rows: {0}.", touched)
+                : string.Format("\nGap added in rows: {0}.", touched));
 
             if (touched == 0)
-                ed.WriteMessage("\nПодходящих рядов не нашлось — проверьте номер ряда.");
+                ed.WriteMessage("\nNo suitable rows found - check the row number.");
 
             ed.Regen();
         }
@@ -1217,14 +1217,14 @@ namespace Civil3D_commands.FaceArr
             rowIndex = -1;
 
             var opts = new PromptIntegerOptions(
-                "\nНомер ряда (0 — нижний)")
+                "\nRow number (0 - bottom)")
             {
                 AllowNegative = false,
                 AllowZero = true,
                 DefaultValue = 0,
                 UseDefaultValue = true
             };
-            opts.Keywords.Add("All", "Все", "Все");
+            opts.Keywords.Add("All", "All", "All");
             opts.AppendKeywordsToMessage = true;
 
             PromptIntegerResult res = ed.GetInteger(opts);
@@ -1324,14 +1324,14 @@ namespace Civil3D_commands.FaceArr
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
                     ed.WriteMessage(
-                        "\nЗапомнены профили: верх «{0}», низ «{1}».",
+                        "\nProfiles remembered: top \"{0}\", bottom \"{1}\".",
                         ProfileName(tr, topId), ProfileName(tr, bottomId));
                     tr.Commit();
                 }
 
-                var kw = new PromptKeywordOptions("\nПрофили");
-                kw.Keywords.Add("Keep", "Прежние", "Прежние");
-                kw.Keywords.Add("Pick", "Выбрать", "Выбрать");
+                var kw = new PromptKeywordOptions("\nProfiles");
+                kw.Keywords.Add("Keep", "Keep", "Keep");
+                kw.Keywords.Add("Pick", "Pick", "Pick");
                 kw.Keywords.Default = "Keep";   // глобальное имя, не подпись
                 kw.AllowNone = true;
 
@@ -1345,13 +1345,13 @@ namespace Civil3D_commands.FaceArr
                 // Профилей два, и оба необязательны: стену подрезает верхний,
                 // а нижний выбивает нижние ряды там, где земля поднялась выше
                 // их низа. Задать можно любой один — или оба сразу.
-                if (!AskProfile(ed, "\nПрофиль ВЕРХА — ниже него должна остаться стена", out topId)) return;
-                if (!AskProfile(ed, "\nПрофиль НИЗА — выше него должна остаться стена", out bottomId)) return;
+                if (!AskProfile(ed, "\nTOP profile - the wall must stay below it", out topId)) return;
+                if (!AskProfile(ed, "\nBOTTOM profile - the wall must stay above it", out bottomId)) return;
             }
 
             if (topId.IsNull && bottomId.IsNull)
             {
-                ed.WriteMessage("\nНи одного профиля не задано — нечего подрезать.");
+                ed.WriteMessage("\nNo profiles set - nothing to trim.");
                 return;
             }
 
@@ -1363,9 +1363,9 @@ namespace Civil3D_commands.FaceArr
                 // ради чего команда и переделана: стена с несколькими возвышениями
                 // («горбами») иначе обрывалась на первом же провале.
                 var modeOpts = new PromptKeywordOptions(
-                    "\nГде профиль ниже стены");
-                modeOpts.Keywords.Add("Gaps", "Разрыв", "Разрыв");
-                modeOpts.Keywords.Add("Trim", "Оборвать", "Оборвать");
+                    "\nWhere the profile is below the wall");
+                modeOpts.Keywords.Add("Gaps", "Gaps", "Gaps");
+                modeOpts.Keywords.Add("Trim", "Trim", "Trim");
                 modeOpts.Keywords.Default = "Gaps";   // глобальное имя, не подпись
                 modeOpts.AllowNone = true;
 
@@ -1379,8 +1379,8 @@ namespace Civil3D_commands.FaceArr
                 // выбивает блоки из СЕРЕДИНЫ: земля поднимается там, где ей
                 // угодно. Выразить это обрывом нельзя, поэтому режим не спрашиваем.
                 ed.WriteMessage(
-                    "\nС профилем низа ряды режутся разрывами: обрыв умеет отрезать" +
-                    " только хвост, а земля поднимается и посреди стены.");
+                    "\nWith a bottom profile the rows are cut by gaps: trimming can only cut off" +
+                    " the tail, while the ground also rises in the middle of the wall.");
             }
 
             int shortened = 0;
@@ -1404,7 +1404,7 @@ namespace Civil3D_commands.FaceArr
 
                     if (topProfile == null && bottomProfile == null)
                     {
-                        ed.WriteMessage("\nНе удалось открыть профиль.");
+                        ed.WriteMessage("\nFailed to open the profile.");
                         tr.Commit();
                         return;
                     }
@@ -1471,36 +1471,36 @@ namespace Civil3D_commands.FaceArr
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка подрезки: " + ex.Message);
+                ed.WriteMessage("\nTrim error: " + ex.Message);
                 return;
             }
 
             if (added > 0)
-                ed.WriteMessage("\nДобавлено рядов под профиль верха: {0}.", added);
+                ed.WriteMessage("\nRows added under the top profile: {0}.", added);
 
             ed.WriteMessage(
-                "\nРядов: {0}, изменено: {1}, пустых: {2}{3}.",
+                "\nRows: {0}, changed: {1}, empty: {2}{3}.",
                 total, shortened, emptied,
-                leaveGaps ? ", разрывов: " + gaps : string.Empty);
+                leaveGaps ? ", gaps: " + gaps : string.Empty);
 
             if (kept > 0)
-                ed.WriteMessage("\nРучных разрывов сохранено: {0}.", kept);
+                ed.WriteMessage("\nManual gaps kept: {0}.", kept);
 
             if (coverage != null) ed.WriteMessage(coverage);
 
             if (emptied == total && total > 0)
                 ed.WriteMessage(
-                    "\nМежду профилями не поместился ни один блок. Проверьте, что" +
-                    " профиль верха выше отметки низа стены, а профиль низа — ниже" +
-                    " её верха.");
+                    "\nNot a single block fit between the profiles. Check that" +
+                    " the top profile is above the wall bottom elevation, and the bottom profile is below" +
+                    " the wall top.");
             else if (emptied > 0)
                 ed.WriteMessage(
-                    "\nПустые ряды не удалены: команда считает от границ раскладки, " +
-                    "и с другим профилем они вернутся. Убрать совсем — MSE_FacingEdit.");
+                    "\nEmpty rows were not removed: the command counts from the layout boundaries, " +
+                    "and with another profile they will return. To remove them completely use MSE_FacingEdit.");
 
             ed.WriteMessage(
-                "\nПрофили запомнены: следующий запуск предложит их же." +
-                "\nГраницы разрывов правятся ручками красных отрезков в виде профиля.");
+                "\nProfiles remembered: the next run will offer the same ones." +
+                "\nGap boundaries are edited with the grips of the red segments in the profile view.");
 
             ed.Regen();
         }
@@ -1515,7 +1515,7 @@ namespace Civil3D_commands.FaceArr
         private static string ProfileName(Transaction tr, ObjectId id)
         {
             Profile profile = OpenProfile(tr, id);
-            return profile == null ? "не задан" : profile.Name;
+            return profile == null ? "not set" : profile.Name;
         }
 
         /// <summary>
@@ -1532,10 +1532,10 @@ namespace Civil3D_commands.FaceArr
             double hi = def.LayoutHighStation();
 
             var text = new System.Text.StringBuilder();
-            text.AppendFormat("\nРаскладка {0:F3}..{1:F3}", lo, hi);
+            text.AppendFormat("\nLayout {0:F3}..{1:F3}", lo, hi);
 
-            AppendCoverage(text, "верх", topProfile, lo, hi);
-            AppendCoverage(text, "низ", bottomProfile, lo, hi);
+            AppendCoverage(text, "top", topProfile, lo, hi);
+            AppendCoverage(text, "bottom", bottomProfile, lo, hi);
 
             return text.ToString();
         }
@@ -1548,10 +1548,10 @@ namespace Civil3D_commands.FaceArr
             double from = profile.StartingStation;
             double to = profile.EndingStation;
 
-            text.AppendFormat("\n  профиль {0}: {1:F3}..{2:F3}", what, from, to);
+            text.AppendFormat("\n  profile {0}: {1:F3}..{2:F3}", what, from, to);
 
             if (from > lo + 1e-6 || to < hi - 1e-6)
-                text.Append(" — короче раскладки; за его пределами стена строится без подрезки");
+                text.Append(" - shorter than the layout; beyond its limits the wall is built without trimming");
         }
 
         /// <summary>
@@ -1841,9 +1841,9 @@ namespace Civil3D_commands.FaceArr
             profileId = ObjectId.Null;
 
             var opts = new PromptEntityOptions(message + " ");
-            opts.SetRejectMessage("\nНужен профиль (Profile).");
+            opts.SetRejectMessage("\nA profile (Profile) is required.");
             opts.AddAllowedClass(typeof(Profile), true);
-            opts.Keywords.Add("Skip", "Пропустить", "Пропустить");
+            opts.Keywords.Add("Skip", "Skip", "Skip");
             opts.AllowNone = true;
             opts.AppendKeywordsToMessage = true;
 
@@ -1898,7 +1898,7 @@ namespace Civil3D_commands.FaceArr
                 FacingWallDefinition loaded = FacingWallController.Load(controllerId, tr);
                 if (loaded == null)
                 {
-                    ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                    ed.WriteMessage("\nFailed to read the controller.");
                     tr.Commit();
                     return;
                 }
@@ -1907,14 +1907,14 @@ namespace Civil3D_commands.FaceArr
                 tr.Commit();
             }
 
-            ed.WriteMessage("\nТекущая поправка: {0:F2}°.", current * 180.0 / Math.PI);
+            ed.WriteMessage("\nCurrent correction: {0:F2}°.", current * 180.0 / Math.PI);
 
-            var opts = new PromptKeywordOptions("\nПовернуть блоки");
-            opts.Keywords.Add("Flip", "Развернуть180", "Развернуть180");
-            opts.Keywords.Add("Left", "Влево90", "Влево90");
-            opts.Keywords.Add("Right", "Вправо90", "Вправо90");
-            opts.Keywords.Add("Angle", "Угол", "Угол");
-            opts.Keywords.Add("Reset", "Сбросить", "Сбросить");
+            var opts = new PromptKeywordOptions("\nRotate blocks");
+            opts.Keywords.Add("Flip", "Flip180", "Flip180");
+            opts.Keywords.Add("Left", "Left90", "Left90");
+            opts.Keywords.Add("Right", "Right90", "Right90");
+            opts.Keywords.Add("Angle", "Angle", "Angle");
+            opts.Keywords.Add("Reset", "Reset", "Reset");
             opts.Keywords.Default = "Flip";
             opts.AllowNone = true;
 
@@ -1929,7 +1929,7 @@ namespace Civil3D_commands.FaceArr
                 case "Reset": offset = 0.0; break;
 
                 case "Angle":
-                    double deg = AskDouble(ed, "Поправка, градусы", 0.0, true);
+                    double deg = AskDouble(ed, "Correction, degrees", 0.0, true);
                     offset = deg * Math.PI / 180.0;
                     break;
 
@@ -1954,12 +1954,12 @@ namespace Civil3D_commands.FaceArr
                     tr.Commit();
                 }
 
-                ed.WriteMessage("\nПоправка: {0:F2}°. Массив перестроен.",
+                ed.WriteMessage("\nCorrection: {0:F2}°. Array rebuilt.",
                     offset * 180.0 / Math.PI);
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка поворота: " + ex.Message);
+                ed.WriteMessage("\nRotation error: " + ex.Message);
             }
 
             ed.Regen();
@@ -1981,7 +1981,7 @@ namespace Civil3D_commands.FaceArr
             Database db = doc.Database;
             Editor ed = doc.Editor;
 
-            var opts = new PromptEntityOptions("\nВыберите блок массива в плане: ");
+            var opts = new PromptEntityOptions("\nSelect an array block in plan: ");
             PromptEntityResult res = ed.GetEntity(opts);
             if (res.Status != PromptStatus.OK) return;
 
@@ -2005,7 +2005,7 @@ namespace Civil3D_commands.FaceArr
 
                 if (def == null)
                 {
-                    ed.WriteMessage("\nЭто не блок массива облицовки.");
+                    ed.WriteMessage("\nThis is not a facing array block.");
                     tr.Commit();
                     return;
                 }
@@ -2017,28 +2017,28 @@ namespace Civil3D_commands.FaceArr
                 double tangent;
                 bool haveTangent = FacingWallBuilder.TryTangentAngle(alignment, station, out tangent);
 
-                ed.WriteMessage("\n=== FACINGWALL: угол блока ===");
-                ed.WriteMessage("\nРяд ......................... {0}", row.RowIndex);
-                ed.WriteMessage("\nПикет центра блока .......... {0:F3}", station);
-                ed.WriteMessage("\nПоворот блока ............... {0:F3}°", Deg(actual));
+                ed.WriteMessage("\n=== FACINGWALL: block angle ===");
+                ed.WriteMessage("\nRow ......................... {0}", row.RowIndex);
+                ed.WriteMessage("\nBlock center station ........ {0:F3}", station);
+                ed.WriteMessage("\nBlock rotation .............. {0:F3}°", Deg(actual));
 
                 if (haveTangent)
                 {
-                    ed.WriteMessage("\nНаправление оси ............. {0:F3}°", Deg(tangent));
-                    ed.WriteMessage("\nРазница блок минус ось ...... {0:F3}°",
+                    ed.WriteMessage("\nAlignment direction ......... {0:F3}°", Deg(tangent));
+                    ed.WriteMessage("\nBlock minus alignment ....... {0:F3}°",
                         Deg(Normalize(actual - tangent)));
                 }
                 else
                 {
-                    ed.WriteMessage("\nНаправление оси ............. не определено");
+                    ed.WriteMessage("\nAlignment direction ......... undefined");
                 }
 
-                ed.WriteMessage("\nЗаданная поправка ........... {0:F3}°",
+                ed.WriteMessage("\nSpecified correction ........ {0:F3}°",
                     Deg(def.BlockRotationOffset));
                 ed.WriteMessage(
-                    "\n\nЕсли разница одинакова у блоков на прямой и на кривой — " +
-                    "это постоянная ошибка, лечится MSE_FacingRotate. Если на " +
-                    "кривой она другая — дело в способе построения, сообщите оба числа.");
+                    "\n\nIf the difference is the same for blocks on a straight and on a curve - " +
+                    "it is a constant error, fixed by MSE_FacingRotate. If on a " +
+                    "curve it differs - it is down to the build method, report both numbers.");
 
                 tr.Commit();
             }
@@ -2091,7 +2091,7 @@ namespace Civil3D_commands.FaceArr
 
             var pick = new PromptSelectionOptions
             {
-                MessageForAdding = "\nВыберите блоки для замены (в плане или на профиле)"
+                MessageForAdding = "\nSelect blocks to replace (in plan or on the profile)"
             };
 
             PromptSelectionResult sel = ed.GetSelection(pick);
@@ -2109,23 +2109,23 @@ namespace Civil3D_commands.FaceArr
 
             if (loaded == null)
             {
-                ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                ed.WriteMessage("\nFailed to read the controller.");
                 return;
             }
 
             if (mvNames.Count == 0)
             {
-                ed.WriteMessage("\nВ чертеже нет определений многовидовых блоков.");
+                ed.WriteMessage("\nNo multi-view block definitions in the drawing.");
                 return;
             }
 
-            string picked = SelectFromListUI("Блок-заменитель", mvNames, null);
-            if (picked == null) { ed.WriteMessage("\nОтменено."); return; }
+            string picked = SelectFromListUI("Replacement block", mvNames, null);
+            if (picked == null) { ed.WriteMessage("\nCancelled."); return; }
 
-            double width = AskDouble(ed, "Длина блока-заменителя", loaded.BlockWidth);
+            double width = AskDouble(ed, "Replacement block length", loaded.BlockWidth);
             if (width <= 0.0)
             {
-                ed.WriteMessage("\nДлина должна быть положительной.");
+                ed.WriteMessage("\nThe length must be positive.");
                 return;
             }
 
@@ -2136,7 +2136,7 @@ namespace Civil3D_commands.FaceArr
             string customView = null;
             if (loaded.ProjectionMode == FacingWallProjectionMode.Block2d)
                 customView = AskViewBlock(
-                    ed, db, "Плоский блок для вида профиля — заменитель «" + picked + "»",
+                    ed, db, "Flat block for the profile view - replacement \"" + picked + "\"",
                     picked, loaded.GetCustomViewBlock(picked));
 
             int added = 0;
@@ -2182,17 +2182,17 @@ namespace Civil3D_commands.FaceArr
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка замены: " + ex.Message);
+                ed.WriteMessage("\nReplacement error: " + ex.Message);
                 return;
             }
 
             if (added == 0)
                 ed.WriteMessage(
-                    "\nСреди выбранного нет блоков этого массива. " +
-                    "В режиме «Многовидовой» проекции создаёт Civil, и опознать " +
-                    "их нельзя — выбирайте блоки в плане.");
+                    "\nNone of the selected objects are blocks of this array. " +
+                    "In \"Multi-view\" mode Civil creates the projections and they cannot " +
+                    "be recognized - select blocks in plan.");
             else
-                ed.WriteMessage("\nЗаменено мест: {0}. Ряды пересобраны.", added);
+                ed.WriteMessage("\nPlaces replaced: {0}. Rows reassembled.", added);
 
             ed.Regen();
         }
@@ -2322,7 +2322,7 @@ namespace Civil3D_commands.FaceArr
                 loaded = FacingWallController.Load(controllerId, tr);
                 if (loaded == null)
                 {
-                    ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                    ed.WriteMessage("\nFailed to read the controller.");
                     tr.Commit();
                     return;
                 }
@@ -2340,19 +2340,19 @@ namespace Civil3D_commands.FaceArr
                 halfViewBlocks = FacingWallBuilder.GetViewBlockNames(db, tr, halfMvName);
                 halfFrontBlock = FacingWallBuilder.GetFrontViewBlockName(db, tr, halfMvName);
 
-                ed.WriteMessage("\nТекущий режим: {0}", ModeLabel(current));
+                ed.WriteMessage("\nCurrent mode: {0}", ModeLabel(current));
                 if (current == FacingWallProjectionMode.Block2d)
-                    ed.WriteMessage("  (целый «{0}», половинчатый «{1}»)",
-                        currentView ?? "авто", currentHalfView ?? "авто");
+                    ed.WriteMessage("  (whole \"{0}\", half \"{1}\")",
+                        currentView ?? "auto", currentHalfView ?? "auto");
 
                 tr.Commit();
             }
 
             // 2. Новый режим.
-            var opts = new PromptKeywordOptions("\nОтображение на виде профиля");
-            opts.Keywords.Add("Outline", "Контур", "Контур");
-            opts.Keywords.Add("MvBlock", "Многовидовой", "Многовидовой");
-            opts.Keywords.Add("Block2d", "Плоский", "Плоский");
+            var opts = new PromptKeywordOptions("\nDisplay in the profile view");
+            opts.Keywords.Add("Outline", "Outline", "Outline");
+            opts.Keywords.Add("MvBlock", "MultiView", "MultiView");
+            opts.Keywords.Add("Block2d", "Flat", "Flat");
             opts.Keywords.Default = current.ToString();
             opts.AllowNone = true;
 
@@ -2381,39 +2381,39 @@ namespace Civil3D_commands.FaceArr
                 if (viewBlocks.Count == 0)
                 {
                     ed.WriteMessage(
-                        "\nВ определении '{0}' не нашлось обычных блоков. " +
-                        "Режим не изменён.", mvName);
+                        "\nIn the definition '{0}' no ordinary blocks were found. " +
+                        "Mode unchanged.", mvName);
                     return;
                 }
 
                 viewBlockName = SelectFromListUI(
-                    "Плоский блок для вида профиля — целый",
+                    "Flat block for the profile view - whole",
                     viewBlocks, currentView ?? frontBlock);
 
-                if (viewBlockName == null) { ed.WriteMessage("\nОтменено."); return; }
+                if (viewBlockName == null) { ed.WriteMessage("\nCancelled."); return; }
 
                 if (frontBlock != null && viewBlockName == frontBlock)
-                    ed.WriteMessage("\nВыбран блок вида спереди — то, что нужно для фасада.");
+                    ed.WriteMessage("\nA front-view block was selected - just what the elevation view needs.");
 
                 if (string.IsNullOrEmpty(halfMvName))
                 {
                     ed.WriteMessage(
-                        "\nПоловинчатый блок массиву не задан — половинки не ставятся " +
-                        "(задаётся командой MSE_FacingEdit).");
+                        "\nNo half block is set for the array - halves are not placed " +
+                        "(set with the MSE_FacingEdit command).");
                 }
                 else if (halfViewBlocks.Count == 0)
                 {
                     ed.WriteMessage(
-                        "\nВ определении половинки '{0}' не нашлось обычных блоков — " +
-                        "на виде профиля показать её нечем.", halfMvName);
+                        "\nIn the half definition '{0}' no ordinary blocks were found - " +
+                        "there is nothing to show it with in the profile view.", halfMvName);
                 }
                 else
                 {
                     halfViewBlockName = SelectFromListUI(
-                        "Плоский блок для вида профиля — половинчатый",
+                        "Flat block for the profile view - half",
                         halfViewBlocks, currentHalfView ?? halfFrontBlock);
 
-                    if (halfViewBlockName == null) { ed.WriteMessage("\nОтменено."); return; }
+                    if (halfViewBlockName == null) { ed.WriteMessage("\nCancelled."); return; }
 
                     askedHalf = true;
                 }
@@ -2424,7 +2424,7 @@ namespace Civil3D_commands.FaceArr
                 {
                     string answer = AskViewBlock(
                         ed, db,
-                        "Плоский блок для вида профиля — заменитель «" + customMv + "»",
+                        "Flat block for the profile view - replacement \"" + customMv + "\"",
                         customMv, loaded.GetCustomViewBlock(customMv));
 
                     if (answer != null) customViews[customMv] = answer;
@@ -2467,11 +2467,11 @@ namespace Civil3D_commands.FaceArr
                     tr.Commit();
                 }
 
-                ed.WriteMessage("\nРежим: {0}. Проекции перестроены.", ModeLabel(mode));
+                ed.WriteMessage("\nMode: {0}. Projections rebuilt.", ModeLabel(mode));
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nОшибка смены режима: " + ex.Message);
+                ed.WriteMessage("\nMode change error: " + ex.Message);
                 return;
             }
 
@@ -2510,13 +2510,13 @@ namespace Civil3D_commands.FaceArr
 
             if (def == null)
             {
-                ed.WriteMessage("\nНе удалось прочитать контроллер.");
+                ed.WriteMessage("\nFailed to read the controller.");
                 return;
             }
 
             if (def.ProjectionMode != FacingWallProjectionMode.MvBlock)
                 ed.WriteMessage(
-                    "\nВнимание: режим массива — «{0}». Проекции лягут поверх него.",
+                    "\nWarning: the array mode is \"{0}\". The projections will lie over it.",
                     ModeLabel(def.ProjectionMode));
 
             FacingWallCivilProjection.Launch(doc, controllerId, def);
@@ -2526,9 +2526,9 @@ namespace Civil3D_commands.FaceArr
         {
             switch (mode)
             {
-                case FacingWallProjectionMode.MvBlock: return "многовидовой блок";
-                case FacingWallProjectionMode.Block2d: return "плоский блок";
-                default: return "контур";
+                case FacingWallProjectionMode.MvBlock: return "multi-view block";
+                case FacingWallProjectionMode.Block2d: return "flat block";
+                default: return "outline";
             }
         }
 
@@ -2546,16 +2546,16 @@ namespace Civil3D_commands.FaceArr
             Database db = doc.Database;
             Editor ed = doc.Editor;
 
-            ed.WriteMessage("\n=== FACINGWALL: диагностика ===");
+            ed.WriteMessage("\n=== FACINGWALL: diagnostics ===");
             ed.WriteMessage("\nOverrule.Overruling ......... {0}", Overrule.Overruling);
-            ed.WriteMessage("\nОверрул зарегистрирован ..... {0}", FacingWallGrips.IsRegistered);
-            ed.WriteMessage("\nВызовов IsApplicable ........ {0}", FacingWallGrips.IsApplicableCalls);
+            ed.WriteMessage("\nOverrule registered ......... {0}", FacingWallGrips.IsRegistered);
+            ed.WriteMessage("\nIsApplicable calls .......... {0}", FacingWallGrips.IsApplicableCalls);
             ed.WriteMessage("\nMoveGripPointsAt (GripData) . {0}", FacingWallGrips.GripDataMoveCalls);
             ed.WriteMessage("\nMoveGripPointsAt (Point3d) .. {0}", FacingWallGrips.LegacyMoveCalls);
-            ed.WriteMessage("\nРядов сдвинуто .............. {0}", FacingWallGrips.RowMoves);
-            ed.WriteMessage("\nПоследнее действие .......... {0}", FacingWallGrips.LastAction);
-            ed.WriteMessage("\nПоследняя ошибка ............ {0}",
-                FacingWallGrips.LastError ?? "(нет)");
+            ed.WriteMessage("\nRows moved .................. {0}", FacingWallGrips.RowMoves);
+            ed.WriteMessage("\nLast action ................. {0}", FacingWallGrips.LastAction);
+            ed.WriteMessage("\nLast error .................. {0}",
+                FacingWallGrips.LastError ?? "(none)");
 
             foreach (string sv in new[] { "GRIPS", "GRIPOBJLIMIT", "GRIPSIZE" })
             {
@@ -2567,7 +2567,7 @@ namespace Civil3D_commands.FaceArr
             }
 
             var opts = new PromptEntityOptions(
-                "\n\nВыберите контроллер или отрезок-ручку ряда: ");
+                "\n\nSelect a controller or a row grip segment: ");
             PromptEntityResult res = ed.GetEntity(opts);
             if (res.Status != PromptStatus.OK) return;
 
@@ -2580,22 +2580,22 @@ namespace Civil3D_commands.FaceArr
                 int taggedRow;
                 if (FacingWallProjection.TryReadGripTag(ent, out taggedController, out taggedRow))
                 {
-                    ed.WriteMessage("\n\nЭто отрезок-ручка.");
-                    ed.WriteMessage("\nРяд ......................... {0}", taggedRow);
-                    ed.WriteMessage("\nКонтроллер .................. {0}", taggedController.Handle);
-                    ed.WriteMessage("\nОверрул считает его нашим ... {0}",
+                    ed.WriteMessage("\n\nThis is a grip segment.");
+                    ed.WriteMessage("\nRow ......................... {0}", taggedRow);
+                    ed.WriteMessage("\nController .................. {0}", taggedController.Handle);
+                    ed.WriteMessage("\nOverrule considers it ours .. {0}",
                         FacingWallGrips.IsRegistered);
 
                     // Числится ли отрезок в контроллере. Не числится — это копия:
                     // XData у неё та же, а модель о ней не знает, и ручки молчат.
                     FacingWallDefinition taggedDef =
                         FacingWallController.Load(taggedController, tr);
-                    ed.WriteMessage("\nЧислится в контроллере ...... {0}",
+                    ed.WriteMessage("\nListed in the controller .... {0}",
                         taggedDef != null && taggedDef.GetGripLineId(taggedRow) == res.ObjectId
-                            ? "да"
-                            : "НЕТ (копия?)");
+                            ? "yes"
+                            : "NO (copy?)");
                     ed.WriteMessage(
-                        "\n\nТяните за концы отрезка — ручки рисует сам AutoCAD.");
+                        "\n\nDrag the segment ends - AutoCAD draws the grips itself.");
                     tr.Commit();
                     return;
                 }
@@ -2603,13 +2603,13 @@ namespace Civil3D_commands.FaceArr
                 var br = ent as BlockReference;
                 if (br == null)
                 {
-                    ed.WriteMessage("\nЭто не контроллер и не отрезок-ручка.");
+                    ed.WriteMessage("\nThis is neither a controller nor a grip segment.");
                     tr.Commit();
                     return;
                 }
 
                 var blockDef = tr.GetObject(br.BlockTableRecord, OpenMode.ForRead) as BlockTableRecord;
-                ed.WriteMessage("\n\nИмя блока ................... {0}",
+                ed.WriteMessage("\n\nBlock name .................. {0}",
                     blockDef != null ? blockDef.Name : "?");
 
                 bool hasXData = FacingWallController.IsController(br);
@@ -2617,7 +2617,7 @@ namespace Civil3D_commands.FaceArr
                     FacingWallController.XAppName, hasXData);
 
                 bool hasDict = !br.ExtensionDictionary.IsNull;
-                ed.WriteMessage("\nРасширенный словарь ......... {0}", hasDict);
+                ed.WriteMessage("\nExtension dictionary ........ {0}", hasDict);
 
                 bool hasXrec = false;
                 if (hasDict)
@@ -2630,53 +2630,53 @@ namespace Civil3D_commands.FaceArr
 
                 FacingWallDefinition def;
                 FacingWallRecordStatus status = FacingWallController.Inspect(br, tr, out def);
-                ed.WriteMessage("\nСостояние записи ............ {0}", status);
-                ed.WriteMessage("\nОпределение прочитано ....... {0}", def != null);
+                ed.WriteMessage("\nRecord state ................ {0}", status);
+                ed.WriteMessage("\nDefinition read ............. {0}", def != null);
 
                 if (def == null)
                 {
-                    ed.WriteMessage("\n>>> Обрыв здесь: данные не читаются.");
+                    ed.WriteMessage("\n>>> Break here: the data cannot be read.");
                     tr.Commit();
                     return;
                 }
 
-                ed.WriteMessage("\nСвой хэндл в записи ......... {0} (фактический {1})",
-                    string.IsNullOrEmpty(def.SelfHandle) ? "нет (запись до версии 10)" : def.SelfHandle,
+                ed.WriteMessage("\nOwn handle in the record .... {0} (actual {1})",
+                    string.IsNullOrEmpty(def.SelfHandle) ? "none (record before version 10)" : def.SelfHandle,
                     br.Handle);
 
                 if (def.IsDetachedCopy)
                     ed.WriteMessage(
-                        "\n>>> Это КОПИЯ контроллера: связи сброшены, ручки отключены. " +
-                        "Лечится MSE_FacingRebuildAll.");
+                        "\n>>> This is a COPY of the controller: links reset, grips disabled. " +
+                        "Fixed by MSE_FacingRebuildAll.");
 
-                ed.WriteMessage("\nРядов ....................... {0}", def.RowCount);
+                ed.WriteMessage("\nRows ........................ {0}", def.RowCount);
                 ed.WriteMessage("\nBlockWidth / BlockHeight .... {0} / {1}",
                     def.BlockWidth, def.BlockHeight);
                 ed.WriteMessage("\nBaseElevation ............... {0}", def.BaseElevation);
 
-                ed.WriteMessage("\nAlignmentId валиден ......... {0}",
+                ed.WriteMessage("\nAlignmentId valid ........... {0}",
                     !def.AlignmentId.IsNull && def.AlignmentId.IsValid);
-                ed.WriteMessage("\nProfileViewId валиден ....... {0}",
+                ed.WriteMessage("\nProfileViewId valid ......... {0}",
                     !def.ProfileViewId.IsNull && def.ProfileViewId.IsValid);
 
                 if (def.ProfileViewId.IsNull)
                 {
-                    ed.WriteMessage("\n>>> Обрыв здесь: не сохранён вид профиля.");
+                    ed.WriteMessage("\n>>> Break here: the profile view is not saved.");
                     tr.Commit();
                     return;
                 }
 
                 var pv = tr.GetObject(def.ProfileViewId, OpenMode.ForRead) as ProfileView;
-                ed.WriteMessage("\nВид профиля открылся ........ {0}", pv != null);
+                ed.WriteMessage("\nProfile view opened ......... {0}", pv != null);
 
                 if (pv == null)
                 {
-                    ed.WriteMessage("\n>>> Обрыв здесь: вид профиля недоступен.");
+                    ed.WriteMessage("\n>>> Break here: the profile view is unavailable.");
                     tr.Commit();
                     return;
                 }
 
-                ed.WriteMessage("\n\nОтрезки-ручки по рядам:");
+                ed.WriteMessage("\n\nGrip segments by row:");
 
                 int missing = 0;
                 foreach (FacingWallRowDefinition row in def.Rows)
@@ -2690,10 +2690,10 @@ namespace Civil3D_commands.FaceArr
                     if (!ok) missing++;
 
                     ed.WriteMessage(
-                        "\n  ряд {0}: {1:F3}..{2:F3}  блоков {3}  отрезок {4}",
+                        "\n  row {0}: {1:F3}..{2:F3}  blocks {3}  segment {4}",
                         row.RowIndex, row.StartStation, row.EndStation,
                         row.BlockIds.Count,
-                        ok ? row.GripLineId.Handle.ToString() : "НЕТ");
+                        ok ? row.GripLineId.Handle.ToString() : "NO");
 
                     // Что раскладка НАМЕРЕНА поставить в этом ряду, по видам
                     // блоков. Сравнение с числом созданных объектов выше и с
@@ -2710,7 +2710,7 @@ namespace Civil3D_commands.FaceArr
                     }
 
                     ed.WriteMessage(
-                        "\n      раскладка: целых {0}, половинок {1}, замен {2}; проекций {3}",
+                        "\n      layout: whole {0}, halves {1}, replacements {2}; projections {3}",
                         whole, half, custom,
                         row.ProjectionIds == null ? 0 : row.ProjectionIds.Count);
 
@@ -2724,9 +2724,9 @@ namespace Civil3D_commands.FaceArr
                                            !gap.GripLineId.IsErased;
 
                             ed.WriteMessage(
-                                "\n      разрыв {0:F3}..{1:F3} ({2}), отрезок {3}",
-                                gap.Low, gap.High, gap.Manual ? "ручной" : "по профилю",
-                                gapLine ? gap.GripLineId.Handle.ToString() : "НЕТ");
+                                "\n      gap {0:F3}..{1:F3} ({2}), segment {3}",
+                                gap.Low, gap.High, gap.Manual ? "manual" : "by profile",
+                                gapLine ? gap.GripLineId.Handle.ToString() : "NO");
                         }
                 }
 
@@ -2734,28 +2734,28 @@ namespace Civil3D_commands.FaceArr
                               IsAlive(def.ProfileStartGripId) && IsAlive(def.ProfileEndGripId);
 
                 ed.WriteMessage(
-                    "\n\nМаркеры якоря  план/профиль . {0} / {1}",
-                    IsAlive(def.PlanStartGripId) ? def.PlanStartGripId.Handle.ToString() : "НЕТ",
-                    IsAlive(def.ProfileStartGripId) ? def.ProfileStartGripId.Handle.ToString() : "НЕТ");
+                    "\n\nAnchor markers  plan/profile . {0} / {1}",
+                    IsAlive(def.PlanStartGripId) ? def.PlanStartGripId.Handle.ToString() : "NO",
+                    IsAlive(def.ProfileStartGripId) ? def.ProfileStartGripId.Handle.ToString() : "NO");
                 ed.WriteMessage(
-                    "\nМаркеры границы план/профиль  {0} / {1}",
-                    IsAlive(def.PlanEndGripId) ? def.PlanEndGripId.Handle.ToString() : "НЕТ",
-                    IsAlive(def.ProfileEndGripId) ? def.ProfileEndGripId.Handle.ToString() : "НЕТ");
+                    "\nBoundary markers plan/profile  {0} / {1}",
+                    IsAlive(def.PlanEndGripId) ? def.PlanEndGripId.Handle.ToString() : "NO",
+                    IsAlive(def.ProfileEndGripId) ? def.ProfileEndGripId.Handle.ToString() : "NO");
                 ed.WriteMessage(
-                    "\nРаскладка ................... {0:F3} -> {1:F3} ({2})",
+                    "\nLayout ...................... {0:F3} -> {1:F3} ({2})",
                     def.LayoutStartStation, def.LayoutEndStation,
                     def.LayoutEndStation >= def.LayoutStartStation
-                        ? "по возрастанию пикета" : "в обратную сторону");
+                        ? "increasing station" : "reverse direction");
 
                 if (missing > 0 || !planOk)
                     ed.WriteMessage(
-                        "\n\n>>> Не хватает объектов-ручек (рядов без ручки: {0}{1}). " +
-                        "Массив создан старой версией — выполните MSE_FacingRebuildAll.",
-                        missing, planOk ? "" : ", плановых маркеров тоже нет");
+                        "\n\n>>> Grip objects are missing (rows without a grip: {0}{1}). " +
+                        "The array was created by an old version - run MSE_FacingRebuildAll.",
+                        missing, planOk ? "" : ", plan markers are missing too");
                 else
                     ed.WriteMessage(
-                        "\n\nСлои {0} и {1} — границы раскладки (равноправны, " +
-                        "тянутся в любом виде), слой {2} — уточнение рядов в профиле.",
+                        "\n\nLayers {0} and {1} are the layout boundaries (equal, " +
+                        "dragged in any view), layer {2} refines rows in the profile.",
                         FacingWallLayoutGrip.PlanLayerName,
                         FacingWallLayoutGrip.ProfileLayerName,
                         FacingWallProjection.GripLayerName);
@@ -2775,9 +2775,9 @@ namespace Civil3D_commands.FaceArr
 
             // Глобальные имена ключевых слов держим латиницей: русские нельзя
             // ввести в командной строке при английской раскладке.
-            var opts = new PromptKeywordOptions("\nОтметка низа стены");
-            opts.Keywords.Add("Input", "Ввод", "Ввод");
-            opts.Keywords.Add("Profile", "Профиль", "Профиль");
+            var opts = new PromptKeywordOptions("\nWall bottom elevation");
+            opts.Keywords.Add("Input", "Input", "Input");
+            opts.Keywords.Add("Profile", "Profile", "Profile");
             opts.Keywords.Default = "Input";
             opts.AllowNone = true;
 
@@ -2786,7 +2786,7 @@ namespace Civil3D_commands.FaceArr
 
             if (res.StringResult == "Input")
             {
-                var dOpts = new PromptDoubleOptions("\nОтметка низа стены: ")
+                var dOpts = new PromptDoubleOptions("\nWall bottom elevation: ")
                 {
                     AllowNone = false
                 };
@@ -2799,8 +2799,8 @@ namespace Civil3D_commands.FaceArr
             }
 
             // Профиль нужен только чтобы взять число — связь с ним не сохраняется.
-            var pOpts = new PromptEntityOptions("\nВыберите профиль низа стены: ");
-            pOpts.SetRejectMessage("\nНужен профиль (Profile).");
+            var pOpts = new PromptEntityOptions("\nSelect the wall bottom profile: ");
+            pOpts.SetRejectMessage("\nA profile (Profile) is required.");
             pOpts.AddAllowedClass(typeof(Profile), true);
 
             PromptEntityResult pRes = ed.GetEntity(pOpts);
@@ -2814,12 +2814,12 @@ namespace Civil3D_commands.FaceArr
 
                 if (!found)
                 {
-                    ed.WriteMessage("\nНе удалось снять отметку с профиля в этом диапазоне.");
+                    ed.WriteMessage("\nFailed to read the elevation from the profile in this range.");
                     return false;
                 }
             }
 
-            ed.WriteMessage("\nОтметка низа: {0:F3}", elevation);
+                ed.WriteMessage("\nBottom elevation: {0:F3}", elevation);
             return true;
         }
 
@@ -2867,8 +2867,8 @@ namespace Civil3D_commands.FaceArr
         {
             Editor ed = doc.Editor;
 
-            var opts = new PromptEntityOptions("\nВыберите контроллер массива: ");
-            opts.SetRejectMessage("\nНужна вставка-контроллер массива облицовки.");
+            var opts = new PromptEntityOptions("\nSelect an array controller: ");
+            opts.SetRejectMessage("\nA facing array controller block is required.");
             opts.AddAllowedClass(typeof(BlockReference), true);
 
             PromptEntityResult res = ed.GetEntity(opts);
@@ -2887,7 +2887,7 @@ namespace Civil3D_commands.FaceArr
 
                 if (!ok)
                 {
-                    ed.WriteMessage("\nЭто не контроллер массива облицовки.");
+                    ed.WriteMessage("\nThis is not a facing array controller.");
                     return ObjectId.Null;
                 }
 
@@ -2897,24 +2897,24 @@ namespace Civil3D_commands.FaceArr
                         // Работать нельзя: записать эту сборку поверх — значит
                         // потерять то, чего она не умеет читать.
                         ed.WriteMessage(
-                            "\nЗапись сделана более новой версией плагина. " +
-                            "Обновите сборку — эта данные не поймёт и перезапишет их с потерями.");
+                            "\nThe record was written by a newer plugin version. " +
+                            "Update the build - this one will not understand the data and will overwrite it lossily.");
                         return ObjectId.Null;
 
                     case FacingWallRecordStatus.Corrupt:
-                        ed.WriteMessage("\nЗапись контроллера повреждена и не читается.");
+                        ed.WriteMessage("\nThe controller record is damaged and unreadable.");
                         return ObjectId.Null;
 
                     case FacingWallRecordStatus.NoRecord:
-                        ed.WriteMessage("\nУ этого контроллера нет записи с данными массива.");
+                        ed.WriteMessage("\nThis controller has no array data record.");
                         return ObjectId.Null;
 
                     case FacingWallRecordStatus.DetachedCopy:
                         // Копия работать может, но своими объектами ещё не обзавелась.
                         ed.WriteMessage(
-                            "\nЭто копия контроллера ({0} рядов): связи с объектами оригинала сброшены." +
-                            "\nRW_FacingRebuildAll построит ей собственные объекты; блоки, " +
-                            "скопированные вместе с ней, останутся ничьими — сотрите их вручную.",
+                            "\nThis is a copy of the controller ({0} rows): links to the original's objects are reset." +
+                            "\nMSE_FacingRebuildAll will build its own objects; the blocks " +
+                            "copied together with it will be orphaned - erase them manually.",
                             def == null ? 0 : def.RowCount);
                         break;
                 }
@@ -2963,7 +2963,7 @@ namespace Civil3D_commands.FaceArr
 
         private static string SelectMvBlockUI(List<string> names)
         {
-            return SelectFromListUI("Выберите многовидовой блок", names, null);
+            return SelectFromListUI("Select a multi-view block", names, null);
         }
 
         /// <summary>

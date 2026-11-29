@@ -1,57 +1,57 @@
-MSE Civil 3D Tools — инструменты проектирования армогрунтовых подпорных стен
-==========================================================================
+MSE Civil 3D Tools - tools for designing MSE (reinforced soil) retaining walls
+==============================================================================
 
-Плагин для Autodesk Civil 3D 2024, 2025 и 2026. Добавляет собственную вкладку
-ленты «MSE Стена» и команды:
+A plugin for Autodesk Civil 3D 2024, 2025 and 2026. It adds its own ribbon tab
+"MSE Wall" and these commands:
 
-  Облицовка             MSE_Facing<Действие>: создать, по профилю, правка, перестроить,
-                        повернуть, режим, разрывы, заменить блок, проекции, таблички;
-                        диагностика
-  Редактирование        связать вид профиля с коридором, редактор связи, разрыв,
-  коридора              СМЕНА ОТМЕТКИ (профиль и коридор делятся на две базовые линии);
-                        диагностика
-  Сечения коридора      вынести сечения на профиль, править отметки; диагностика
-  на профиле
-  Коридор               полилинии из коридора
-  Ведомости и свойства  ведомость материалов стены, геосвойства
-  Общее                 PTP — прозрачная команда «точка по профилю»
-                        (нажимается и во время другой команды); диагностика
+  Facing                MSE_Facing<Action>: create, by profile, edit, rebuild,
+                        rotate, mode, gaps, replace block, projections, tables;
+                        diagnostics
+  Corridor editing      link a profile view to a corridor, link editor, break,
+                        ELEVATION CHANGE (the profile and corridor are split into
+                        two baselines); diagnostics
+  Corridor sections     place sections on the profile, edit marks; diagnostics
+  on profile
+  Corridor              polylines from the corridor
+  Schedules and         wall materials schedule, geometric properties
+  properties
+  General               PTP - the transparent "point by profile" command
+                        (works while another command is running); diagnostics
 
-  Остальные команды (поверхности коридора, переименование подсборок, нарезка по
-  профилю, ступени, очистка после экспорта, полилинии стены) на ленте не показаны;
-  из командной строки они доступны.
+  The remaining commands (corridor surfaces, subassembly renaming, splitting by
+  profile, steps, cleanup after export, wall polylines) are not on the ribbon;
+  they are available from the command line.
 
-ТРЕБОВАНИЯ
-  Autodesk Civil 3D 2024, 2025 или 2026 (не просто AutoCAD: используются трассы,
-  профили и коридоры Civil 3D). Windows 10/11, 64 бита.
+REQUIREMENTS
+  Autodesk Civil 3D 2024, 2025 or 2026 (not plain AutoCAD: it uses Civil 3D
+  alignments, profiles and corridors). Windows 10/11, 64-bit.
 
-УСТАНОВКА (одному пользователю, права администратора не нужны)
-  1. Распакуйте архив в любую папку.
-  2. Закройте Civil 3D и запустите Install.cmd (двойной щелчок).
-  3. Запустите Civil 3D. Появится вкладка ленты «MSE Стена».
-     Если вкладки нет — введите в командной строке MSE_RIBBON.
+INSTALLATION (single user, no administrator rights needed)
+  1. Extract the archive to any folder.
+  2. Close Civil 3D and run Install.cmd (double-click).
+  3. Start Civil 3D. The "MSE Wall" ribbon tab appears.
+     If the tab is missing, type MSE_RIBBON on the command line.
 
-  Вручную: скопируйте папку MSE_Civil3D_Tools.bundle в
+  Manually: copy the MSE_Civil3D_Tools.bundle folder to
      %APPDATA%\Autodesk\ApplicationPlugins
-  NETLOAD не нужен: Civil 3D подгружает бандл сам при запуске.
+  NETLOAD is not needed: Civil 3D loads the bundle by itself at startup.
 
-ОБНОВЛЕНИЕ
-  Закройте Civil 3D и запустите Install.cmd новой версии: прежняя заменится.
+UPDATING
+  Close Civil 3D and run Install.cmd of the new version: the old one is replaced.
 
-УДАЛЕНИЕ
-  Uninstall.cmd (или удалите папку бандла). Данные в чертежах (маркеры, связи,
-  облицовка) остаются: без плагина они просто не обрабатываются.
+UNINSTALLING
+  Uninstall.cmd (or delete the bundle folder). Data in drawings (markers, links,
+  facing) stays: without the plugin it is simply not processed.
 
-ЕСЛИ ЧТО-ТО НЕ РАБОТАЕТ
-  • Вкладки нет: MSE_RIBBON.
-  • Команда «неизвестна»: плагин не загружен. Проверьте, что бандл лежит в
-    %APPDATA%\Autodesk\ApplicationPlugins и что версия Civil 3D — 2024-2026.
-  • Civil 3D спрашивает про доверие к сборке (SECURELOAD): папка
-    ApplicationPlugins доверенная по умолчанию; для другой папки добавьте её
-    в TRUSTEDPATHS.
-  • Вылет или непонятное поведение при работе с разрывами коридора: пришлите
-    файл %APPDATA%\MSE\BreakTrace.log — последняя строка показывает, на каком
-    шаге остановилось.
+IF SOMETHING DOES NOT WORK
+  * No tab: MSE_RIBBON.
+  * "Unknown command": the plugin is not loaded. Check that the bundle is in
+    %APPDATA%\Autodesk\ApplicationPlugins and that Civil 3D is 2024-2026.
+  * Civil 3D asks whether to trust the assembly (SECURELOAD): the
+    ApplicationPlugins folder is trusted by default; for another folder add it
+    to TRUSTEDPATHS.
+  * A crash or odd behavior when working with corridor breaks: send the file
+    %APPDATA%\MSE\BreakTrace.log - its last line shows the step where it stopped.
 
-ЛИЦЕНЗИЯ И ИСХОДНЫЕ ТЕКСТЫ
+LICENSE AND SOURCES
   MIT. https://github.com/monovSi-create/Civil3D_ForRfRW

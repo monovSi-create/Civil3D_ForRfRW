@@ -185,7 +185,7 @@ namespace Civil3D_commands
                 ObjectId dictId = GetLinkDictionaryId(db, false);
                 if (dictId.IsNull)
                 {
-                    ed.WriteMessage("\nНе удалось найти словарь связей");
+                    ed.WriteMessage("\nLinks dictionary not found");
                     return;
                 }
                 //by this stage we can assume the dictionary exists
@@ -368,9 +368,9 @@ namespace Civil3D_commands
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
             Editor ed = doc.Editor;
-            PromptEntityOptions opts = new PromptEntityOptions("\nВыберите линию");
+            PromptEntityOptions opts = new PromptEntityOptions("\nSelect a line");
             opts.AllowNone = true;
-            opts.SetRejectMessage("\nВыбраны могут быть только линии");
+            opts.SetRejectMessage("\nOnly lines can be selected");
             opts.AddAllowedClass(typeof(Line), false);
 
             PromptEntityResult res = ed.GetEntity(opts);
@@ -378,7 +378,7 @@ namespace Civil3D_commands
             {
                 ObjectId from = res.ObjectId;
                 PromptSelectionOptions opts2 = new PromptSelectionOptions();
-                opts2.MessageForAdding = "Выберите две ТВП по очереди";
+                opts2.MessageForAdding = "Select two points in turn";
                 
                 //opts2.AddAllowedClass(typeof(ProfilePVI), false);
                 //opts.Message = "\nВыберите две ТВП по очереди";
@@ -404,16 +404,16 @@ namespace Civil3D_commands
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
             Editor ed = doc.Editor;
-            PromptEntityOptions opts = new PromptEntityOptions("\nВыберите первый круг");
+            PromptEntityOptions opts = new PromptEntityOptions("\nSelect the first circle");
             opts.AllowNone = true;
-            opts.SetRejectMessage("\nВыбраны могут быть только круги");
+            opts.SetRejectMessage("\nOnly circles can be selected");
             opts.AddAllowedClass(typeof(Circle), false);
 
             PromptEntityResult res = ed.GetEntity(opts);
             if (res.Status == PromptStatus.OK)
             {
                 ObjectId from = res.ObjectId;
-                opts.Message = "\nВыберите второй круг";
+                opts.Message = "\nSelect the second circle";
                 res = ed.GetEntity(opts);
                 if (res.Status == PromptStatus.OK)
                 {

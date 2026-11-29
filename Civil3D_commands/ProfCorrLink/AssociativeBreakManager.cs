@@ -37,7 +37,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 // Кламп ещё на этапе создания.
                 BreakTrace.Snapshot(tr, Doc.Database, _session, template,
-                    string.Format("СОЗДАТЬ разрыв, пикет {0:F3}, ступень {1}, высота {2}, зазор {3}",
+                    string.Format("CREATE break, station {0:F3}, step {1}, height {2}, gap {3}",
                                   template.Station, template.IsStep, template.StepHeight, template.Gap));
 
                 Baseline bl = _session.GetBaseline(tr, template);
@@ -47,39 +47,39 @@ namespace Civil3D_commands.AssociativeBreaks
                 // нативный вызов Civil, получивший негодные данные, нередко не
                 // бросает исключение, а роняет процесс.
                 Preflight(profile, bl, template);
-                BreakTrace.Step("проверка пройдена");
+                BreakTrace.Step("validation passed");
 
                 template.BaseElevation =
                     ProfileGeometryOps.BaseElevationAt(profile, template.Station, template.HalfGap);
 
                 if (template.IsStep)
                 {
-                    BreakTrace.Step("профиль: вставка ступени (AddPVI)");
+                    BreakTrace.Step("profile: inserting step (AddPVI)");
                     ProfileGeometryOps.InsertStep(
                         profile, template.Station, template.StepHeight, template.HalfGap);
                 }
 
-                BreakTrace.Step("прокси разрыва");
+                BreakTrace.Step("break proxy");
                 BreakProxyFactory.CreateProxies(tr, Doc.Database, template, pv, alignment);
                 _session.Store.Add(template);
 
                 // Режет ровно одну область — ту, внутрь которой попал разрыв.
                 if (bl != null)
                 {
-                    BreakTrace.Step("коридор: разрез/перестановка границ участков");
+                    BreakTrace.Step("corridor: split/reorder region boundaries");
                     ProfileGeometryOps.ApplyBreak(bl, template, template.Station);
                 }
 
-                BreakTrace.Step("наборы характеристик");
+                BreakTrace.Step("property sets");
                 WriteProps(tr, template);
-                BreakTrace.Step("коридор: Rebuild");
+                BreakTrace.Step("corridor: Rebuild");
                 RebuildCorridor(tr, template);
-                BreakTrace.Step("оформление");
+                BreakTrace.Step("overlay");
                 RefreshOverlay(tr, template);
 
-                BreakTrace.Step("коммит транзакции");
+                BreakTrace.Step("transaction commit");
                 tr.Commit();
-                BreakTrace.Step("коммит прошёл");
+                BreakTrace.Step("commit done");
             }
             _session.Store.SaveToDatabase(Doc.Database);
             _session.SaveLinks();
@@ -99,19 +99,19 @@ namespace Civil3D_commands.AssociativeBreaks
                 // наложенном или смещённом правка точек не определена.
                 if (profile.ProfileType != ProfileType.FG)
                     throw new InvalidOperationException(
-                        "Ступень можно вставить только в проектный профиль (FG), а этот — " +
-                        profile.ProfileType + ". Создайте разрыв без ступени.");
+                        "A step can only be inserted into a design profile (FG), but this one is " +
+                        profile.ProfileType + ". Create the break without a step.");
 
                 if (!ProfileGeometryOps.CanPlaceStep(profile, m.Station, m.HalfGap))
                     throw new InvalidOperationException(
-                        "Пара точек ступени не помещается в профиль на пикете " +
+                        "The step point pair does not fit in the profile at station " +
                         m.Station.ToString("F3") + ".");
             }
 
             if (!ProfileGeometryOps.CanApplyBreak(bl, m))
                 throw new InvalidOperationException(
-                    "Пикет " + m.Station.ToString("F3") +
-                    " не попадает ни в один участок коридора (с запасом на микроразрыв).");
+                    "Station " + m.Station.ToString("F3") +
+                    " is not inside any corridor region (allowing for the micro-gap).");
         }
 
         /// <summary>
@@ -240,11 +240,11 @@ namespace Civil3D_commands.AssociativeBreaks
                 var profile = (Profile)tr.GetObject(Resolve(m.ProfileHandle), OpenMode.ForWrite);
 
                 BreakTrace.Snapshot(tr, Doc.Database, _session, m,
-                    string.Format("УДАЛИТЬ разрыв, пикет {0:F3}, ступень {1}", m.Station, m.IsStep));
+                    string.Format("DELETE break, station {0:F3}, step {1}", m.Station, m.IsStep));
 
                 if (m.IsStep)
                 {
-                    BreakTrace.Step("профиль: снятие ступени");
+                    BreakTrace.Step("profile: removing step");
                     ProfileGeometryOps.RemoveStep(profile, m.Station, m.StepHeight, m.HalfGap);
                 }
 
@@ -265,11 +265,11 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 _session.Store.Remove(id);
 
-                BreakTrace.Step("коридор: Rebuild");
+                BreakTrace.Step("corridor: Rebuild");
                 RebuildCorridor(tr, m);
                 RefreshOverlay(tr, m);
                 tr.Commit();
-                BreakTrace.Step("коммит прошёл");
+                BreakTrace.Step("commit done");
             }
             _session.Store.SaveToDatabase(Doc.Database);
             _session.SaveLinks();
@@ -306,7 +306,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (Math.Abs(m.Station - old) > 1e-6)
                 {
                     BreakTrace.Snapshot(tr, Doc.Database, _session, m,
-                        string.Format("ПЕРЕНОС границы {0:F3} -> {1:F3}", old, m.Station));
+                        string.Format("MOVE boundary {0:F3} -> {1:F3}", old, m.Station));
 
                     if (m.IsStep)
                     {

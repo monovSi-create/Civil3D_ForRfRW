@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 // набора атрибутов. Измените значения этих атрибутов для изменения сведений,
 // связанные со сборкой.
 [assembly: AssemblyTitle("MSE Civil 3D Tools")]
-[assembly: AssemblyDescription("Инструменты Civil 3D для проектирования армогрунтовых подпорных стен")]
+[assembly: AssemblyDescription("Civil 3D tools for designing MSE (reinforced soil) retaining walls")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("MSE")]
 [assembly: AssemblyProduct("MSE Civil 3D Tools")]

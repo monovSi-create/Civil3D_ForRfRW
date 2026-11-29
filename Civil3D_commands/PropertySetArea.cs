@@ -26,12 +26,12 @@ namespace Civil3D_commands
 
                 try
                 {
-                    PromptEntityOptions peo = new PromptEntityOptions("\nВыберите 3D объект: ");
+                    PromptEntityOptions peo = new PromptEntityOptions("\nSelect a 3D object: ");
                     PromptEntityResult per = ed.GetEntity(peo);
 
                     if (per.Status != PromptStatus.OK)
                     {
-                        ed.WriteMessage("\nОтмена.");
+                        ed.WriteMessage("\nCancelled.");
                         return;
                     }
 
@@ -40,18 +40,18 @@ namespace Civil3D_commands
                     // Проверим, что объект валидный
                     if (!id.IsValid)
                     {
-                        ed.WriteMessage("\nНедопустимый объект.");
+                        ed.WriteMessage("\nInvalid object.");
                         return;
                     }
 
                     // Вызов ARX-функции с ObjectId
                     double area = GeomPropsGetArea(id);
 
-                    ed.WriteMessage($"\nПлощадь поверхности: {area:F2}");
+                    ed.WriteMessage($"\nSurface area: {area:F2}");
                 }
                 catch (Exception ex)
                 {
-                    ed.WriteMessage($"\nОшибка: {ex.Message}");
+                    ed.WriteMessage($"\nError: {ex.Message}");
                 }
             }
         }

@@ -151,8 +151,8 @@ namespace Civil3D_commands.AssociativeBreaks
             var civDoc = CivilApplication.ActiveDocument;
 
             // 1) Вид профиля
-            var pvOpt = new PromptEntityOptions("\nВыберите вид продольного профиля");
-            pvOpt.SetRejectMessage("\nНужен ProfileView");
+            var pvOpt = new PromptEntityOptions("\nSelect a longitudinal profile view");
+            pvOpt.SetRejectMessage("\nA ProfileView is required");
             pvOpt.AddAllowedClass(typeof(ProfileView), true);
             var pvRes = ed.GetEntity(pvOpt);
             if (pvRes.Status != PromptStatus.OK) return;
@@ -182,13 +182,13 @@ namespace Civil3D_commands.AssociativeBreaks
 
             // 2) Новый коридор или существующий?
             var corrKw = new PromptKeywordOptions(
-                "\nКоридор: создать новый или выбрать существующий?");
+                "\nCorridor: create a new one or select an existing one?");
             // Первый параметр — глобальное имя (латиницей, оно же возвращается
             // в StringResult), второй и третий — то, что показано и вводится.
             // Латиница во втором параметре ломает ввод: AutoCAD отвергает
             // показанное русское слово как неправильное ключевое.
-            corrKw.Keywords.Add("Create", "Создать", "Создать");
-            corrKw.Keywords.Add("Select", "Выбрать", "Выбрать");
+            corrKw.Keywords.Add("Create", "Create", "Create");
+            corrKw.Keywords.Add("Select", "Select", "Select");
             corrKw.Keywords.Default = "Create";
             var corrKwRes = ed.GetKeywords(corrKw);
             if (corrKwRes.Status != PromptStatus.OK) return;
@@ -205,7 +205,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (createNew)
             {
-                var nameRes = ed.GetString("\nИмя нового коридора");
+                var nameRes = ed.GetString("\nName of the new corridor");
                 if (nameRes.Status != PromptStatus.OK) return;
                 corrName = nameRes.StringResult;
             }
@@ -230,8 +230,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (existingProfileId.IsNull)
                     ed.WriteMessage(
-                        "\nУ этого коридора нет базовой линии по оси выбранного вида профиля." +
-                        "\nБудет создан плоский профиль-основание и добавлена новая базовая линия.");
+                        "\nThis corridor has no baseline on the alignment of the selected profile view." +
+                        "\nA flat base profile will be created and a new baseline added.");
             }
 
             // 4) Отметка ПЛОСКОГО ПРОФИЛЯ-ОСНОВАНИЯ — только если его вообще
@@ -244,21 +244,21 @@ namespace Civil3D_commands.AssociativeBreaks
             if (existingProfileId.IsNull)
             {
                 var elOpt = new PromptDoubleOptions(
-                    "\nОтметка плоского профиля-основания (по нему построится коридор)")
+                    "\nElevation of the flat base profile (the corridor will be built on it)")
                 {
                     DefaultValue = baseElevation,
                     UseDefaultValue = true,
                     AllowNegative = true,
                     AllowZero = true
                 };
-                elOpt.Keywords.Add("Pick", "Указать", "Указать");
+                elOpt.Keywords.Add("Pick", "Pick", "Pick");
                 elOpt.AppendKeywordsToMessage = true;
 
                 var elRes = ed.GetDouble(elOpt);
 
                 if (elRes.Status == PromptStatus.Keyword && elRes.StringResult == "Pick")
                 {
-                    var ptRes = ed.GetPoint("\nУкажите точку в виде профиля на нужной отметке");
+                    var ptRes = ed.GetPoint("\nPick a point in the profile view at the desired elevation");
                     if (ptRes.Status != PromptStatus.OK) return;
 
                     using (var tr = db.TransactionManager.StartTransaction())
@@ -268,7 +268,7 @@ namespace Civil3D_commands.AssociativeBreaks
                         if (MseGeometry.TryStationInProfileView(pv, ptRes.Value, out st, out el))
                             baseElevation = el;
                         else
-                            ed.WriteMessage("\nТочка вне вида профиля — оставлена отметка по умолчанию.");
+                            ed.WriteMessage("\nPoint is outside the profile view - the default elevation is kept.");
                         tr.Commit();
                     }
                 }
@@ -284,7 +284,7 @@ namespace Civil3D_commands.AssociativeBreaks
             //    нужную взглядом среди десятка похожих труднее, чем по имени.
             ObjectId assemblyId = ObjectId.Null;
             if (createNew)
-                assemblyId = PickAssemblyFromList(ed, db, civDoc, "коридора", true);
+                assemblyId = PickAssemblyFromList(ed, db, civDoc, "the corridor", true);
 
             // ------------------------------------------------------------------
             // Создаём профиль, коридор (если нужно), базовую линию
@@ -303,8 +303,8 @@ namespace Civil3D_commands.AssociativeBreaks
                     profHandle = existing.Handle;
 
                     ed.WriteMessage(
-                        $"\nСвязь с существующей базовой линией «{existingBaselineName}»," +
-                        $" профиль «{existing.Name}». Ничего не создавалось.");
+                        $"\nLinked to the existing baseline \"{existingBaselineName}\"," +
+                        $" profile \"{existing.Name}\". Nothing was created.");
                 }
                 else
                 {
@@ -316,7 +316,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     ObjectId labelSetId = FindEmptyLabelSet(civDoc, tr);
 
                     // --- Создаём плоский профиль ---
-                    string profName = "Профиль-основание_" + DateTime.Now.Ticks;
+                    string profName = "Base profile_" + DateTime.Now.Ticks;
 
                     try
                     {
@@ -331,7 +331,7 @@ namespace Civil3D_commands.AssociativeBreaks
                             profName, alignmentId, db.LayerZero, styleId,
                             civDoc.Styles.LabelSetStyles.ProfileLabelSetStyles[0]);
                         ed.WriteMessage(
-                            "\nПустой набор меток профиля не применился — метки придётся снять вручную.");
+                            "\nThe empty profile label set was not applied - remove the labels manually.");
                     }
 
                     var profile = (Profile)tr.GetObject(profId, OpenMode.ForWrite);
@@ -357,7 +357,7 @@ namespace Civil3D_commands.AssociativeBreaks
                         // Без конструкции
                         corrId = civDoc.CorridorCollection.Add(
                             corrName,
-                            "Базовая линия",
+                            "Baseline",
                             alignmentId,
                             profId);
                     }
@@ -366,16 +366,16 @@ namespace Civil3D_commands.AssociativeBreaks
                         // С конструкцией
                         corrId = civDoc.CorridorCollection.Add(
                             corrName,
-                            "Базовая линия",
+                            "Baseline",
                             alignmentId,
                             profId,
-                            "Участок 1",
+                            "Region 1",
                             assemblyId);
                     }
 
                     var corridor = (Corridor)tr.GetObject(corrId, OpenMode.ForWrite);
                     corridor.Rebuild();
-                    ed.WriteMessage($"\nКоридор «{corrName}» создан.");
+                    ed.WriteMessage($"\nCorridor \"{corrName}\" created.");
                 }
                 else
                 {
@@ -386,8 +386,8 @@ namespace Civil3D_commands.AssociativeBreaks
                     if (existingProfileId.IsNull)
                     {
                         var corridor = (Corridor)tr.GetObject(corrId, OpenMode.ForWrite);
-                        corridor.Baselines.Add("Базовая линия", alignmentId, profId);
-                        ed.WriteMessage("\nБазовая линия добавлена в существующий коридор.");
+                        corridor.Baselines.Add("Baseline", alignmentId, profId);
+                        ed.WriteMessage("\nBaseline added to the existing corridor.");
                     }
                 }
 
@@ -432,8 +432,8 @@ namespace Civil3D_commands.AssociativeBreaks
             ed.Regen();
 
             ed.WriteMessage(
-                $"\nГотово, связь «{session.ActiveLink.Label}» создана." +
-                "\nВыбрать связь и включить редактирование: MSE_EDITMODE");
+                $"\nDone, link \"{session.ActiveLink.Label}\" created." +
+                "\nTo select a link and enable editing: MSE_EDITMODE");
         }
 
         /// <summary>
@@ -455,8 +455,8 @@ namespace Civil3D_commands.AssociativeBreaks
             try
             {
                 ed.WriteMessage(
-                    $"\nПрофиль «{profile.Name}» создан на отметке {elevation:F3}," +
-                    $" стиль «{profile.StyleName}», слой «{profile.Layer}».");
+                    $"\nProfile \"{profile.Name}\" created at elevation {elevation:F3}," +
+                    $" style \"{profile.StyleName}\", layer \"{profile.Layer}\".");
 
                 var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
                 if (lt.Has(profile.Layer))
@@ -464,8 +464,8 @@ namespace Civil3D_commands.AssociativeBreaks
                     var ltr = (LayerTableRecord)tr.GetObject(lt[profile.Layer], OpenMode.ForRead);
                     if (ltr.IsOff || ltr.IsFrozen)
                         ed.WriteMessage(
-                            $"\nСлой «{profile.Layer}» {(ltr.IsOff ? "выключен" : "заморожен")}" +
-                            " — профиль на нём не показывается.");
+                            $"\nLayer \"{profile.Layer}\" is {(ltr.IsOff ? "off" : "frozen")}" +
+                            " - the profile is not shown on it.");
                 }
 
                 var pv = (ProfileView)tr.GetObject(profileViewId, OpenMode.ForRead);
@@ -483,13 +483,13 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (elevation > pv.ElevationMax) pv.ElevationMax = elevation + margin;
 
                 ed.WriteMessage(
-                    $"\nОтметка {elevation:F3} лежала вне показываемого диапазона вида —" +
-                    $" диапазон расширен до {pv.ElevationMin:F3}..{pv.ElevationMax:F3}.");
+                    $"\nElevation {elevation:F3} was outside the displayed range of the view -" +
+                    $" the range was extended to {pv.ElevationMin:F3}..{pv.ElevationMax:F3}.");
             }
             catch (System.Exception ex)
             {
                 // Видимость — не механика связи: не вышло проверить, скажем об этом.
-                ed.WriteMessage($"\nПроверить видимость профиля не удалось: {ex.Message}");
+                ed.WriteMessage($"\nFailed to check profile visibility: {ex.Message}");
             }
         }
 
@@ -515,10 +515,10 @@ namespace Civil3D_commands.AssociativeBreaks
             var ed = doc.Editor;
             var session = BreakSession.Current;
 
-            if (session == null) { ed.WriteMessage("\nСессии нет."); return; }
+            if (session == null) { ed.WriteMessage("\nNo session."); return; }
             if (session.Links.Count == 0)
             {
-                ed.WriteMessage("\nСвязей в чертеже нет — начните с MSE_LINKPROFILECORRIDOR.");
+                ed.WriteMessage("\nNo links in the drawing - start with MSE_LINKPROFILECORRIDOR.");
                 return;
             }
 
@@ -533,12 +533,12 @@ namespace Civil3D_commands.AssociativeBreaks
                 terminals += session.Manager.EnsureTerminals(l);
 
             if (terminals > 0)
-                ed.WriteMessage($"\nДобавлено концевых границ коридора: {terminals}.");
+                ed.WriteMessage($"\nCorridor end boundaries added: {terminals}.");
 
-            ed.WriteMessage("\nСвязи чертежа:");
+            ed.WriteMessage("\nDrawing links:");
             foreach (BreakLink l in session.Links)
                 ed.WriteMessage(
-                    $"\n  {l.Label}{(session.IsEditMode(l.ProfileHandle) ? "  [правится]" : string.Empty)}");
+                    $"\n  {l.Label}{(session.IsEditMode(l.ProfileHandle) ? "  [editing]" : string.Empty)}");
 
             // Связь одна — открываем её сразу; несколько — сперва выбор
             // контроллера, иначе непонятно, чьи границы разблокированы.
@@ -564,21 +564,21 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (link == null) return;
 
                 var kw = new PromptKeywordOptions(
-                    $"\n[{link.Label}] Что правим? (Esc — выйти, режим останется включённым)");
+                    $"\n[{link.Label}] What to edit? (Esc to exit, the mode stays on)");
 
                 // Латиницей ТОЛЬКО глобальное имя: второй и третий параметры
                 // обязаны быть тем самым русским словом, которое показано.
                 // Первые буквы у всех пяти разные — иначе AutoCAD не разберёт,
                 // что набрано.
-                kw.Keywords.Add("Links",    "Связь",      "Связь");
-                kw.Keywords.Add("Break",    "Разрыв",     "Разрыв");
-                kw.Keywords.Add("Move",     "Перенести",  "Перенести");
-                kw.Keywords.Add("Assembly", "Конструкция", "Конструкция");
-                kw.Keywords.Add("Off",      "Выключить",  "Выключить");
-                kw.Keywords.Add("Delete",   "Удалить",    "Удалить");
+                kw.Keywords.Add("Links",    "Link",       "Link");
+                kw.Keywords.Add("Break",    "Break",      "Break");
+                kw.Keywords.Add("Move",     "Move",       "Move");
+                kw.Keywords.Add("Assembly", "Assembly",   "Assembly");
+                kw.Keywords.Add("Off",      "Off",        "Off");
+                kw.Keywords.Add("Delete",   "Delete",     "Delete");
                 // «Отметка» — смена отметки коридора (то же, что MSE_BOTTOMSTEP);
                 // не «Смена»: оно начиналось бы на ту же букву, что и «Связь».
-                kw.Keywords.Add("Level",    "Отметка",    "Отметка");
+                kw.Keywords.Add("Level",    "Elevation",  "Elevation");
                 kw.Keywords.Default = "Break";   // глобальное имя, не подпись
 
                 PromptResult res = ed.GetKeywords(kw);
@@ -619,8 +619,8 @@ namespace Civil3D_commands.AssociativeBreaks
                     case "Off":
                         TurnOffAll(session);
                         ed.WriteMessage(
-                            "\nРедактирование выключено у всех связей." +
-                            "\nВидны границы участков и имена конструкций; границы заблокированы.");
+                            "\nEditing is off for all links." +
+                            "\nRegion boundaries and assembly names are visible; boundaries are locked.");
                         ed.Regen();
                         return;
                 }
@@ -645,10 +645,10 @@ namespace Civil3D_commands.AssociativeBreaks
             var markers = session.Store.All.Where(m => link.Covers(m)).ToList();
 
             var kw = new PromptKeywordOptions(
-                $"\nУдалить связь «{link.Label}»? Разрывов в ней: {markers.Count}. " +
-                "Коридор и профиль останутся как есть, исчезнут только маркеры, границы и контроллер.");
-            kw.Keywords.Add("Yes", "Да", "Да");
-            kw.Keywords.Add("No", "Нет", "Нет");
+                $"\nDelete the link \"{link.Label}\"? Breaks in it: {markers.Count}. " +
+                "The corridor and profile stay as they are; only the markers, boundaries and controller are removed.");
+            kw.Keywords.Add("Yes", "Yes", "Yes");
+            kw.Keywords.Add("No", "No", "No");
             kw.Keywords.Default = "No";   // необратимо, поэтому «по Enter» — отказ
             PromptResult res = ed.GetKeywords(kw);
             if (res.Status != PromptStatus.OK || res.StringResult != "Yes") return false;
@@ -693,13 +693,13 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage($"\nУдалить связь не удалось: {ex.Message}");
+                ed.WriteMessage($"\nFailed to delete the link: {ex.Message}");
                 return false;
             }
 
             ed.WriteMessage(
-                $"\nСвязь «{link.Label}» удалена. Коридор и профиль не тронуты." +
-                "\nОстальные связи правятся через MSE_EDITMODE.");
+                $"\nLink \"{link.Label}\" deleted. The corridor and profile are untouched." +
+                "\nThe remaining links are edited via MSE_EDITMODE.");
             ed.Regen();
             return true;
         }
@@ -721,13 +721,13 @@ namespace Civil3D_commands.AssociativeBreaks
             if (session.Links.Count == 1)
             {
                 session.ActiveLink = session.Links[0];
-                ed.WriteMessage($"\nСвязь в чертеже одна: «{session.ActiveLink.Label}».");
+                ed.WriteMessage($"\nThere is only one link in the drawing: \"{session.ActiveLink.Label}\".");
                 return true;
             }
 
             var opt = new PromptEntityOptions(
-                "\nВыберите контроллер связи (вставка с подписью «коридор-профиль»)");
-            opt.SetRejectMessage("\nНужен контроллер связи");
+                "\nSelect a link controller (a block with the \"corridor-profile\" label)");
+            opt.SetRejectMessage("\nA link controller is required");
             opt.AddAllowedClass(typeof(BlockReference), false);
 
             var res = ed.GetEntity(opt);
@@ -737,8 +737,8 @@ namespace Civil3D_commands.AssociativeBreaks
             if (link == null)
             {
                 ed.WriteMessage(
-                    "\nЭта вставка в модели не числится контроллером связи." +
-                    "\nЕсли это копия контроллера — удалите её: копия ничем не управляет.");
+                    "\nThis block is not listed in the model as a link controller." +
+                    "\nIf it is a copy of a controller, delete it: a copy controls nothing.");
                 return false;
             }
 
@@ -859,15 +859,15 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 // Активной связи нет по двум разным причинам, и советы у них разные.
                 ed.WriteMessage(session != null && session.Links.Count > 1
-                    ? "\nСвязей в чертеже несколько — выберите нужную: MSE_EDITMODE"
-                    : "\nСначала MSE_LINKPROFILECORRIDOR");
+                    ? "\nThere are several links in the drawing - pick the one you need: MSE_EDITMODE"
+                    : "\nRun MSE_LINKPROFILECORRIDOR first");
                 return;
             }
 
-            ed.WriteMessage($"\nСвязь: «{link.Label}».");
+            ed.WriteMessage($"\nLink: \"{link.Label}\".");
 
             // Точка в виде профиля ИЛИ в плане -> пикет.
-            var ptRes = ed.GetPoint("\nУкажите положение разрыва (в виде профиля или в плане)");
+            var ptRes = ed.GetPoint("\nSpecify the break position (in the profile view or in plan)");
             if (ptRes.Status != PromptStatus.OK) return;
 
             double station;
@@ -880,9 +880,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 var al = MseHandles.Open<Alignment>(tr, db, link.AlignmentHandle, OpenMode.ForRead);
 
                 if (MseGeometry.TryStationInProfileView(pv, ptRes.Value, out station))
-                    source = "вид профиля";
+                    source = "profile view";
                 else if (MseGeometry.TryStationOnAlignment(al, ptRes.Value, out station))
-                    source = "план";
+                    source = "plan";
                 else
                     source = null;
 
@@ -894,12 +894,12 @@ namespace Civil3D_commands.AssociativeBreaks
                 // Раньше пикет в этом случае получался NaN и доходил до AddPVI,
                 // где Civil бросал «значение не попадает в ожидаемый диапазон».
                 ed.WriteMessage(
-                    "\nТочка не попала ни в вид профиля, ни на трассу — разрыв не создан." +
-                    "\nЩёлкайте внутри сетки вида профиля либо рядом с осью в плане.");
+                    "\nThe point is neither in the profile view nor on the alignment - break not created." +
+                    "\nClick inside the profile view grid or near the alignment in plan.");
                 return;
             }
 
-            ed.WriteMessage($"\nПикет {station:F3} (источник: {source}).");
+            ed.WriteMessage($"\nStation {station:F3} (source: {source}).");
 
             // После смены отметки (MSE_BOTTOMSTEP) у коридора несколько базовых линий,
             // по связи на каждую. Разрыв создаётся на той, чей профиль накрывает
@@ -914,20 +914,20 @@ namespace Civil3D_commands.AssociativeBreaks
             if (atStation == null)
             {
                 ed.WriteMessage(
-                    $"\nПикет {station:F3} не попадает ни в один профиль этого коридора — разрыв не создан.");
+                    $"\nStation {station:F3} is not within any profile of this corridor - break not created.");
                 return;
             }
 
             if (atStation != link)
             {
-                ed.WriteMessage($"\nПикет лежит на связи «{atStation.Label}» — разрыв создаётся в ней.");
+                ed.WriteMessage($"\nThe station lies on the link \"{atStation.Label}\" - the break is created in it.");
                 link = atStation;
             }
 
             // Ступень?
-            var stepKw = new PromptKeywordOptions("\nЭто ступень профиля?");
-            stepKw.Keywords.Add("Yes", "Да", "Да");
-            stepKw.Keywords.Add("No", "Нет", "Нет");
+            var stepKw = new PromptKeywordOptions("\nIs this a profile step?");
+            stepKw.Keywords.Add("Yes", "Yes", "Yes");
+            stepKw.Keywords.Add("No", "No", "No");
             stepKw.Keywords.Default = "Yes";   // глобальное имя, не подпись
             var stepRes = ed.GetKeywords(stepKw);
             if (stepRes.Status != PromptStatus.OK) return;
@@ -936,13 +936,13 @@ namespace Civil3D_commands.AssociativeBreaks
             double stepH = 0;
             if (isStep)
             {
-                var hRes = ed.GetDouble("\nВысота ступени (знак: + вверх, - вниз по ходу пикета)");
+                var hRes = ed.GetDouble("\nStep height (sign: + up, - down along the station direction)");
                 if (hRes.Status != PromptStatus.OK) return;
                 stepH = hRes.Value;
             }
 
             // Микроразрыв: по умолчанию тот же, что был константой.
-            var gapOpt = new PromptDoubleOptions("\nМикроразрыв между участками")
+            var gapOpt = new PromptDoubleOptions("\nMicro-gap between regions")
             {
                 DefaultValue = ProfileGeometryOps.DefaultGap,
                 UseDefaultValue = true,
@@ -978,7 +978,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (!ok)
                 {
-                    ed.WriteMessage("\nНе удалось определить пределы профиля и коридора — разрыв не создан.");
+                    ed.WriteMessage("\nCould not determine the profile and corridor limits - break not created.");
                     return;
                 }
             }
@@ -986,8 +986,8 @@ namespace Civil3D_commands.AssociativeBreaks
             if (station < lo || station > hi)
             {
                 ed.WriteMessage(
-                    $"\nПикет {station:F3} вне допустимого диапазона {lo:F3}..{hi:F3}" +
-                    " (пересечение профиля и участка коридора) — разрыв не создан.");
+                    $"\nStation {station:F3} is outside the allowed range {lo:F3}..{hi:F3}" +
+                    " (intersection of the profile and corridor region) - break not created.");
                 return;
             }
 
@@ -1001,13 +1001,13 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 // Лучше внятная строка, чем окно «необработанное исключение»:
                 // оно к тому же оставляет сеанс в непонятном состоянии.
-                ed.WriteMessage($"\nРазрыв создать не удалось: {ex.Message}");
+                ed.WriteMessage($"\nFailed to create the break: {ex.Message}");
                 return;
             }
 
             ed.WriteMessage(
-                $"\nРазрыв создан на пикете {station:F3}, микроразрыв {marker.Gap:F4}." +
-                "\nИзменить свойства: MSE_EDITMODE, ветка «Разрыв».");
+                $"\nBreak created at station {station:F3}, micro-gap {marker.Gap:F4}." +
+                "\nTo change properties: MSE_EDITMODE, the \"Break\" branch.");
         }
 
         // ------------------------------------------------------------------
@@ -1027,8 +1027,8 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             var ed = doc.Editor;
 
-            var opt = new PromptEntityOptions("\nВыберите прокси разрыва для удаления");
-            opt.SetRejectMessage("\nНужен прокси разрыва");
+            var opt = new PromptEntityOptions("\nSelect the break proxy to delete");
+            opt.SetRejectMessage("\nA break proxy is required");
             opt.AddAllowedClass(typeof(Line), false);
             var res = ed.GetEntity(opt);
             if (res.Status != PromptStatus.OK) return;
@@ -1050,9 +1050,9 @@ namespace Civil3D_commands.AssociativeBreaks
             if (id == null)
             {
                 ed.WriteMessage(tagged
-                    ? "\nЭта линия помечена как прокси, но в модели не числится — " +
-                      "похоже, это копия. Удалите её обычным стиранием."
-                    : "\nЭто не прокси разрыва");
+                    ? "\nThis line is marked as a proxy, but is not listed in the model - " +
+                      "it looks like a copy. Delete it with a regular erase."
+                    : "\nThis is not a break proxy");
                 return;
             }
 
@@ -1063,8 +1063,8 @@ namespace Civil3D_commands.AssociativeBreaks
             if (target != null && target.IsTerminal)
             {
                 ed.WriteMessage(
-                    "\nЭто концевая граница коридора, а не разрыв — удалить нельзя." +
-                    "\nЕё можно только перетащить: она задаёт край крайнего участка.");
+                    "\nThis is a corridor end boundary, not a break - it cannot be deleted." +
+                    "\nIt can only be dragged: it defines the edge of the outermost region.");
                 return;
             }
 
@@ -1077,7 +1077,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             session.Manager.DeleteBreak(id.Value);
-            ed.WriteMessage("\nРазрыв удалён.");
+            ed.WriteMessage("\nBreak deleted.");
         }
 
         // ------------------------------------------------------------------
@@ -1097,8 +1097,8 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             var ed = doc.Editor;
 
-            var opt = new PromptEntityOptions("\nВыберите прокси разрыва");
-            opt.SetRejectMessage("\nНужен прокси разрыва");
+            var opt = new PromptEntityOptions("\nSelect a break proxy");
+            opt.SetRejectMessage("\nA break proxy is required");
             opt.AddAllowedClass(typeof(Line), false);
             var res = ed.GetEntity(opt);
             if (res.Status != PromptStatus.OK) return;
@@ -1106,7 +1106,7 @@ namespace Civil3D_commands.AssociativeBreaks
             StationMarker m = session.Store.GetByProxy(res.ObjectId.Handle);
             if (m == null)
             {
-                ed.WriteMessage("\nЭта линия в модели не числится — не прокси разрыва или его копия.");
+                ed.WriteMessage("\nThis line is not listed in the model - not a break proxy, or a copy of one.");
                 return;
             }
 
@@ -1138,13 +1138,13 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (al == null || !TryBreakRange(tr, doc.Database, session, m, margin, out lo, out hi))
                 {
-                    ed.WriteMessage("\nНе удалось определить ось или пределы участка.");
+                    ed.WriteMessage("\nCould not determine the alignment or region limits.");
                     tr.Commit();
                     return;
                 }
 
                 if (pv == null)
-                    ed.WriteMessage("\nВид профиля не найден — вести можно только в плане.");
+                    ed.WriteMessage("\nProfile view not found - the boundary can only be dragged in plan.");
 
                 // Соседние разрывы тоже держат границу — те же пределы, что
                 // и при перетаскивании ручки.
@@ -1164,12 +1164,12 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (!accepted)
             {
-                ed.WriteMessage("\nПеренос отменён.");
+                ed.WriteMessage("\nMove cancelled.");
                 return;
             }
 
             session.Manager.ApplyStationChange(m.Id, station);
-            ed.WriteMessage($"\nГраница участков перенесена на пикет {station:F3}.");
+                ed.WriteMessage($"\nRegion boundary moved to station {station:F3}.");
         }
 
         /// <summary>
@@ -1242,8 +1242,8 @@ namespace Civil3D_commands.AssociativeBreaks
             protected override SamplerStatus Sampler(JigPrompts prompts)
             {
                 var opt = new JigPromptPointOptions(
-                    "\nНовое положение границы участков — ведите в плане или в виде профиля" +
-                    " (щелчок — подтвердить)");
+                    "\nNew position of the region boundary - drag in plan or in the profile view" +
+                    " (click to confirm)");
                 opt.UserInputControls =
                     UserInputControls.Accept3dCoordinates |
                     UserInputControls.NoZeroResponseAccepted;
@@ -1345,8 +1345,8 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             var ed = doc.Editor;
 
-            var opt = new PromptEntityOptions("\nВыберите прокси разрыва");
-            opt.SetRejectMessage("\nНужен прокси разрыва");
+                var opt = new PromptEntityOptions("\nSelect a break proxy");
+                opt.SetRejectMessage("\nA break proxy is required");
             opt.AddAllowedClass(typeof(Line), false);
             var res = ed.GetEntity(opt);
             if (res.Status != PromptStatus.OK) return;
@@ -1354,7 +1354,7 @@ namespace Civil3D_commands.AssociativeBreaks
             StationMarker m = session.Store.GetByProxy(res.ObjectId.Handle);
             if (m == null)
             {
-                ed.WriteMessage("\nЭта линия в модели не числится — не прокси разрыва или его копия.");
+                ed.WriteMessage("\nThis line is not listed in the model - not a break proxy, or a copy of one.");
                 return;
             }
 
@@ -1367,14 +1367,14 @@ namespace Civil3D_commands.AssociativeBreaks
             if (m.IsSplit) { EditSplitCore(doc, session, m); return; }
 
             ed.WriteMessage(
-                $"\nРазрыв на пикете {m.Station:F3}: ступень={(m.IsStep ? m.StepHeight.ToString("F3") : "нет")}, " +
-                $"микроразрыв={m.Gap:F4}");
+                $"\nBreak at station {m.Station:F3}: step={(m.IsStep ? m.StepHeight.ToString("F3") : "none")}, " +
+                $"micro-gap={m.Gap:F4}");
 
             // Ключевые слова латиницей с русскими подписями: кириллицу
             // не ввести при английской раскладке.
-            var stepKw = new PromptKeywordOptions("\nСтупень профиля?");
-            stepKw.Keywords.Add("Yes", "Да", "Да");
-            stepKw.Keywords.Add("No", "Нет", "Нет");
+            var stepKw = new PromptKeywordOptions("\nProfile step?");
+            stepKw.Keywords.Add("Yes", "Yes", "Yes");
+            stepKw.Keywords.Add("No", "No", "No");
             stepKw.Keywords.Default = m.IsStep ? "Yes" : "No";   // глобальное имя
             var stepRes = ed.GetKeywords(stepKw);
             if (stepRes.Status != PromptStatus.OK) return;
@@ -1384,7 +1384,7 @@ namespace Civil3D_commands.AssociativeBreaks
             if (isStep)
             {
                 var hOpt = new PromptDoubleOptions(
-                    "\nВысота ступени (знак: + вверх, - вниз по ходу пикета)")
+                    "\nStep height (sign: + up, - down along the station direction)")
                 {
                     DefaultValue = m.StepHeight == 0.0 ? 1.0 : m.StepHeight,
                     UseDefaultValue = true,
@@ -1397,7 +1397,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             var gapOpt = new PromptDoubleOptions(
-                $"\nМикроразрыв между участками ({ProfileGeometryOps.MinGap}..{ProfileGeometryOps.MaxGap})")
+                $"\nMicro-gap between regions ({ProfileGeometryOps.MinGap}..{ProfileGeometryOps.MaxGap})")
             {
                 DefaultValue = m.Gap,
                 UseDefaultValue = true,
@@ -1409,7 +1409,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             double gap = ProfileGeometryOps.SanitizeGap(gapRes.Value);
             if (Math.Abs(gap - gapRes.Value) > 1e-12)
-                ed.WriteMessage($"\nМикроразрыв приведён к допустимому: {gap:F4}");
+                ed.WriteMessage($"\nMicro-gap adjusted to the allowed value: {gap:F4}");
 
             // Конструкции соседних участков. «Предыдущий» и «следующий» —
             // по ходу пикетажа, то есть те же левый и правый, что у границы.
@@ -1430,12 +1430,12 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             ObjectId leftAsm = AskAssembly(
-                doc, $"предыдущего участка «{leftName}»", leftAsmName);
+                doc, $"the previous region \"{leftName}\"", leftAsmName);
             ObjectId rightAsm = AskAssembly(
-                doc, $"следующего участка «{rightName}»", rightAsmName);
+                doc, $"the next region \"{rightName}\"", rightAsmName);
 
             session.Manager.ApplyProperties(m.Id, isStep, stepH, gap, leftAsm, rightAsm);
-            ed.WriteMessage("\nСвойства разрыва изменены, коридор перестроен.");
+            ed.WriteMessage("\nBreak properties changed, the corridor is rebuilt.");
         }
 
         /// <summary>
@@ -1464,13 +1464,13 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             ed.WriteMessage(
-                $"\n{(isStart ? "Начало" : "Конец")} коридора на пикете {m.Station:F3}" +
-                $" ({BreakOverlay.FormatStation(m.Station)}), участок «{regionName}»." +
-                "\nСтупени и микроразрыва у конца коридора нет;" +
-                " пикет правится ручкой или веткой «Перенести».");
+                $"\n{(isStart ? "Start" : "End")} of the corridor at station {m.Station:F3}" +
+                $" ({BreakOverlay.FormatStation(m.Station)}), region \"{regionName}\"." +
+                "\nThere is no step or micro-gap at a corridor end;" +
+                " edit the station with the grip or the \"Move\" branch.");
 
-            ObjectId assembly = AskAssembly(doc, $"участка «{regionName}»", assemblyName);
-            if (assembly.IsNull) { ed.WriteMessage("\nНичего не изменено."); return; }
+            ObjectId assembly = AskAssembly(doc, $"region \"{regionName}\"", assemblyName);
+            if (assembly.IsNull) { ed.WriteMessage("\nNothing changed."); return; }
 
             // Конструкция назначается той стороне, с которой участок и лежит.
             session.Manager.ApplyProperties(
@@ -1478,7 +1478,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 isStart ? ObjectId.Null : assembly,
                 isStart ? assembly : ObjectId.Null);
 
-            ed.WriteMessage("\nКонструкция участка изменена, коридор перестроен.");
+            ed.WriteMessage("\nRegion assembly changed, the corridor is rebuilt.");
         }
 
         // ------------------------------------------------------------------
@@ -1501,11 +1501,11 @@ namespace Civil3D_commands.AssociativeBreaks
             var db = doc.Database;
 
             BreakLink active = session.ActiveLink;
-            if (active == null) { ed.WriteMessage("\nАктивной связи нет."); return; }
+            if (active == null) { ed.WriteMessage("\nNo active link."); return; }
 
             var opt = new PromptEntityOptions(
-                "\nУкажите заливку участка, которому меняем конструкцию");
-            opt.SetRejectMessage("\nНужна заливка участка (цветная полоса в виде профиля)");
+                "\nPick the fill of the region whose assembly is to be changed");
+            opt.SetRejectMessage("\nA region fill is required (the colored strip in the profile view)");
             opt.AddAllowedClass(typeof(Hatch), true);
 
             var res = ed.GetEntity(opt);
@@ -1530,9 +1530,9 @@ namespace Civil3D_commands.AssociativeBreaks
             if (linkId == null || regionId == null)
             {
                 ed.WriteMessage(
-                    "\nЭта штриховка не заливка участка." +
-                    "\nЕсли полосы рисовались прежней версией, они ещё без метки участка:" +
-                    " перестройте оформление командой MSE_REFRESHBREAKS.");
+                    "\nThis hatch is not a region fill." +
+                    "\nIf the strips were drawn by an earlier version, they have no region tag yet:" +
+                    " rebuild the overlay with MSE_REFRESHBREAKS.");
                 return;
             }
 
@@ -1542,15 +1542,15 @@ namespace Civil3D_commands.AssociativeBreaks
             if (owner == null || !owner.OverlayHandles.Contains(res.ObjectId.Handle))
             {
                 ed.WriteMessage(
-                    "\nЭта заливка в модели не числится — похоже, копия." +
-                    " Удалите её: копия ничем не управляет.");
+                    "\nThis fill is not listed in the model - it looks like a copy." +
+                    " Delete it: a copy controls nothing.");
                 return;
             }
 
             // Заливка чужой связи — правим ту связь, которой полоса принадлежит:
             // пользователь ткнул именно в неё, и подменять участок молча нельзя.
             if (owner != active)
-                ed.WriteMessage($"\nЭта полоса принадлежит связи «{owner.Label}» — правим её.");
+                ed.WriteMessage($"\nThis strip belongs to the link \"{owner.Label}\" - editing it.");
 
             string regionName = null;
             string currentAssembly = null;
@@ -1575,23 +1575,23 @@ namespace Civil3D_commands.AssociativeBreaks
             if (regionName == null)
             {
                 ed.WriteMessage(
-                    "\nУчастка с таким номером у коридора больше нет — оформление устарело." +
-                    "\nПерестройте его командой MSE_REFRESHBREAKS и повторите.");
+                    "\nThe corridor no longer has a region with this number - the overlay is out of date." +
+                    "\nRebuild it with MSE_REFRESHBREAKS and try again.");
                 return;
             }
 
             ed.WriteMessage(
-                $"\nУчасток «{regionName}», сейчас конструкция «{currentAssembly ?? "—"}».");
+                $"\nRegion \"{regionName}\", current assembly \"{currentAssembly ?? "—"}\".");
 
             ObjectId assembly = AskAssembly(
-                doc, $"участка «{regionName}»", currentAssembly);
-            if (assembly.IsNull) { ed.WriteMessage("\nНичего не изменено."); return; }
+                doc, $"region \"{regionName}\"", currentAssembly);
+            if (assembly.IsNull) { ed.WriteMessage("\nNothing changed."); return; }
 
             if (session.Manager.SetRegionAssembly(owner, regionId.Value, assembly))
                 ed.WriteMessage(
-                    $"\nУчастку «{regionName}» назначена конструкция, коридор перестроен.");
+                    $"\nAssembly assigned to region \"{regionName}\", the corridor is rebuilt.");
             else
-                ed.WriteMessage("\nНазначить конструкцию не удалось: участок не найден.");
+                ed.WriteMessage("\nFailed to assign the assembly: region not found.");
         }
 
         // ------------------------------------------------------------------
@@ -1607,7 +1607,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var doc = AcAp.DocumentManager.MdiActiveDocument;
             var ed = doc.Editor;
             var session = BreakSession.Current;
-            if (session == null) { ed.WriteMessage("\nСессии нет."); return; }
+            if (session == null) { ed.WriteMessage("\nNo session."); return; }
 
             // Чертежи прежних версий концевых границ не содержат — заводим.
             int terminals = 0;
@@ -1661,8 +1661,8 @@ namespace Civil3D_commands.AssociativeBreaks
             session.SaveLinks();
 
             ed.WriteMessage(
-                $"\nПрокси перестроены: {done}, не удалось: {failed}" +
-                $"{(terminals > 0 ? $", концевых границ добавлено: {terminals}" : string.Empty)}.");
+                $"\nProxies rebuilt: {done}, failed: {failed}" +
+                $"{(terminals > 0 ? $", end boundaries added: {terminals}" : string.Empty)}.");
             ed.Regen();
         }
 
@@ -1681,15 +1681,15 @@ namespace Civil3D_commands.AssociativeBreaks
             var doc = AcAp.DocumentManager.MdiActiveDocument;
             var ed = doc.Editor;
             var session = BreakSession.Current;
-            if (session == null) { ed.WriteMessage("\n[MSE_Break] Сессии нет."); return; }
+            if (session == null) { ed.WriteMessage("\n[MSE_Break] No session."); return; }
 
             var link = session.ActiveLink;
             ed.WriteMessage("\n--- MSE_Break ---");
-            ed.WriteMessage("\nЖурнал операций (последняя строка — шаг, на котором мог быть вылет): " +
+            ed.WriteMessage("\nOperation log (the last line is the step where a crash may have happened): " +
                             BreakTrace.Path);
 
             if (session.Links.Count == 0)
-                ed.WriteMessage("\nСвязей нет — нужен MSE_LINKPROFILECORRIDOR");
+                ed.WriteMessage("\nNo links - MSE_LINKPROFILECORRIDOR is required");
 
             foreach (BreakLink l in session.Links)
             {
@@ -1697,17 +1697,17 @@ namespace Civil3D_commands.AssociativeBreaks
                 ObjectId ctrl = MseHandles.Resolve(doc.Database, l.ControllerHandle);
 
                 ed.WriteMessage(
-                    $"\nсвязь «{l.Label}»{(active ? "  [активная]" : string.Empty)}" +
-                    $"\n    профиль {l.ProfileHandle}, вид {l.ProfileViewHandle}, " +
-                    $"ось {l.AlignmentHandle}, коридор {l.CorridorHandle}" +
-                    $"\n    контроллер: {(ctrl.IsNull ? "НЕТ (MSE_EDITMODE создаст)" : ctrl.Handle.ToString())}" +
-                    $", цвет {BreakController.ColorOf(l)}, оформление: {l.OverlayHandles.Count} об." +
-                    $"\n    режим редактирования: {(session.IsEditMode(l.ProfileHandle) ? "ВКЛ" : "ВЫКЛ")}");
+                    $"\nlink \"{l.Label}\"{(active ? "  [active]" : string.Empty)}" +
+                    $"\n    profile {l.ProfileHandle}, view {l.ProfileViewHandle}, " +
+                    $"alignment {l.AlignmentHandle}, corridor {l.CorridorHandle}" +
+                    $"\n    controller: {(ctrl.IsNull ? "NONE (MSE_EDITMODE will create it)" : ctrl.Handle.ToString())}" +
+                    $", color {BreakController.ColorOf(l)}, overlay: {l.OverlayHandles.Count} obj." +
+                    $"\n    edit mode: {(session.IsEditMode(l.ProfileHandle) ? "ON" : "OFF")}");
             }
 
             ed.WriteMessage(
-                $"\nслои: границы {(session.AnyEditMode ? "разблокированы" : "заблокированы")}, " +
-                $"заливки и подписи пикетов {(session.AnyEditMode ? "видны" : "выключены")}");
+                $"\nlayers: boundaries {(session.AnyEditMode ? "unlocked" : "locked")}, " +
+                $"fills and station labels {(session.AnyEditMode ? "visible" : "off")}");
 
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
@@ -1727,13 +1727,13 @@ namespace Civil3D_commands.AssociativeBreaks
                             Extents3d e = pv.GeometricExtents;
                             extents = $"{Math.Abs(e.MaxPoint.Y - e.MinPoint.Y):F3}";
                         }
-                        catch (System.Exception) { extents = "нет"; }
+                        catch (System.Exception) { extents = "none"; }
 
                         ed.WriteMessage(
-                            $"\nвид: отметки {pv.ElevationMin:F3}..{pv.ElevationMax:F3}" +
-                            $" (диапазон {pv.ElevationMax - pv.ElevationMin:F3}), габарит по Y {extents}" +
-                            $"\n     диапазон отметок задан {(pv.ElevationRangeMode == ElevationRangeType.UserSpecified ? "вручную" : "автоматически")}" +
-                            $", пикеты {(pv.StationRangeMode == StationRangeType.UserSpecified ? "вручную" : "автоматически")}" +
+                            $"\nview: elevations {pv.ElevationMin:F3}..{pv.ElevationMax:F3}" +
+                            $" (range {pv.ElevationMax - pv.ElevationMin:F3}), Y extents {extents}" +
+                            $"\n     elevation range is set {(pv.ElevationRangeMode == ElevationRangeType.UserSpecified ? "manually" : "automatically")}" +
+                            $", stations {(pv.StationRangeMode == StationRangeType.UserSpecified ? "manually" : "automatically")}" +
                             $" {pv.StationStart:F3}..{pv.StationEnd:F3}");
                     }
 
@@ -1745,7 +1745,7 @@ namespace Civil3D_commands.AssociativeBreaks
                         tr, doc.Database, link.ProfileHandle, OpenMode.ForRead);
 
                     if (prof == null)
-                        ed.WriteMessage("\nпрофиль связи не открылся (стёрт?)");
+                        ed.WriteMessage("\nthe link profile did not open (erased?)");
                     else
                     {
                         string layerState = "?";
@@ -1755,31 +1755,31 @@ namespace Civil3D_commands.AssociativeBreaks
                             if (lt.Has(prof.Layer))
                             {
                                 var ltr = (LayerTableRecord)tr.GetObject(lt[prof.Layer], OpenMode.ForRead);
-                                layerState = ltr.IsOff ? "ВЫКЛЮЧЕН"
-                                           : ltr.IsFrozen ? "ЗАМОРОЖЕН"
-                                           : "виден";
+                                layerState = ltr.IsOff ? "OFF"
+                                           : ltr.IsFrozen ? "FROZEN"
+                                           : "visible";
                             }
                         }
                         catch (System.Exception) { }
 
                         ed.WriteMessage(
-                            $"\nпрофиль «{prof.Name}»: стиль «{prof.StyleName}», слой «{prof.Layer}» ({layerState})" +
-                            $", пикеты {prof.StartingStation:F3}..{prof.EndingStation:F3}" +
-                            $", отметки {prof.ElevationMin:F3}..{prof.ElevationMax:F3}");
+                            $"\nprofile \"{prof.Name}\": style \"{prof.StyleName}\", layer \"{prof.Layer}\" ({layerState})" +
+                            $", stations {prof.StartingStation:F3}..{prof.EndingStation:F3}" +
+                            $", elevations {prof.ElevationMin:F3}..{prof.ElevationMax:F3}");
                     }
                 }
 
                 foreach (var m in session.Store.All.OrderBy(x => x.Station))
                 {
                     ed.WriteMessage(
-                        $"\nразрыв {m.Station:F3}  ступень={(m.IsStep ? m.StepHeight.ToString("F3") : "нет")}" +
-                        $"  зазор={m.Gap:F4}  области {Short(m.LeftRegionId)}/{Short(m.RightRegionId)}");
+                        $"\nbreak {m.Station:F3}  step={(m.IsStep ? m.StepHeight.ToString("F3") : "none")}" +
+                        $"  gap={m.Gap:F4}  regions {Short(m.LeftRegionId)}/{Short(m.RightRegionId)}");
 
                     // Длины прокси: ноль означает вырожденную линию — её не видно
                     // и не выбрать, хотя объект в чертеже есть.
                     ed.WriteMessage(
-                        $"\n    прокси: профиль {LineInfo(tr, doc.Database, m.ProfileProxyHandle)}," +
-                        $" план {LineInfo(tr, doc.Database, m.PlanProxyHandle)}");
+                        $"\n    proxy: profile {LineInfo(tr, doc.Database, m.ProfileProxyHandle)}," +
+                        $" plan {LineInfo(tr, doc.Database, m.PlanProxyHandle)}");
                 }
 
                 // Путь «правка в палитре → перестроение» в чертеже не проверялся.
@@ -1787,26 +1787,26 @@ namespace Civil3D_commands.AssociativeBreaks
                 // палитра правит набор не через ObjectModified; события есть, а
                 // опознанных нет — не сходится цепочка владения от набора к прокси.
                 ed.WriteMessage(
-                    $"\nпалитра (разрыв): событий {BreakReactor.PropEvents}, " +
-                    $"опознано {BreakReactor.PropMatched}, применено {BreakReactor.PropApplied}" +
-                    $"\nпалитра (режим): опознано {BreakReactor.PropEditMatched}, " +
-                    $"применено {BreakReactor.PropEditApplied}");
+                    $"\npalette (break): events {BreakReactor.PropEvents}, " +
+                    $"recognized {BreakReactor.PropMatched}, applied {BreakReactor.PropApplied}" +
+                    $"\npalette (mode): recognized {BreakReactor.PropEditMatched}, " +
+                    $"applied {BreakReactor.PropEditApplied}");
 
                 // Прямоугольники заливок числами: если полосы выглядят не полосами,
                 // отсюда видно, врёт построение штриховки или пересчёт пикета
                 // в координаты вида.
                 if (link != null)
                     foreach (string line in BreakOverlay.DescribeFills(tr, doc.Database, session, link))
-                        ed.WriteMessage("\nзаливка: " + line);
+                        ed.WriteMessage("\nfill: " + line);
 
                 if (link != null)
                 {
                     Baseline bl = session.GetBaseline(tr, link);
                     if (bl == null)
-                        ed.WriteMessage("\nБазовая линия коридора не найдена.");
+                        ed.WriteMessage("\nCorridor baseline not found.");
                     else
                         foreach (BaselineRegion r in bl.BaselineRegions)
-                            ed.WriteMessage($"\nобласть {Short(r.RegionGUID)} «{r.Name}» " +
+                            ed.WriteMessage($"\nregion {Short(r.RegionGUID)} \"{r.Name}\" " +
                                             $"{r.StartStation:F4} .. {r.EndStation:F4}");
                 }
 
@@ -1839,24 +1839,24 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 orphans++;
                 if (orphans <= 10)
-                    ed.WriteMessage($"\nничей прокси: линия {id.Handle} (копия?)");
+                    ed.WriteMessage($"\norphan proxy: line {id.Handle} (copy?)");
             }
 
             ed.WriteMessage(orphans == 0
-                ? "\nЧужих прокси-линий нет."
-                : $"\nВсего ничьих прокси-линий: {orphans}. Их можно просто стереть.");
+                ? "\nNo foreign proxy lines."
+                : $"\nTotal orphan proxy lines: {orphans}. They can simply be erased.");
         }
 
         /// <summary>Есть ли прокси и какой он длины — вырожденный виден сразу.</summary>
         private static string LineInfo(Transaction tr, Database db, Handle h)
         {
             var ln = MseHandles.Open<Line>(tr, db, h, OpenMode.ForRead);
-            if (ln == null) return "НЕТ";
+            if (ln == null) return "NONE";
 
             double len = ln.StartPoint.DistanceTo(ln.EndPoint);
             return len < 1e-9
-                ? $"{h} ВЫРОЖДЕН (длина 0)"
-                : $"{h} длина {len:F3}";
+                ? $"{h} DEGENERATE (length 0)"
+                : $"{h} length {len:F3}";
         }
 
         private static string Short(Guid g) =>
@@ -1931,11 +1931,11 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (ids.Count == 0)
             {
-                ed.WriteMessage("\nВ чертеже нет ни одного коридора.");
+                ed.WriteMessage("\nNo corridors in the drawing.");
                 return ObjectId.Null;
             }
 
-            return PickFromList(ed, "Коридоры чертежа", "Номер коридора", names, ids);
+            return PickFromList(ed, "Drawing corridors", "Corridor number", names, ids);
         }
 
         /// <summary>
@@ -1968,7 +1968,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (ids.Count == 0)
             {
-                ed.WriteMessage("\nВ чертеже нет ни одной конструкции (Assembly).");
+                ed.WriteMessage("\nNo assemblies in the drawing.");
                 return ObjectId.Null;
             }
 
@@ -1980,22 +1980,22 @@ namespace Civil3D_commands.AssociativeBreaks
                 : names.FindIndex(n => string.Equals(n, currentName, StringComparison.Ordinal));
 
             int index = PickListDialog.Show(
-                "Конструкция коридора",
-                $"Конструкция {what}." +
+                "Corridor assembly",
+                $"Assembly for {what}." +
                 (optional
-                    ? "\nОтмена — строить коридор без конструкции."
-                    : "\nОтмена — оставить прежнюю."),
+                    ? "\nCancel - build the corridor without an assembly."
+                    : "\nCancel - keep the current one."),
                 names, current);
 
             if (index < 0)
             {
                 ed.WriteMessage(optional
-                    ? "\nКонструкция не выбрана — коридор строится без неё."
-                    : "\nКонструкция не выбрана — оставлена прежняя.");
+                    ? "\nNo assembly selected - the corridor is built without one."
+                    : "\nNo assembly selected - the current one is kept.");
                 return ObjectId.Null;
             }
 
-            ed.WriteMessage($"\nКонструкция: «{names[index]}».");
+                ed.WriteMessage($"\nAssembly: \"{names[index]}\".");
             return ids[index];
         }
 
@@ -2017,7 +2017,7 @@ namespace Civil3D_commands.AssociativeBreaks
             for (int i = 0; i < names.Count; i++)
                 ed.WriteMessage($"\n  {i + 1}. {names[i]}");
 
-            var opt = new PromptIntegerOptions($"\n{prompt} (0 — отказаться)")
+                var opt = new PromptIntegerOptions($"\n{prompt} (0 - cancel)")
             {
                 DefaultValue = 0,
                 UseDefaultValue = true,
@@ -2158,11 +2158,11 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (profiles.Count > 1)
             {
-                ed.WriteMessage("\nБазовые линии коридора по этой оси:");
+                ed.WriteMessage("\nCorridor baselines on this alignment:");
                 for (int i = 0; i < names.Count; i++)
                     ed.WriteMessage($"\n  {i + 1}. {names[i]}");
 
-                var opt = new PromptIntegerOptions("\nНомер базовой линии")
+                var opt = new PromptIntegerOptions("\nBaseline number")
                 {
                     DefaultValue = 1,
                     UseDefaultValue = true,

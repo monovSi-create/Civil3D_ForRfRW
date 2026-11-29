@@ -81,7 +81,7 @@ namespace ProfileToPlane
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
             JigPromptPointOptions opt = new JigPromptPointOptions(
-                "\n[PTP] Смещение от оси (+вправо/-влево)");
+                "\n[PTP] Offset from the alignment (+right/-left)");
             opt.BasePoint    = _base;
             opt.UseBasePoint = true;
             opt.UserInputControls =
@@ -89,7 +89,7 @@ namespace ProfileToPlane
                 UserInputControls.GovernedByOrthoMode;
 
             // Латиницей только глобальное имя — оно приходит в StringResult.
-            opt.Keywords.Add("Number", "Ввод", "Ввод");
+            opt.Keywords.Add("Number", "Input", "Input");
             opt.AppendKeywordsToMessage = true;
 
             PromptPointResult res = prompts.AcquirePoint(opt);
@@ -180,7 +180,7 @@ namespace ProfileToPlane
                 _doc.Editor.PromptedForPoint  -= OnPromptedForPoint;
 
                 if (!string.IsNullOrEmpty(reason))
-                    _doc.Editor.WriteMessage("\n[PTP] Режим выключен: " + reason);
+                    _doc.Editor.WriteMessage("\n[PTP] Mode turned off: " + reason);
             }
             _doc = null;
         }
@@ -230,7 +230,7 @@ namespace ProfileToPlane
             // Чертёж переключили — режим относился к прежнему.
             if (!ReferenceEquals(Application.DocumentManager.MdiActiveDocument, _doc))
             {
-                Stop("переключение чертежа");
+                Stop("drawing switched");
                 return;
             }
 
@@ -266,7 +266,7 @@ namespace ProfileToPlane
             // Набран пользователем при работающем режиме — это выключатель.
             if (!self && PtpSession.IsActive)
             {
-                PtpSession.Stop("повторный вызов PTP");
+                PtpSession.Stop("repeated PTP call");
                 return;
             }
 
@@ -279,16 +279,16 @@ namespace ProfileToPlane
                 Point3d? pt = RunCycle(doc, ed);
                 if (!pt.HasValue)
                 {
-                    PtpSession.Stop("отменено пользователем");
+                    PtpSession.Stop("cancelled by user");
                     return;
                 }
 
                 PtpSession.Deliver(doc, pt.Value);
                 ed.WriteMessage(PtpSession.Send3d
                     ? string.Format(CultureInfo.InvariantCulture,
-                        "\n[PTP] Передана точка 3D ({0:F3}; {1:F3}; {2:F3})", pt.Value.X, pt.Value.Y, pt.Value.Z)
+                        "\n[PTP] 3D point passed ({0:F3}; {1:F3}; {2:F3})", pt.Value.X, pt.Value.Y, pt.Value.Z)
                     : string.Format(CultureInfo.InvariantCulture,
-                        "\n[PTP] Передана точка 2D ({0:F3}; {1:F3})", pt.Value.X, pt.Value.Y));
+                        "\n[PTP] 2D point passed ({0:F3}; {1:F3})", pt.Value.X, pt.Value.Y));
             }
             finally
             {
@@ -320,19 +320,19 @@ namespace ProfileToPlane
                          ", CommandInProgress=" + (doc.CommandInProgress ?? "").Trim();
 
             PromptEntityOptions pvOpt = new PromptEntityOptions(
-                "\n[PTP] Выберите вид профиля: ");
-            pvOpt.SetRejectMessage("\nЭто не вид профиля.");
+                "\n[PTP] Select a profile view: ");
+            pvOpt.SetRejectMessage("\nThis is not a profile view.");
             pvOpt.AddAllowedClass(typeof(CivilProfileView), false);
 
             PromptEntityResult pvRes = ed.GetEntity(pvOpt);
             if (pvRes.Status != PromptStatus.OK)
             {
-                ed.WriteMessage("\n[PTP] Отменено.");
+                ed.WriteMessage("\n[PTP] Cancelled.");
                 return false;
             }
 
             PromptKeywordOptions kw = new PromptKeywordOptions(
-                "\n[PTP] Что передавать в команду");
+                "\n[PTP] What to pass to the command");
             kw.Keywords.Add("3D", "3D", "3D");
             kw.Keywords.Add("2D", "2D", "2D");
             kw.Keywords.Default = "3D";          // ГЛОБАЛЬНОЕ имя, иначе eInvalidInput
@@ -341,7 +341,7 @@ namespace ProfileToPlane
             PromptResult kwRes = ed.GetKeywords(kw);
             if (kwRes.Status != PromptStatus.OK && kwRes.Status != PromptStatus.None)
             {
-                ed.WriteMessage("\n[PTP] Отменено.");
+                ed.WriteMessage("\n[PTP] Cancelled.");
                 return false;
             }
             bool send3d = kwRes.Status == PromptStatus.None || kwRes.StringResult == "3D";
@@ -350,12 +350,12 @@ namespace ProfileToPlane
             using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
             {
                 CivilProfileView pv = tr.GetObject(pvRes.ObjectId, OpenMode.ForRead) as CivilProfileView;
-                if (pv == null) { ed.WriteMessage("\n[PTP] Вид профиля не читается."); return false; }
+                if (pv == null) { ed.WriteMessage("\n[PTP] Cannot read the profile view."); return false; }
 
                 alignmentId = pv.AlignmentId;
                 if (alignmentId.IsNull || alignmentId.IsErased)
                 {
-                    ed.WriteMessage("\n[PTP] У вида профиля нет трассы.");
+                    ed.WriteMessage("\n[PTP] The profile view has no alignment.");
                     return false;
                 }
                 tr.Commit();
@@ -364,14 +364,14 @@ namespace ProfileToPlane
             PtpSession.StartContext = ctx;
             PtpSession.Start(doc, pvRes.ObjectId, alignmentId, send3d, armNow: !nested);
 
-            ed.WriteMessage("\n[PTP] Режим включён, передача " + (send3d ? "3D" : "2D") +
-                            ". Работает до сброса: Esc, повторный PTP или PTPOFF.");
+            ed.WriteMessage("\n[PTP] Mode on, passing " + (send3d ? "3D" : "2D") +
+                            ". Works until reset: Esc, repeated PTP or PTPOFF.");
 
             if (!nested)
             {
                 // Вызвано из пустой командной строки: точку девать некуда,
                 // поэтому просто ждём первого запроса точки от любой команды.
-                ed.WriteMessage("\n[PTP] Ожидаю команду, которая запросит точку.");
+                ed.WriteMessage("\n[PTP] Waiting for a command that asks for a point.");
                 return false;
             }
             return true;
@@ -390,13 +390,13 @@ namespace ProfileToPlane
             if (!PickStationElevation(doc, ed, out station, out elevation)) return null;
 
             ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                "\n[PTP] Пикет {0:F3}, отметка {1:F3}", station, elevation));
+                "\n[PTP] Station {0:F3}, elevation {1:F3}", station, elevation));
 
             Point3d basePoint;
             Vector3d normal;
             if (!PlanFrame(doc, station, out basePoint, out normal))
             {
-                ed.WriteMessage("\n[PTP] Пикет вне трассы — точку в плане не построить.");
+                ed.WriteMessage("\n[PTP] Station is outside the alignment - cannot build a plan point.");
                 return null;
             }
 
@@ -415,7 +415,7 @@ namespace ProfileToPlane
             else if (jigRes.Status == PromptStatus.Keyword)
             {
                 PromptDoubleOptions dOpt = new PromptDoubleOptions(
-                    "\n[PTP] Смещение (+вправо/-влево), м: ");
+                    "\n[PTP] Offset (+right/-left), m: ");
                 dOpt.AllowNone = false;
                 PromptDoubleResult dRes = ed.GetDouble(dOpt);
                 if (dRes.Status != PromptStatus.OK) return null;
@@ -431,13 +431,13 @@ namespace ProfileToPlane
                 tr.Commit();
                 if (!ok)
                 {
-                    ed.WriteMessage("\n[PTP] Точку с таким смещением на трассе не построить.");
+                    ed.WriteMessage("\n[PTP] Cannot build a point with this offset on the alignment.");
                     return null;
                 }
             }
 
             ed.WriteMessage(string.Format(CultureInfo.InvariantCulture,
-                "\n[PTP] Смещение {0:F3}", offset));
+                "\n[PTP] Offset {0:F3}", offset));
 
             return new Point3d(plan.X, plan.Y, elevation);
         }
@@ -454,8 +454,8 @@ namespace ProfileToPlane
             while (true)
             {
                 PromptPointOptions opt = new PromptPointOptions(
-                    "\n[PTP] Точка на виде профиля");
-                opt.Keywords.Add("Number", "Ввод", "Ввод");
+                    "\n[PTP] Point on the profile view");
+                opt.Keywords.Add("Number", "Input", "Input");
                 opt.AppendKeywordsToMessage = true;
 
                 PromptPointResult res = ed.GetPoint(opt);
@@ -463,11 +463,11 @@ namespace ProfileToPlane
                 if (res.Status == PromptStatus.Keyword)
                 {
                     PromptDoubleResult s = ed.GetDouble(
-                        new PromptDoubleOptions("\n[PTP] Пикет, м: "));
+                        new PromptDoubleOptions("\n[PTP] Station, m: "));
                     if (s.Status != PromptStatus.OK) return false;
 
                     PromptDoubleResult e = ed.GetDouble(
-                        new PromptDoubleOptions("\n[PTP] Отметка, м: "));
+                        new PromptDoubleOptions("\n[PTP] Elevation, m: "));
                     if (e.Status != PromptStatus.OK) return false;
 
                     station   = s.Value;
@@ -490,7 +490,7 @@ namespace ProfileToPlane
 
                 // Мимо вида — MseGeometry вернула false вместо исключения,
                 // поэтому просто просим ткнуть ещё раз.
-                ed.WriteMessage("\n[PTP] Точка вне выбранного вида профиля, повторите.");
+                ed.WriteMessage("\n[PTP] Point is outside the selected profile view, try again.");
             }
         }
 
@@ -541,10 +541,10 @@ namespace ProfileToPlane
 
             if (!PtpSession.IsActive)
             {
-                doc.Editor.WriteMessage("\n[PTP] Режим и так выключен.");
+                doc.Editor.WriteMessage("\n[PTP] Mode is already off.");
                 return;
             }
-            PtpSession.Stop("команда PTPOFF");
+            PtpSession.Stop("PTPOFF command");
         }
 
         // -------------------------------------------------------------------
@@ -558,15 +558,15 @@ namespace ProfileToPlane
 
             Editor ed = doc.Editor;
             ed.WriteMessage("\n=== PTPDIAG ===");
-            ed.WriteMessage("\n  режим активен:        " + PtpSession.IsActive);
-            ed.WriteMessage("\n  вооружён:             " + PtpSession.Armed);
-            ed.WriteMessage("\n  внутри PTP:           " + PtpSession.Inside);
-            ed.WriteMessage("\n  передача:             " + (PtpSession.Send3d ? "3D" : "2D"));
-            ed.WriteMessage("\n  запусков PTP:         " + PtpSession.InvokeCount);
+            ed.WriteMessage("\n  mode active:          " + PtpSession.IsActive);
+            ed.WriteMessage("\n  armed:                " + PtpSession.Armed);
+            ed.WriteMessage("\n  inside PTP:           " + PtpSession.Inside);
+            ed.WriteMessage("\n  passing:              " + (PtpSession.Send3d ? "3D" : "2D"));
+            ed.WriteMessage("\n  PTP invocations:      " + PtpSession.InvokeCount);
             ed.WriteMessage("\n  PromptingForPoint:    " + PtpSession.PromptingCount);
             ed.WriteMessage("\n  PromptedForPoint:     " + PtpSession.PromptedCount);
-            ed.WriteMessage("\n  передано координат:   " + PtpSession.DeliverCount);
-            ed.WriteMessage("\n  контекст включения:   " + PtpSession.StartContext);
+            ed.WriteMessage("\n  coordinates passed:   " + PtpSession.DeliverCount);
+            ed.WriteMessage("\n  start context:        " + PtpSession.StartContext);
             ed.WriteMessage("\n===============");
         }
     }

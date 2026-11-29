@@ -66,17 +66,17 @@ namespace Civil3D_commands.AssociativeBreaks
                 var corridor = MseHandles.Open<Corridor>(tr, db, target.CorridorHandle, OpenMode.ForRead);
                 var profile = MseHandles.Open<Profile>(tr, db, target.ProfileHandle, OpenMode.ForRead);
 
-                if (corridor == null) Step("коридор: не открылся");
-                else Step("коридор: " + corridor.Name + ", базовых линий " + corridor.Baselines.Count);
+                if (corridor == null) Step("corridor: failed to open");
+                else Step("corridor: " + corridor.Name + ", baselines " + corridor.Baselines.Count);
 
                 if (profile == null)
                 {
-                    Step("профиль: не открылся");
+                    Step("profile: failed to open");
                 }
                 else
                 {
                     Step(string.Format(
-                        "профиль: {0}, тип {1}, режим {2}, пикеты {3:F3}..{4:F3}, PVI {5}",
+                        "profile: {0}, type {1}, mode {2}, stations {3:F3}..{4:F3}, PVI {5}",
                         profile.Name, profile.ProfileType, profile.UpdateMode,
                         profile.StartingStation, profile.EndingStation, profile.PVIs.Count));
                 }
@@ -84,23 +84,23 @@ namespace Civil3D_commands.AssociativeBreaks
                 Baseline bl = session.GetBaseline(tr, target);
                 if (bl == null)
                 {
-                    Step("базовая линия: не найдена");
+                    Step("baseline: not found");
                     return;
                 }
 
                 Step(string.Format(
-                    "базовая линия: {0}, тип {1}, пикеты {2:F3}..{3:F3}, обработана {4}, ждёт обработки {5}",
+                    "baseline: {0}, type {1}, stations {2:F3}..{3:F3}, processed {4}, pending {5}",
                     bl.Name, bl.BaselineType, bl.StartStation, bl.EndStation,
                     bl.IsProcessed, bl.NeedsProcessing));
 
                 foreach (BaselineRegion r in bl.BaselineRegions)
                     Step(string.Format(
-                        "  участок «{0}» {1:F4}..{2:F4}, {3}, ждёт обработки {4}",
+                        "  region \"{0}\" {1:F4}..{2:F4}, {3}, pending {4}",
                         r.Name, r.StartStation, r.EndStation, r.RegionGUID, r.NeedsProcessing));
             }
             catch (System.Exception ex)
             {
-                Step("снимок не удался: " + ex.Message);
+                Step("snapshot failed: " + ex.Message);
             }
         }
     }

@@ -53,17 +53,17 @@ namespace Civil3D_commands.SectionMarks
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Отмена";
+                cancel.Text = "Cancel";
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;
 
-                all.Text = "Все";
+                all.Text = "All";
                 all.Dock = DockStyle.Left;
                 all.Width = 70;
                 all.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true); };
 
-                none.Text = "Снять";
+                none.Text = "Clear";
                 none.Dock = DockStyle.Left;
                 none.Width = 70;
                 none.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false); };

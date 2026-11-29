@@ -84,8 +84,8 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             get
             {
-                string c = string.IsNullOrEmpty(CorridorName) ? "коридор" : CorridorName;
-                string p = string.IsNullOrEmpty(ProfileName) ? "профиль" : ProfileName;
+                string c = string.IsNullOrEmpty(CorridorName) ? "corridor" : CorridorName;
+                string p = string.IsNullOrEmpty(ProfileName) ? "profile" : ProfileName;
                 return c + "-" + p;
             }
         }
@@ -159,16 +159,16 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             TypedValue[] v = rb.AsArray();
             if (v.Length < 11)
-                throw new InvalidOperationException("Короткая запись связи.");
+                throw new InvalidOperationException("Short link record.");
 
             if (v[0].TypeCode != (int)DxfCode.Text ||
                 !string.Equals(v[0].Value.ToString(), Tag, StringComparison.Ordinal))
-                throw new InvalidOperationException("Чужая запись в словаре связей.");
+                throw new InvalidOperationException("Foreign record in the links dictionary.");
 
             int format = Convert.ToInt32(v[1].Value);
             if (format < 1 || format > FormatVersion)
                 throw new InvalidOperationException(
-                    "Запись связи сделана более новой версией плагина (формат " + format + ").");
+                    "The link record was written by a newer plugin version (format " + format + ").");
 
             int i = 2;
             var link = new BreakLink
