@@ -60,6 +60,12 @@ namespace Civil3D_commands.AssociativeBreaks
                 : "\nCorridors rebuilt: " + done + ". Automatic rebuild is back on.");
 
             if (errors != null) ed.WriteMessage("\nErrors: " + errors);
+
+            // Коридор перестроен, области и отметки могли измениться — георешётки на виде профиля
+            // и в модели перерисовываются по новому коридору.
+            if (done > 0 && session != null && session.Links.Count > 0)
+                GeogridProfile.RebuildAll(doc, session, session.Links.ToList());
+
             ed.Regen();
         }
 

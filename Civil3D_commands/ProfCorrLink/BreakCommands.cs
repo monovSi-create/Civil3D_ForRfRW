@@ -425,6 +425,10 @@ namespace Civil3D_commands.AssociativeBreaks
             session.Manager.EnsureTerminals(session.ActiveLink);
             session.RefreshOverlay();
 
+            // Георешётки коридора: прямые линии по участкам в виде профиля и полилинии в модели.
+            // Сбой здесь не отменяет связь: она уже сохранена, а георешётки обновляет MSE_GEOGRIDS.
+            GeogridProfile.RebuildAll(doc, session, new[] { session.ActiveLink });
+
             // Новый профиль появляется в уже нарисованном виде только после
             // перерисовки: сам вид о добавленном профиле не узнаёт, пока его
             // не перестроят. Без этого мастер заканчивался пустым видом,
