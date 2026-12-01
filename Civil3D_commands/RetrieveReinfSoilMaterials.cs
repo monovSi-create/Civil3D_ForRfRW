@@ -104,7 +104,7 @@ namespace Civil3D_commands
                             SelectionFilter filter = new SelectionFilter(tvs);
                             //просим пользователя выделить область
                             PromptSelectionOptions promptOpt = new PromptSelectionOptions();
-                            promptOpt.MessageForAdding = $"\nSelect 3D solids for Region {regCount} : ";
+                            promptOpt.MessageForAdding = MseLoc.F("\nSelect 3D solids for Region {0} : ", regCount);
 
                             PromptSelectionResult promptRes = ed.GetSelection(promptOpt, filter);
                             if (promptRes.Status == PromptStatus.OK)
@@ -112,7 +112,7 @@ namespace Civil3D_commands
                                 //return;
                                 //получаем ID выбраных объектов
                                 ObjectId[] solidIds = promptRes.Value.GetObjectIds();
-                                ed.WriteMessage($"\n3D solids selected: {solidIds.Length}");
+                                ed.WriteMessage(MseLoc.F("\n3D solids selected: {0}", solidIds.Length));
                                 foreach (ObjectId solidId in solidIds)
                                 {
                                     try
@@ -126,7 +126,7 @@ namespace Civil3D_commands
                         }
                         catch 
                         {  
-                            ed.WriteMessage("\nSelection cancelled or no 3D solid found");    
+                            ed.WriteMessage(MseLoc.T("\nSelection cancelled or no 3D solid found"));    
                         }
                         //получаем коллекцию примененных элементов конструкции в области
                         List<Subassembly> currentSubassemblies = SubassemblyRetrieve(tr, region);
@@ -173,7 +173,7 @@ namespace Civil3D_commands
                         totalRegData = totalRegData.Where(m => m.Quantity != 0).ToList();
                         //создание таблицы
                         Autodesk.AutoCAD.DatabaseServices.Table table = TableMaterials(Aggregate(totalRegData), db);
-                        table.Cells[0,0].TextString = "Region " + regCount.ToString();
+                        table.Cells[0,0].TextString = MseLoc.F("Region {0}", regCount.ToString());
                         //применяем предпросмотр таблицы
                         TableJig jig = new TableJig(table);
                         PromptResult res = ed.Drag(jig);
@@ -394,13 +394,13 @@ namespace Civil3D_commands
             double bodkins = Math.Ceiling((RE580square + RE570square + RE560square + RE540square) / 65 + RE520square / 97.5);
 
             var materials = new List<WallMaterialData>();
-            materials.Add(new WallMaterialData("Geogrid RE520", "description", "m2", RE520square, regionCount));
-            materials.Add(new WallMaterialData("Geogrid RE540", "description", "m2", RE540square, regionCount));
-            materials.Add(new WallMaterialData("Geogrid RE560", "description", "m2", RE560square, regionCount));
-            materials.Add(new WallMaterialData("Geogrid RE570", "description", "m2", RE570square, regionCount));
-            materials.Add(new WallMaterialData("Geogrid RE580", "description", "m2", RE580square, regionCount));
-            materials.Add(new WallMaterialData("Bodkin", "description", "pcs", bodkins, regionCount));
-            materials.Add(new WallMaterialData("Blue-connector", "description", "pcs", blueConnector, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Geogrid RE520"), "description", MseLoc.T("m2"), RE520square, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Geogrid RE540"), "description", MseLoc.T("m2"), RE540square, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Geogrid RE560"), "description", MseLoc.T("m2"), RE560square, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Geogrid RE570"), "description", MseLoc.T("m2"), RE570square, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Geogrid RE580"), "description", MseLoc.T("m2"), RE580square, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Bodkin"), "description", MseLoc.T("pcs"), bodkins, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Blue-connector"), "description", MseLoc.T("pcs"), blueConnector, regionCount));
 
             return materials;
         }
@@ -458,9 +458,9 @@ namespace Civil3D_commands
             double gidroizolAtRegion = Math.Round(TotalSquare(gidroizolList), 1);
             var materials = new List<WallMaterialData>();
 
-            materials.Add(new WallMaterialData("Non-woven geotextile","description","m2",geotextileAtRegion, regionCount));
-            materials.Add(new WallMaterialData("Triax", "description", "m2", triaxAtRegion, regionCount));
-            materials.Add(new WallMaterialData("Foundation waterproofing coating", "description", "m2", gidroizolAtRegion, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Non-woven geotextile"), "description", MseLoc.T("m2"),geotextileAtRegion, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Triax"), "description", MseLoc.T("m2"), triaxAtRegion, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Foundation waterproofing coating"), "description", MseLoc.T("m2"), gidroizolAtRegion, regionCount));
 
             return materials;
         }
@@ -517,14 +517,14 @@ namespace Civil3D_commands
                 }
             }
             var materials = new List<WallMaterialData>();
-            materials.Add(new WallMaterialData("Draining soil", "description", "m3", solidSoil, regionCount));
-            materials.Add(new WallMaterialData("Drainage prism gravel", "description", "m3", solidDrenage, regionCount));
-            materials.Add(new WallMaterialData("Base gravel", "description", "m3", solidSubbase, regionCount));
-            materials.Add(new WallMaterialData("Foundation", "description", "m3", solidFoundation, regionCount));
-            materials.Add(new WallMaterialData("Cement leveling course", "description", "m3", solidConcLeveling, regionCount));
-            materials.Add(new WallMaterialData("Facing block", "description", "m3", solidConcBlock, regionCount));
-            materials.Add(new WallMaterialData("Leveling strip", "description", "m3", solidConcAboveBlock, regionCount));
-            materials.Add(new WallMaterialData("Cap block", "description", "m3", solidConcTop, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Draining soil"), "description", MseLoc.T("m3"), solidSoil, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Drainage prism gravel"), "description", MseLoc.T("m3"), solidDrenage, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Base gravel"), "description", MseLoc.T("m3"), solidSubbase, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Foundation"), "description", MseLoc.T("m3"), solidFoundation, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Cement leveling course"), "description", MseLoc.T("m3"), solidConcLeveling, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Facing block"), "description", MseLoc.T("m3"), solidConcBlock, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Leveling strip"), "description", MseLoc.T("m3"), solidConcAboveBlock, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Cap block"), "description", MseLoc.T("m3"), solidConcTop, regionCount));
             return materials;
         }
         public static List<WallMaterialData> Aggregate(List<WallMaterialData> wallMaterials)
@@ -540,12 +540,12 @@ namespace Civil3D_commands
             table.SetSize(2, 6);
             table.Position = new Point3d(0, 0, 0);
             //задаем кол-во столбцов
-            table.Cells[1, 0].TextString = "No.";
-            table.Cells[1, 1].TextString = "Designation";
-            table.Cells[1, 2].TextString = "Name";
-            table.Cells[1, 3].TextString = "Unit";
-            table.Cells[1, 4].TextString = "Qty";
-            table.Cells[1, 5].TextString = "Notes";
+            table.Cells[1, 0].TextString = MseLoc.T("No.");
+            table.Cells[1, 1].TextString = MseLoc.T("Designation");
+            table.Cells[1, 2].TextString = MseLoc.T("Name");
+            table.Cells[1, 3].TextString = MseLoc.T("Unit");
+            table.Cells[1, 4].TextString = MseLoc.T("Qty");
+            table.Cells[1, 5].TextString = MseLoc.T("Notes");
             table.SetColumnWidth(3);
             //перебираем материалы и записываем в таблицу
             for (int i = 0; i < materials.Count; i++)
@@ -596,7 +596,7 @@ namespace Civil3D_commands
         }
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
-            JigPromptPointOptions jigOpts = new JigPromptPointOptions("\nPick a point to place the table");
+            JigPromptPointOptions jigOpts = new JigPromptPointOptions(MseLoc.T("\nPick a point to place the table"));
             PromptPointResult res = prompts.AcquirePoint(jigOpts);
             if (res.Status==PromptStatus.OK)
             {

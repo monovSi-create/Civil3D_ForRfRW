@@ -47,7 +47,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 ? new List<Handle>()
                 : session.Links.Select(l => l.CorridorHandle).Distinct().ToList();
 
-            ed.WriteMessage("\nRebuilding corridors - this can take a while...");
+            ed.WriteMessage(MseLoc.T("\nRebuilding corridors - this can take a while..."));
 
             string errors;
             int done;
@@ -55,11 +55,9 @@ namespace Civil3D_commands.AssociativeBreaks
             try { done = CorridorRebuild.RebuildAll(doc, extra, out errors); }
             finally { if (guard != null) guard.Dispose(); }
 
-            ed.WriteMessage(done == 0
-                ? "\nNothing to rebuild: no corridor is waiting for it."
-                : "\nCorridors rebuilt: " + done + ". Automatic rebuild is back on.");
+            ed.WriteMessage(done == 0 ? MseLoc.T("\nNothing to rebuild: no corridor is waiting for it.") : MseLoc.F("\nCorridors rebuilt: {0}. Automatic rebuild is back on.", done));
 
-            if (errors != null) ed.WriteMessage("\nErrors: " + errors);
+            if (errors != null) ed.WriteMessage(MseLoc.F("\nErrors: {0}", errors));
 
             // Коридор перестроен, области и отметки могли измениться — георешётки на виде профиля
             // и в модели перерисовываются по новому коридору.
@@ -116,7 +114,7 @@ namespace Civil3D_commands.AssociativeBreaks
             using (var tr = db.TransactionManager.StartTransaction())
             {
                 var corridor = MseHandles.Open<Corridor>(tr, db, corridorHandle, OpenMode.ForRead);
-                if (corridor == null) { ed.WriteMessage("\nCorridor not found."); return; }
+                if (corridor == null) { ed.WriteMessage(MseLoc.T("\nCorridor not found.")); return; }
 
                 corridorName = corridor.Name;
                 slots = CollectSlots(corridor);
@@ -145,31 +143,29 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (slots.Count == 0)
             {
-                ed.WriteMessage("\nCorridor \"" + corridorName + "\" has no assembly targets to set.");
+                ed.WriteMessage(MseLoc.F("\nCorridor \"{0}\" has no assembly targets to set.", corridorName));
                 return;
             }
 
             // ---- 3) элемент конструкции ----
             var elements = slots.GroupBy(s => s.ElementKey).Select(g => g.First()).ToList();
 
-            ed.WriteMessage("\nApplied elements of corridor \"" + corridorName + "\":");
+            ed.WriteMessage(MseLoc.F("\nApplied elements of corridor \"{0}\":", corridorName));
             for (int i = 0; i < elements.Count; i++)
-                ed.WriteMessage("\n  " + (i + 1) + ". " +
-                                (string.IsNullOrEmpty(elements[i].Group) ? "" : elements[i].Group + " / ") + elements[i].Element +
-                                "  (target slots: " + slots.Count(s => s.ElementKey == elements[i].ElementKey) + ")");
+                ed.WriteMessage(MseLoc.F("\n  {0}. {1}{2}  (target slots: {3})", (i + 1), (string.IsNullOrEmpty(elements[i].Group) ? "" : elements[i].Group + " / "), elements[i].Element, slots.Count(s => s.ElementKey == elements[i].ElementKey)));
 
-            int e = AskNumber(ed, "\nElement number", elements.Count);
+            int e = AskNumber(ed, MseLoc.T("\nElement number"), elements.Count);
             if (e < 1) return;
             TargetSlot element = elements[e - 1];
 
             // ---- 4) графа цели этого элемента ----
             List<TargetSlot> mine = slots.Where(s => s.ElementKey == element.ElementKey).ToList();
 
-            ed.WriteMessage("\nTarget slots of \"" + element.Element + "\":");
+            ed.WriteMessage(MseLoc.F("\nTarget slots of \"{0}\":", element.Element));
             for (int i = 0; i < mine.Count; i++)
-                ed.WriteMessage("\n  " + (i + 1) + ". " + mine[i].Display + "  [" + TypeName(mine[i].Type) + "]  - regions: " + mine[i].Regions);
+                ed.WriteMessage(MseLoc.F("\n  {0}. {1}  [{2}]  - regions: {3}", (i + 1), mine[i].Display, TypeName(mine[i].Type), mine[i].Regions));
 
-            int s1 = AskNumber(ed, "\nTarget slot number", mine.Count);
+            int s1 = AskNumber(ed, MseLoc.T("\nTarget slot number"), mine.Count);
             if (s1 < 1) return;
             TargetSlot slot = mine[s1 - 1];
 
@@ -179,9 +175,9 @@ namespace Civil3D_commands.AssociativeBreaks
                         : slot.Type == SubassemblyLogicalNameType.Alignment || slot.Type == SubassemblyLogicalNameType.Offset ||
                           slot.Type == SubassemblyLogicalNameType.OffsetPipe ? "alignments" : "profiles";
 
-            ed.WriteMessage("\nAvailable " + what + " for \"" + slot.Display + "\":");
+            ed.WriteMessage(MseLoc.F("\nAvailable {0} for \"{1}\":", what, slot.Display));
             for (int i = 0; i < pool.Count; i++) ed.WriteMessage("\n  " + (i + 1) + ". " + pool[i].Label);
-            if (pool.Count == 0) ed.WriteMessage("\n  (none in the drawing)");
+            if (pool.Count == 0) ed.WriteMessage(MseLoc.T("\n  (none in the drawing)"));
 
             ObjectId source = ChooseSource(ed, pool, out string sourceLabel);
             if (source.IsNull) return;
@@ -228,13 +224,11 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage("\nFailed to set the targets: " + ex.Message);
+                ed.WriteMessage(MseLoc.F("\nFailed to set the targets: {0}", ex.Message));
                 return;
             }
 
-            ed.WriteMessage("\n\"" + slot.Display + "\" of \"" + element.Element + "\" = " + sourceLabel +
-                            ": regions updated " + regions + " (baselines " + baselines + ")" +
-                            (skipped > 0 ? ", regions without this element " + skipped : "") + ".");
+            ed.WriteMessage(MseLoc.F("\n\"{0}\" of \"{1}\" = {2}: regions updated {3} (baselines {4}){5}.", slot.Display, element.Element, sourceLabel, regions, baselines, (skipped > 0 ? MseLoc.F(", regions without this element {0}", skipped) : "")));
         }
 
         private static Handle ChooseCorridor(Document doc, BreakSession session)
@@ -252,10 +246,8 @@ namespace Civil3D_commands.AssociativeBreaks
                     tr.Commit();
                 }
 
-            var peo = new PromptEntityOptions(activeName != null
-                ? "\nSelect a corridor (Enter - \"" + activeName + "\")"
-                : "\nSelect a corridor");
-            peo.SetRejectMessage("\nA corridor is required.");
+            var peo = new PromptEntityOptions(activeName != null ? MseLoc.F("\nSelect a corridor (Enter - \"{0}\")", activeName) : MseLoc.T("\nSelect a corridor"));
+            peo.SetRejectMessage(MseLoc.T("\nA corridor is required."));
             peo.AddAllowedClass(typeof(Corridor), true);
             peo.AllowNone = activeName != null;
 
@@ -323,13 +315,13 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             switch (type)
             {
-                case SubassemblyLogicalNameType.Surface: return "surface";
-                case SubassemblyLogicalNameType.Alignment: return "alignment";
-                case SubassemblyLogicalNameType.Profile: return "profile";
-                case SubassemblyLogicalNameType.Offset: return "offset";
-                case SubassemblyLogicalNameType.Elevation: return "elevation";
-                case SubassemblyLogicalNameType.OffsetPipe: return "pipe offset";
-                case SubassemblyLogicalNameType.ElevationPipe: return "pipe elevation";
+                case SubassemblyLogicalNameType.Surface: return MseLoc.T("surface");
+                case SubassemblyLogicalNameType.Alignment: return MseLoc.T("alignment");
+                case SubassemblyLogicalNameType.Profile: return MseLoc.T("profile");
+                case SubassemblyLogicalNameType.Offset: return MseLoc.T("offset");
+                case SubassemblyLogicalNameType.Elevation: return MseLoc.T("elevation");
+                case SubassemblyLogicalNameType.OffsetPipe: return MseLoc.T("pipe offset");
+                case SubassemblyLogicalNameType.ElevationPipe: return MseLoc.T("pipe elevation");
                 default: return type.ToString();
             }
         }
@@ -352,13 +344,13 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             label = null;
 
-            var pio = new PromptIntegerOptions("\nSource number or [Object]")
+            var pio = new PromptIntegerOptions(MseLoc.T("\nSource number or [Object]"))
             {
                 LowerLimit = 1,
                 UpperLimit = Math.Max(1, pool.Count),
                 AllowNone = false
             };
-            pio.Keywords.Add("Object", "Object", "Object");
+            pio.Keywords.Add("Object", MseLoc.T("Object"), MseLoc.T("Object"));
             if (pool.Count == 0) pio.Keywords.Default = "Object";
 
             PromptIntegerResult r = ed.GetInteger(pio);
@@ -371,11 +363,11 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (r.Status != PromptStatus.Keyword) return ObjectId.Null;
 
-            var peo = new PromptEntityOptions("\nSelect a drawing object (polyline, 3D polyline, feature line...)");
+            var peo = new PromptEntityOptions(MseLoc.T("\nSelect a drawing object (polyline, 3D polyline, feature line...)"));
             PromptEntityResult er = ed.GetEntity(peo);
             if (er.Status != PromptStatus.OK) return ObjectId.Null;
 
-            label = "object " + er.ObjectId.ObjectClass.DxfName + " " + er.ObjectId.Handle;
+            label = MseLoc.F("object {0} {1}", er.ObjectId.ObjectClass.DxfName, er.ObjectId.Handle);
             return er.ObjectId;
         }
     }

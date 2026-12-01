@@ -479,7 +479,7 @@ namespace Civil3D_commands.AssociativeBreaks
             string nextAssembly = RegionStartingAt(regions, station);
 
             // Низ: пикет и коридор — справочное, прячется вместе с режимом.
-            AddLabel(tr, db, space, link, "Station " + FormatStation(station),
+            AddLabel(tr, db, space, link, MseLoc.F("Station {0}", FormatStation(station)),
                      new Point3d(xLeft, yLo + margin, 0.0), false, height, InfoLayer, color);
 
             AddLabel(tr, db, space, link, link.CorridorName,

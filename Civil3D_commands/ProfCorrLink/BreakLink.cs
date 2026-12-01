@@ -159,16 +159,16 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             TypedValue[] v = rb.AsArray();
             if (v.Length < 11)
-                throw new InvalidOperationException("Short link record.");
+                throw new InvalidOperationException(MseLoc.T("Short link record."));
 
             if (v[0].TypeCode != (int)DxfCode.Text ||
                 !string.Equals(v[0].Value.ToString(), Tag, StringComparison.Ordinal))
-                throw new InvalidOperationException("Foreign record in the links dictionary.");
+                throw new InvalidOperationException(MseLoc.T("Foreign record in the links dictionary."));
 
             int format = Convert.ToInt32(v[1].Value);
             if (format < 1 || format > FormatVersion)
                 throw new InvalidOperationException(
-                    "The link record was written by a newer plugin version (format " + format + ").");
+                    MseLoc.F("The link record was written by a newer plugin version (format {0}).", format));
 
             int i = 2;
             var link = new BreakLink

@@ -160,7 +160,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     {
                         Application.DocumentManager.MdiActiveDocument?
                             .Editor.WriteMessage(
-                                $"\n[MSE_Break] Update error: {ex.Message}\n{ex.StackTrace}");
+                                MseLoc.F("\n[MSE_Break] Update error: {0}\n{1}", ex.Message, ex.StackTrace));
                     }
                     catch { }
                 }

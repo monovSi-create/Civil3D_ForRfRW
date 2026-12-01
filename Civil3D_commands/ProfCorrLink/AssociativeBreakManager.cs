@@ -99,19 +99,16 @@ namespace Civil3D_commands.AssociativeBreaks
                 // наложенном или смещённом правка точек не определена.
                 if (profile.ProfileType != ProfileType.FG)
                     throw new InvalidOperationException(
-                        "A step can only be inserted into a design profile (FG), but this one is " +
-                        profile.ProfileType + ". Create the break without a step.");
+                        MseLoc.F("A step can only be inserted into a design profile (FG), but this one is {0}. Create the break without a step.", profile.ProfileType));
 
                 if (!ProfileGeometryOps.CanPlaceStep(profile, m.Station, m.HalfGap))
                     throw new InvalidOperationException(
-                        "The step point pair does not fit in the profile at station " +
-                        m.Station.ToString("F3") + ".");
+                        MseLoc.F("The step point pair does not fit in the profile at station {0}.", m.Station.ToString("F3")));
             }
 
             if (!ProfileGeometryOps.CanApplyBreak(bl, m))
                 throw new InvalidOperationException(
-                    "Station " + m.Station.ToString("F3") +
-                    " is not inside any corridor region (allowing for the micro-gap).");
+                    MseLoc.F("Station {0} is not inside any corridor region (allowing for the micro-gap).", m.Station.ToString("F3")));
         }
 
         /// <summary>

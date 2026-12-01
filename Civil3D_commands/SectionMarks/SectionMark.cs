@@ -615,8 +615,8 @@ namespace Civil3D_commands.SectionMarks
             var def = new AttributeDefinition
             {
                 Tag = "NAME",
-                Prompt = "Section name",
-                TextString = "A-A",
+                Prompt = MseLoc.T("Section name"),
+                TextString = MseLoc.T("A-A"),
                 Height = 2.5,
                 Justify = AttachmentPoint.MiddleCenter,
                 Position = new Point3d(0, 3, 0)

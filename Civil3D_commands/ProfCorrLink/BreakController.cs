@@ -269,8 +269,8 @@ namespace Civil3D_commands.AssociativeBreaks
             var att = new AttributeDefinition
             {
                 Tag = AttributeTag,
-                Prompt = "Link",
-                TextString = "corridor-profile",
+                Prompt = MseLoc.T("Link"),
+                TextString = MseLoc.T("corridor-profile"),
                 Height = 1.0,
                 Position = new Point3d(r * 2.0, -0.5, 0.0),
                 Justify = AttachmentPoint.BaseLeft,

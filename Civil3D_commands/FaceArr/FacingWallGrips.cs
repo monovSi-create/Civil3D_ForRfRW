@@ -41,7 +41,7 @@ namespace Civil3D_commands.FaceArr
         public static int LegacyMoveCalls;
         public static int RowMoves;
         public static string LastError;
-        public static string LastAction = "(nothing)";
+        public static string LastAction = MseLoc.T("(nothing)");
 
         public static bool IsRegistered { get { return _instance != null; } }
 
@@ -269,9 +269,8 @@ namespace Civil3D_commands.FaceArr
         {
             if (def.IsDetachedCopy)
             {
-                LastError = "This is a copy of the controller: object links were reset. " +
-                            "Run MSE_FacingRebuildAll to make the array independent.";
-                LastAction = "rejected: controller copy";
+                LastError = MseLoc.T("This is a copy of the controller: object links were reset. Run MSE_FacingRebuildAll to make the array independent.");
+                LastAction = MseLoc.T("rejected: controller copy");
                 return false;
             }
 
@@ -283,8 +282,8 @@ namespace Civil3D_commands.FaceArr
 
                 if (gap == null)
                 {
-                    LastError = "The break this segment belongs to no longer exists.";
-                    LastAction = "rejected: break is gone";
+                    LastError = MseLoc.T("The break this segment belongs to no longer exists.");
+                    LastAction = MseLoc.T("rejected: break is gone");
                     return false;
                 }
 
@@ -292,8 +291,8 @@ namespace Civil3D_commands.FaceArr
 
                 if (!gap.GripLineId.IsNull && gap.GripLineId.IsValid && !gap.GripLineId.IsErased)
                 {
-                    LastError = "The break grip segment is not listed in the controller (copy?).";
-                    LastAction = "rejected: foreign break segment";
+                    LastError = MseLoc.T("The break grip segment is not listed in the controller (copy?).");
+                    LastAction = MseLoc.T("rejected: foreign break segment");
                     return false;
                 }
 
@@ -307,9 +306,8 @@ namespace Civil3D_commands.FaceArr
 
             if (!registered.IsNull && registered.IsValid && !registered.IsErased)
             {
-                LastError = "The grip segment is not listed in the controller (copy?) - " +
-                            "move rejected.";
-                LastAction = "rejected: foreign grip segment";
+                LastError = MseLoc.T("The grip segment is not listed in the controller (copy?) - move rejected.");
+                LastAction = MseLoc.T("rejected: foreign grip segment");
                 return false;
             }
 
@@ -444,12 +442,11 @@ namespace Civil3D_commands.FaceArr
                     newEnd = pts[1];
                 }
 
-                LastAction = string.Format(
-                    "row {0} break: {1:F3}..{2:F3}", rowIndex, survivor.Low, survivor.High);
+                LastAction = MseLoc.F("row {0} break: {1:F3}..{2:F3}", rowIndex, survivor.Low, survivor.High);
             }
             else
             {
-                LastAction = string.Format("row {0} break removed", rowIndex);
+                LastAction = MseLoc.F("row {0} break removed", rowIndex);
             }
 
             return true;
@@ -522,8 +519,7 @@ namespace Civil3D_commands.FaceArr
                 newEnd = pts[1];
             }
 
-            LastAction = string.Format(
-                "row {0}: {1:F3}..{2:F3}", rowIndex, row.StartStation, row.EndStation);
+            LastAction = MseLoc.F("row {0}: {1:F3}..{2:F3}", rowIndex, row.StartStation, row.EndStation);
 
             return true;
         }
@@ -630,11 +626,7 @@ namespace Civil3D_commands.FaceArr
                 newEnd = points[1];
             }
 
-            LastAction = string.Format(
-                "{0} {1}: station {2:F3} (layout {3:F3} -> {4:F3})",
-                inPlan ? "plan" : "profile",
-                isAnchor ? "anchor" : "boundary", station,
-                def.LayoutStartStation, def.LayoutEndStation);
+            LastAction = MseLoc.F("{0} {1}: station {2:F3} (layout {3:F3} -> {4:F3})", inPlan ? MseLoc.T("plan") : MseLoc.T("profile"), isAnchor ? MseLoc.T("anchor") : MseLoc.T("boundary"), station, def.LayoutStartStation, def.LayoutEndStation);
 
             return true;
         }

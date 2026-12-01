@@ -28,11 +28,12 @@ namespace Civil3D_commands.Ui
                 if (folder == null)
                 {
                     if (ed != null)
-                        ed.WriteMessage("\nSection editor not found: no SectionEditor folder next to the plugin.");
+                        ed.WriteMessage(MseLoc.T("\nSection editor not found: no SectionEditor folder next to the plugin."));
                     return;
                 }
 
                 Assembly asm = Assembly.LoadFrom(Path.Combine(folder, "MseSa.Editor.dll"));
+                ApplyLanguage(asm);
                 MethodInfo show = asm.GetType("MseSa.Editor.EditorLauncher").GetMethod("Show");
 
                 string acad = Path.GetDirectoryName(typeof(Document).Assembly.Location);
@@ -47,7 +48,31 @@ namespace Civil3D_commands.Ui
             catch (System.Exception ex)
             {
                 System.Exception inner = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
-                if (ed != null) ed.WriteMessage("\nSection editor failed to open: " + inner.Message);
+                if (ed != null) ed.WriteMessage(MseLoc.F("\nSection editor failed to open: {0}", inner.Message));
+            }
+        }
+
+        private static bool _languageApplied;
+
+        /// <summary>
+        /// Окно редактора говорит на языке Civil 3D. У редактора свой переключатель языка (он запоминается
+        /// в файле), поэтому язык программы ставится один раз за сеанс — при первом открытии: иначе каждое
+        /// открытие сбрасывало бы выбор, сделанный в самом окне.
+        /// </summary>
+        private static void ApplyLanguage(Assembly editor)
+        {
+            if (_languageApplied) return;
+            _languageApplied = true;
+
+            try
+            {
+                Type loc = editor.GetType("MseSa.Editor.Loc");
+                PropertyInfo english = loc == null ? null : loc.GetProperty("English");
+                if (english != null) english.SetValue(null, !MseLoc.IsRussian, null);
+            }
+            catch (System.Exception)
+            {
+                // язык окна — удобство: останется прежним (из файла или по языку системы)
             }
         }
 

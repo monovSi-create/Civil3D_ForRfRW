@@ -167,7 +167,7 @@ namespace Civil3D_commands.FaceArr
                     counts.Total++;
 
                     string name = string.IsNullOrEmpty(block.MvBlockDefName)
-                        ? "(unnamed)"
+                        ? MseLoc.T("(unnamed)")
                         : block.MvBlockDefName;
 
                     int already;
@@ -206,9 +206,9 @@ namespace Civil3D_commands.FaceArr
             table.TableStyle = db.Tablestyle;
             table.SetSize(2 + ordered.Count, 2);
 
-            table.Cells[0, 0].TextString = "Blocks in rows";
-            table.Cells[1, 0].TextString = "Row";
-            table.Cells[1, 1].TextString = "Blocks";
+            table.Cells[0, 0].TextString = MseLoc.T("Blocks in rows");
+            table.Cells[1, 0].TextString = MseLoc.T("Row");
+            table.Cells[1, 1].TextString = MseLoc.T("Blocks");
 
             table.Columns[0].Width = width;
             table.Columns[1].Width = width * NarrowColumnFactor;
@@ -305,9 +305,9 @@ namespace Civil3D_commands.FaceArr
             // Заголовок, шапка, строки по именам и строка «Всего».
             table.SetSize(3 + names.Count, 2);
 
-            table.Cells[0, 0].TextString = "Facing blocks";
-            table.Cells[1, 0].TextString = "Name";
-            table.Cells[1, 1].TextString = "Quantity";
+            table.Cells[0, 0].TextString = MseLoc.T("Facing blocks");
+            table.Cells[1, 0].TextString = MseLoc.T("Name");
+            table.Cells[1, 1].TextString = MseLoc.T("Quantity");
 
             table.Columns[0].Width = width;
             table.Columns[1].Width = width * NarrowColumnFactor;
@@ -319,7 +319,7 @@ namespace Civil3D_commands.FaceArr
             }
 
             int last = 2 + names.Count;
-            table.Cells[last, 0].TextString = "Total";
+            table.Cells[last, 0].TextString = MseLoc.T("Total");
             table.Cells[last, 1].TextString = counts.Total.ToString();
 
             space.AppendEntity(table);

@@ -54,10 +54,9 @@ namespace Civil3D_commands.ExportCleanup
             bool edit = saved.Count == 0;
             if (!edit)
             {
-                var kw = new PromptKeywordOptions(string.Format(
-                    "\nSaved list: {0} layers. What to do?", saved.Count));
-                kw.Keywords.Add("Apply", "Delete", "Delete");
-                kw.Keywords.Add("Edit", "Edit", "Edit");
+                var kw = new PromptKeywordOptions(MseLoc.F("\nSaved list: {0} layers. What to do?", saved.Count));
+                kw.Keywords.Add("Apply", MseLoc.T("Delete"), MseLoc.T("Delete"));
+                kw.Keywords.Add("Edit", MseLoc.T("Edit"), MseLoc.T("Edit"));
                 kw.Keywords.Default = "Apply";
                 PromptResult kr = ed.GetKeywords(kw);
                 if (kr.Status != PromptStatus.OK) return;
@@ -71,7 +70,7 @@ namespace Civil3D_commands.ExportCleanup
 
                 if (byLayer.Count == 0)
                 {
-                    ed.WriteMessage("\nNo objects in model space.");
+                    ed.WriteMessage(MseLoc.T("\nNo objects in model space."));
                     return;
                 }
 
@@ -135,9 +134,7 @@ namespace Civil3D_commands.ExportCleanup
 
                 tr.Commit();
 
-                ed.WriteMessage(string.Format(
-                    "\nObjects deleted: {0}; layers: {1}. Undo with the UNDO command.",
-                    erased, layersGone));
+                ed.WriteMessage(MseLoc.F("\nObjects deleted: {0}; layers: {1}. Undo with the UNDO command.", erased, layersGone));
             }
         }
 
@@ -181,7 +178,7 @@ namespace Civil3D_commands.ExportCleanup
             using (var all = new Button())
             using (var none = new Button())
             {
-                form.Text = "Post-export cleanup";
+                form.Text = MseLoc.T("Post-export cleanup");
                 form.ClientSize = new Size(480, 420);
                 form.MinimumSize = new Size(360, 260);
                 form.FormBorderStyle = FormBorderStyle.Sizable;
@@ -190,8 +187,7 @@ namespace Civil3D_commands.ExportCleanup
                 form.ShowInTaskbar = false;
                 form.StartPosition = FormStartPosition.CenterParent;
 
-                caption.Text = "Check the layers whose objects should be deleted. " +
-                               "The list is remembered for the next exports.";
+                caption.Text = MseLoc.T("Check the layers whose objects should be deleted. The list is remembered for the next exports.");
                 caption.Dock = DockStyle.Top;
                 caption.Height = 44;
                 caption.Padding = new Padding(8, 8, 8, 0);
@@ -202,22 +198,22 @@ namespace Civil3D_commands.ExportCleanup
                 foreach (string n in names)
                     list.Items.Add(string.Format("{0}   ({1})", n, byLayer[n].Count), saved.Contains(n));
 
-                ok.Text = "Delete";
+                ok.Text = MseLoc.T("Delete");
                 ok.DialogResult = DialogResult.OK;
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Cancel";
+                cancel.Text = MseLoc.T("Cancel");
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;
 
-                all.Text = "All";
+                all.Text = MseLoc.T("All");
                 all.Dock = DockStyle.Left;
                 all.Width = 70;
                 all.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true); };
 
-                none.Text = "Clear";
+                none.Text = MseLoc.T("Clear");
                 none.Dock = DockStyle.Left;
                 none.Width = 70;
                 none.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false); };

@@ -73,12 +73,12 @@ namespace Civil3D_commands.AssociativeBreaks
                     ? preselected
                     : -1;
 
-                ok.Text = "OK";
+                ok.Text = MseLoc.T("OK");
                 ok.DialogResult = DialogResult.OK;
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Cancel";
+                cancel.Text = MseLoc.T("Cancel");
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;

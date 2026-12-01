@@ -148,7 +148,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             get
             {
-                return "\nCorridor rebuild is deferred (" + HeldCount + " held). Run MSE_REBUILD when all edits are done.";
+                return MseLoc.F("\nCorridor rebuild is deferred ({0} held). Run MSE_REBUILD when all edits are done.", HeldCount);
             }
         }
     }

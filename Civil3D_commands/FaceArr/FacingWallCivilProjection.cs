@@ -60,7 +60,7 @@ namespace Civil3D_commands.FaceArr
             List<ObjectId> blocks = CollectBlocks(def);
             if (blocks.Count == 0)
             {
-                doc.Editor.WriteMessage("\nThe array has no blocks to project.");
+                doc.Editor.WriteMessage(MseLoc.T("\nThe array has no blocks to project."));
                 return false;
             }
 
@@ -87,8 +87,7 @@ namespace Civil3D_commands.FaceArr
             }
 
             doc.Editor.WriteMessage(
-                "\nBlocks selected: {0}. Starting {1} - pick a profile view and " +
-                "set the style in the dialog.", blocks.Count, CommandName);
+                MseLoc.T("\nBlocks selected: {0}. Starting {1} - pick a profile view and set the style in the dialog."), blocks.Count, CommandName);
 
             doc.SendStringToExecute("_." + CommandName + " ", true, false, true);
             return true;
@@ -140,7 +139,7 @@ namespace Civil3D_commands.FaceArr
             {
                 if (looksLikeOurCommand)
                 {
-                    doc.Editor.WriteMessage("\nNo projections created.");
+                    doc.Editor.WriteMessage(MseLoc.T("\nNo projections created."));
                     Unhook(doc);
                 }
                 return;   // не наша команда — ждём дальше
@@ -165,12 +164,11 @@ namespace Civil3D_commands.FaceArr
                 }
 
                 doc.Editor.WriteMessage(
-                    "\nProjections created: {0}. They are bound to the array and will " +
-                    "be erased when the mode changes.", created.Count);
+                    MseLoc.T("\nProjections created: {0}. They are bound to the array and will be erased when the mode changes."), created.Count);
             }
             catch (System.Exception ex)
             {
-                doc.Editor.WriteMessage("\nFailed to remember the projections: " + ex.Message);
+                doc.Editor.WriteMessage(MseLoc.F("\nFailed to remember the projections: {0}", ex.Message));
             }
         }
 

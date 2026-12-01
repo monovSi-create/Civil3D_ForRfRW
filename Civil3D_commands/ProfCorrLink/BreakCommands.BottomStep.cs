@@ -37,7 +37,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var ed = doc.Editor;
             var session = BreakSession.Current;
 
-            if (session == null) { ed.WriteMessage("\nModule session not created."); return; }
+            if (session == null) { ed.WriteMessage(MseLoc.T("\nModule session not created.")); return; }
             BottomStepMenu(doc, session);
         }
 
@@ -52,16 +52,16 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (session.Links.Count == 0)
             {
-                ed.WriteMessage("\nRun MSE_LINKPROFILECORRIDOR first - a corridor-to-profile-view link is required.");
+                ed.WriteMessage(MseLoc.T("\nRun MSE_LINKPROFILECORRIDOR first - a corridor-to-profile-view link is required."));
                 return;
             }
 
             // Ключевые слова латиницей (глобальное имя) с русскими подписями; первые
             // буквы у слов разные — иначе AutoCAD не разберёт, что набрано.
-            var kw = new PromptKeywordOptions("\nCorridor elevation change");
-            kw.Keywords.Add("Create", "Create", "Create");
-            kw.Keywords.Add("Edit", "Edit", "Edit");
-            kw.Keywords.Add("Delete", "Delete", "Delete");
+            var kw = new PromptKeywordOptions(MseLoc.T("\nCorridor elevation change"));
+            kw.Keywords.Add("Create", MseLoc.T("Create"), MseLoc.T("Create"));
+            kw.Keywords.Add("Edit", MseLoc.T("Edit"), MseLoc.T("Edit"));
+            kw.Keywords.Add("Delete", MseLoc.T("Delete"), MseLoc.T("Delete"));
             kw.Keywords.Default = "Create";   // глобальное имя, не подпись
             kw.AppendKeywordsToMessage = true;
 
@@ -87,14 +87,14 @@ namespace Civil3D_commands.AssociativeBreaks
             BreakLink active = session.ActiveLink;
             if (active == null)
             {
-                ed.WriteMessage("\nThere are several links in the drawing - pick the one you need: MSE_EDITMODE");
+                ed.WriteMessage(MseLoc.T("\nThere are several links in the drawing - pick the one you need: MSE_EDITMODE"));
                 return;
             }
 
-            ed.WriteMessage($"\nLink: \"{active.Label}\".");
+            ed.WriteMessage(MseLoc.F("\nLink: \"{0}\".", active.Label));
 
             // 1) Пикет: щелчок в виде профиля или в плане — как у MSE_CREATEBREAK.
-            var ptRes = ed.GetPoint("\nSpecify the elevation change station (in the profile view or in plan)");
+            var ptRes = ed.GetPoint(MseLoc.T("\nSpecify the elevation change station (in the profile view or in plan)"));
             if (ptRes.Status != PromptStatus.OK) return;
 
             double station = double.NaN;
@@ -112,8 +112,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     tr.Commit();
                     ed.WriteMessage(
-                        "\nThe point is neither in the profile view nor on the alignment - elevation change not created." +
-                        "\nClick inside the profile view grid or near the alignment in plan.");
+                        MseLoc.T("\nThe point is neither in the profile view nor on the alignment - elevation change not created.\nClick inside the profile view grid or near the alignment in plan."));
                     return;
                 }
 
@@ -127,17 +126,15 @@ namespace Civil3D_commands.AssociativeBreaks
             if (target == null)
             {
                 ed.WriteMessage(
-                    $"\nStation {station:F3} is not within any profile of this corridor - elevation change not created.");
+                    MseLoc.F("\nStation {0:F3} is not within any profile of this corridor - elevation change not created.", station));
                 return;
             }
 
-            ed.WriteMessage(target == active
-                ? $"\nStation {station:F3}."
-                : $"\nStation {station:F3} lies on the link \"{target.Label}\".");
+            ed.WriteMessage(target == active ? MseLoc.F("\nStation {0:F3}.", station) : MseLoc.F("\nStation {0:F3} lies on the link \"{1}\".", station, target.Label));
 
             // 2) Высота. Знак: + поднимает, − опускает отметку после пикета.
             var hOpt = new PromptDoubleOptions(
-                "\nBy how much to shift the elevation after the station (+ raise, - lower)")
+                MseLoc.T("\nBy how much to shift the elevation after the station (+ raise, - lower)"))
             {
                 AllowNegative = true,
                 AllowZero = false
@@ -170,8 +167,7 @@ namespace Civil3D_commands.AssociativeBreaks
             catch (System.Exception ex)
             {
                 // Транзакция откатилась: профиль и коридор не тронуты.
-                ed.WriteMessage($"\nFailed to create the elevation change: {ex.Message}" +
-                                $"\nOperation log: {BreakTrace.Path}");
+                ed.WriteMessage(MseLoc.F("\nFailed to create the elevation change: {0}\nOperation log: {1}", ex.Message, BreakTrace.Path));
                 return;
             }
 
@@ -184,15 +180,12 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             ed.WriteMessage(
-                $"\nProfile \"{target.ProfileName}\" ends at station {station:F3}." +
-                $"\nThe new profile \"{rightName}\" starts at the same station, shift {hRes.Value:+0.###;-0.###}." +
-                "\nA proxy with arrows sits at the station: click an arrow and drag the boundary with the mouse." +
-                " To edit or delete, run MSE_BOTTOMSTEP again.");
+                MseLoc.F("\nProfile \"{0}\" ends at station {1:F3}.\nThe new profile \"{2}\" starts at the same station, shift {3:+0.###;-0.###}.\nA proxy with arrows sits at the station: click an arrow and drag the boundary with the mouse. To edit or delete, run MSE_BOTTOMSTEP again.", target.ProfileName, station, rightName, hRes.Value));
 
-            ed.WriteMessage(corridorInfo != null ? "\n" + corridorInfo : "\nCorridor not affected.");
+            ed.WriteMessage(corridorInfo != null ? "\n" + corridorInfo : MseLoc.T("\nCorridor not affected."));
 
             foreach (string note in notes)
-                ed.WriteMessage("\nNote: " + note);
+                ed.WriteMessage(MseLoc.F("\nNote: {0}", note));
 
             ed.Regen();
         }
@@ -211,9 +204,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (m == null) return;
 
                 var kw = new PromptKeywordOptions(
-                    $"\nElevation change at station {m.Station:F3}, shift {m.StepHeight:+0.###;-0.###}. What to change?");
-                kw.Keywords.Add("Height", "Height", "Height");
-                kw.Keywords.Add("Position", "Position", "Position");
+                    MseLoc.F("\nElevation change at station {0:F3}, shift {1:+0.###;-0.###}. What to change?", m.Station, m.StepHeight));
+                kw.Keywords.Add("Height", MseLoc.T("Height"), MseLoc.T("Height"));
+                kw.Keywords.Add("Position", MseLoc.T("Position"), MseLoc.T("Position"));
                 kw.Keywords.Default = "Position";
                 kw.AppendKeywordsToMessage = true;
 
@@ -228,7 +221,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 }
 
                 var hOpt = new PromptDoubleOptions(
-                    "\nNew elevation change height (+ up, - down)")
+                    MseLoc.T("\nNew elevation change height (+ up, - down)"))
                 {
                     AllowNegative = true,
                     AllowZero = false,
@@ -248,15 +241,13 @@ namespace Civil3D_commands.AssociativeBreaks
                 }
                 catch (System.Exception ex)
                 {
-                    ed.WriteMessage($"\nFailed to change the height: {ex.Message}" +
-                                    $"\nOperation log: {BreakTrace.Path}");
+                    ed.WriteMessage(MseLoc.F("\nFailed to change the height: {0}\nOperation log: {1}", ex.Message, BreakTrace.Path));
                     return;
                 }
 
                 ed.WriteMessage(
-                    $"\nElevation change height at station {m.Station:F3} is now {hRes.Value:+0.###;-0.###}." +
-                    " The right profile and everything to the right of it are shifted, the corridor is rebuilt.");
-                foreach (string note in notes) ed.WriteMessage("\nNote: " + note);
+                    MseLoc.F("\nElevation change height at station {0:F3} is now {1:+0.###;-0.###}. The right profile and everything to the right of it are shifted, the corridor is rebuilt.", m.Station, hRes.Value));
+                foreach (string note in notes) ed.WriteMessage(MseLoc.F("\nNote: {0}", note));
                 ed.Regen();
             }
         }
@@ -289,11 +280,11 @@ namespace Civil3D_commands.AssociativeBreaks
             var db = doc.Database;
 
             ed.WriteMessage(
-                $"\nElevation change at station {m.Station:F3}: shift {m.StepHeight:+0.###;-0.###;0}.");
+                MseLoc.F("\nElevation change at station {0:F3}: shift {1:+0.###;-0.###;0}.", m.Station, m.StepHeight));
 
             // 1) Высота. Enter оставляет прежнюю.
             var hOpt = new PromptDoubleOptions(
-                "\nElevation change height (+ up, - down)")
+                MseLoc.T("\nElevation change height (+ up, - down)"))
             {
                 AllowNegative = true,
                 AllowZero = false,
@@ -335,8 +326,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (hasCorridor)
             {
-                leftAsm = AskAssembly(doc, $"the previous region \"{leftName}\"", leftAsmName);
-                rightAsm = AskAssembly(doc, $"the next region \"{rightName}\"", rightAsmName);
+                leftAsm = AskAssembly(doc, MseLoc.F("the previous region \"{0}\"", leftName), leftAsmName);
+                rightAsm = AskAssembly(doc, MseLoc.F("the next region \"{0}\"", rightName), rightAsmName);
             }
 
             // Применяется по очереди; каждый шаг своей транзакцией, как у остальных веток.
@@ -357,12 +348,11 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage($"\nFailed to edit the elevation change: {ex.Message}" +
-                                $"\nOperation log: {BreakTrace.Path}");
+                ed.WriteMessage(MseLoc.F("\nFailed to edit the elevation change: {0}\nOperation log: {1}", ex.Message, BreakTrace.Path));
                 return;
             }
 
-            ed.WriteMessage("\nElevation change properties updated, the corridor is rebuilt.");
+            ed.WriteMessage(MseLoc.T("\nElevation change properties updated, the corridor is rebuilt."));
             ed.Regen();
         }
 
@@ -399,10 +389,9 @@ namespace Civil3D_commands.AssociativeBreaks
             var ed = doc.Editor;
 
             var kw = new PromptKeywordOptions(
-                $"\nDelete the elevation change at station {m.Station:F3}? The corridor profiles and baselines " +
-                "will be merged back, the right profile and its link erased.");
-            kw.Keywords.Add("Yes", "Yes", "Yes");
-            kw.Keywords.Add("No", "No", "No");
+                MseLoc.F("\nDelete the elevation change at station {0:F3}? The corridor profiles and baselines will be merged back, the right profile and its link erased.", m.Station));
+            kw.Keywords.Add("Yes", MseLoc.T("Yes"), MseLoc.T("Yes"));
+            kw.Keywords.Add("No", MseLoc.T("No"), MseLoc.T("No"));
             kw.Keywords.Default = "No";   // необратимо, поэтому «по Enter» — отказ
             PromptResult res = ed.GetKeywords(kw);
             if (res.Status != PromptStatus.OK || res.StringResult != "Yes") return;
@@ -414,13 +403,12 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception ex)
             {
-                ed.WriteMessage($"\nFailed to delete the elevation change: {ex.Message}" +
-                                $"\nOperation log: {BreakTrace.Path}");
+                ed.WriteMessage(MseLoc.F("\nFailed to delete the elevation change: {0}\nOperation log: {1}", ex.Message, BreakTrace.Path));
                 return;
             }
 
-            ed.WriteMessage("\nElevation change deleted: profiles and baselines merged.");
-            foreach (string note in notes) ed.WriteMessage("\nNote: " + note);
+            ed.WriteMessage(MseLoc.T("\nElevation change deleted: profiles and baselines merged."));
+            foreach (string note in notes) ed.WriteMessage(MseLoc.F("\nNote: {0}", note));
             ed.Regen();
         }
 
@@ -432,8 +420,8 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             var ed = doc.Editor;
 
-            var opt = new PromptEntityOptions("\nSelect an elevation change proxy");
-            opt.SetRejectMessage("\nAn elevation change proxy is required");
+            var opt = new PromptEntityOptions(MseLoc.T("\nSelect an elevation change proxy"));
+            opt.SetRejectMessage(MseLoc.T("\nAn elevation change proxy is required"));
             opt.AddAllowedClass(typeof(Line), false);
             var res = ed.GetEntity(opt);
             if (res.Status != PromptStatus.OK) return null;
@@ -441,13 +429,13 @@ namespace Civil3D_commands.AssociativeBreaks
             StationMarker m = session.Store.GetByProxy(res.ObjectId.Handle);
             if (m == null)
             {
-                ed.WriteMessage("\nThis line is not listed in the model - not a proxy, or a copy of one.");
+                ed.WriteMessage(MseLoc.T("\nThis line is not listed in the model - not a proxy, or a copy of one."));
                 return null;
             }
 
             if (!m.IsSplit)
             {
-                ed.WriteMessage("\nThis is the proxy of a regular break or corridor end - use MSE_EDITMODE and MSE_DELETEBREAK for those.");
+                ed.WriteMessage(MseLoc.T("\nThis is the proxy of a regular break or corridor end - use MSE_EDITMODE and MSE_DELETEBREAK for those."));
                 return null;
             }
 

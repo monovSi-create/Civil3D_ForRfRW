@@ -185,7 +185,7 @@ namespace Civil3D_commands
                 ObjectId dictId = GetLinkDictionaryId(db, false);
                 if (dictId.IsNull)
                 {
-                    ed.WriteMessage("\nLinks dictionary not found");
+                    ed.WriteMessage(MseLoc.T("\nLinks dictionary not found"));
                     return;
                 }
                 //by this stage we can assume the dictionary exists
@@ -202,7 +202,7 @@ namespace Civil3D_commands
                         Xrecord xrec = obj as Xrecord;
                         if(xrec == null)
                         {
-                            ed.WriteMessage("\nDictionary contains non-xrecord");
+                            ed.WriteMessage(MseLoc.T("\nDictionary contains non-xrecord"));
                             return;
                         }
                         int i = 0;
@@ -261,7 +261,7 @@ namespace Civil3D_commands
                             }
                             catch (System.Exception)
                             {
-                                ed.WriteMessage("\nFiltered out link to an erased object");
+                                ed.WriteMessage(MseLoc.T("\nFiltered out link to an erased object"));
                             }
                         }
                         //only if the "from" object and at least one "to" object exist (and are unerased) do we add an entry for them
@@ -273,7 +273,7 @@ namespace Civil3D_commands
                 }
                 catch(System.Exception)
                 {
-                    ed.WriteMessage("\nFiltered out link to an erased object");
+                    ed.WriteMessage(MseLoc.T("\nFiltered out link to an erased object"));
                 }
                 tr.Commit();
             }
@@ -368,9 +368,9 @@ namespace Civil3D_commands
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
             Editor ed = doc.Editor;
-            PromptEntityOptions opts = new PromptEntityOptions("\nSelect a line");
+            PromptEntityOptions opts = new PromptEntityOptions(MseLoc.T("\nSelect a line"));
             opts.AllowNone = true;
-            opts.SetRejectMessage("\nOnly lines can be selected");
+            opts.SetRejectMessage(MseLoc.T("\nOnly lines can be selected"));
             opts.AddAllowedClass(typeof(Line), false);
 
             PromptEntityResult res = ed.GetEntity(opts);
@@ -378,7 +378,7 @@ namespace Civil3D_commands
             {
                 ObjectId from = res.ObjectId;
                 PromptSelectionOptions opts2 = new PromptSelectionOptions();
-                opts2.MessageForAdding = "Select two points in turn";
+                opts2.MessageForAdding = MseLoc.T("Select two points in turn");
                 
                 //opts2.AddAllowedClass(typeof(ProfilePVI), false);
                 //opts.Message = "\nВыберите две ТВП по очереди";
@@ -404,16 +404,16 @@ namespace Civil3D_commands
             Document doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             Database db = doc.Database;
             Editor ed = doc.Editor;
-            PromptEntityOptions opts = new PromptEntityOptions("\nSelect the first circle");
+            PromptEntityOptions opts = new PromptEntityOptions(MseLoc.T("\nSelect the first circle"));
             opts.AllowNone = true;
-            opts.SetRejectMessage("\nOnly circles can be selected");
+            opts.SetRejectMessage(MseLoc.T("\nOnly circles can be selected"));
             opts.AddAllowedClass(typeof(Circle), false);
 
             PromptEntityResult res = ed.GetEntity(opts);
             if (res.Status == PromptStatus.OK)
             {
                 ObjectId from = res.ObjectId;
-                opts.Message = "\nSelect the second circle";
+                opts.Message = MseLoc.T("\nSelect the second circle");
                 res = ed.GetEntity(opts);
                 if (res.Status == PromptStatus.OK)
                 {
@@ -522,11 +522,11 @@ namespace Civil3D_commands
                     Autodesk.AutoCAD.Runtime.Exception ex2 = ex as Autodesk.AutoCAD.Runtime.Exception;
                     if (ex2 != null && ex2.ErrorStatus != ErrorStatus.WasOpenForUndo)
                     {
-                        ed.WriteMessage("\nAutoCAD exception: {0}", ex2);
+                        ed.WriteMessage(MseLoc.T("\nAutoCAD exception: {0}"), ex2);
                     }
                     else if (ex2 == null)
                     {
-                        ed.WriteMessage("\nAutoCAD exception: {0}", ex);
+                        ed.WriteMessage(MseLoc.T("\nAutoCAD exception: {0}"), ex);
                     }
                 }
                 tr.Commit();

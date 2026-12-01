@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
 
-namespace Civil3D_commands.Shared
+namespace Civil3D_commands
 {
     /// <summary>
     /// Язык интерфейса плагина: русский в русской Civil 3D, английский во всех остальных.

@@ -49,7 +49,7 @@ namespace Civil3D_commands
             if (string.IsNullOrEmpty(selectedCode)) return;
 
             // 3. Запрос допуска
-            PromptDoubleOptions pdo = new PromptDoubleOptions("\nEnter merge tolerance (m): ")
+            PromptDoubleOptions pdo = new PromptDoubleOptions(MseLoc.T("\nEnter merge tolerance (m): "))
             {
                 DefaultValue  = 0.01,
                 AllowNegative = false,
@@ -87,7 +87,7 @@ namespace Civil3D_commands
                 }
 
                 tr.Commit();
-                ed.WriteMessage($"\nDone: added {count} polylines to layer \"{selectedCode}\".");
+                ed.WriteMessage(MseLoc.F("\nDone: added {0} polylines to layer \"{1}\".", count, selectedCode));
             }
         }
 
@@ -133,7 +133,7 @@ namespace Civil3D_commands
                             }
                             catch (Exception ex)
                             {
-                                ed.WriteMessage($"\n[Warning] Failed to explode Polyline3d: {ex.Message}");
+                                ed.WriteMessage(MseLoc.F("\n[Warning] Failed to explode Polyline3d: {0}", ex.Message));
                                 continue;
                             }
                             finally
@@ -430,7 +430,7 @@ namespace Civil3D_commands
                 tr.Commit();
             }
 
-            string selected = ShowListDialog("Select corridor", names);
+            string selected = ShowListDialog(MseLoc.T("Select corridor"), names);
             if (string.IsNullOrEmpty(selected)) return ObjectId.Null;
 
             return map[selected];
@@ -442,7 +442,7 @@ namespace Civil3D_commands
         private static string SelectCodeUI(Corridor corridor)
         {
             var codes = corridor.GetPointCodes().OrderBy(c => c).ToList();
-            return ShowListDialog("Select point code", codes);
+            return ShowListDialog(MseLoc.T("Select point code"), codes);
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -467,7 +467,7 @@ namespace Civil3D_commands
             using (ListBox lb = new ListBox { Dock = DockStyle.Fill, DataSource = items })
             using (Button btn = new Button
             {
-                Text         = "OK",
+                Text         = MseLoc.T("OK"),
                 Dock         = DockStyle.Bottom,
                 DialogResult = DialogResult.OK
             })

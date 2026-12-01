@@ -84,7 +84,7 @@ namespace Civil3D_commands.AssociativeBreaks
             if (styleId.IsNull)
             {
                 styleId = civDoc.Styles.ProfileStyles[0];
-                notes.Add("Could not read the source profile style - the new one uses the first style in the drawing; change it manually.");
+                notes.Add(MseLoc.T("Could not read the source profile style - the new one uses the first style in the drawing; change it manually."));
             }
 
             ObjectId labelSetId = BreakCommands.FindEmptyLabelSet(civDoc, tr);
@@ -107,7 +107,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 rightId = Profile.CreateByLayout(
                     name, alignment.ObjectId, layerId, styleId,
                     civDoc.Styles.LabelSetStyles.ProfileLabelSetStyles[0]);
-                notes.Add("The empty profile label set was not applied - remove the right profile labels manually.");
+                notes.Add(MseLoc.T("The empty profile label set was not applied - remove the right profile labels manually."));
             }
 
             var right = (Profile)tr.GetObject(rightId, OpenMode.ForWrite);
@@ -129,8 +129,7 @@ namespace Civil3D_commands.AssociativeBreaks
             {
                 end = alEnd;
                 endElev = source.ElevationAt(Math.Min(end, source.EndingStation)) + delta;
-                notes.Add("The profile extended past the alignment end - the right profile ends at the alignment end (" +
-                          alEnd.ToString("F3", CultureInfo.InvariantCulture) + ").");
+                notes.Add(MseLoc.F("The profile extended past the alignment end - the right profile ends at the alignment end ({0}).", alEnd.ToString("F3", CultureInfo.InvariantCulture)));
             }
 
             bool needTrim = start - alStart > SplitTol;
@@ -156,8 +155,7 @@ namespace Civil3D_commands.AssociativeBreaks
             if (source.PVIs.Cast<ProfilePVI>().Any(p => p.PVIType == ProfileEntityType.Circular
                                                       || p.PVIType == ProfileEntityType.ParabolaSymmetric
                                                       || p.PVIType == ProfileEntityType.ParabolaAsymmetric))
-                notes.Add("The source profile has vertical curves - in the right profile the vertices " +
-                          "are carried over without curves (straight segments).");
+                notes.Add(MseLoc.T("The source profile has vertical curves - in the right profile the vertices are carried over without curves (straight segments)."));
 
             return rightId;
         }
@@ -211,7 +209,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 try { plan.Targets = r.GetTargets(); }
                 catch (System.Exception)
                 {
-                    notes.Add("Could not read the targets of region \"" + r.Name + "\" - set them again.");
+                    notes.Add(MseLoc.F("Could not read the targets of region \"{0}\" - set them again.", r.Name));
                 }
 
                 plans.Add(plan);
@@ -221,7 +219,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (!plans.Any(p => p.IsHost && !p.Skip))
                 throw new InvalidOperationException(
-                    "No region found that can be split at this station.");
+                    MseLoc.T("No region found that can be split at this station."));
 
             // --- Правая базовая линия ---
             // Новая базовая линия может прийти уже с участком по умолчанию — тогда
@@ -264,7 +262,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 try { right.BaselineRegions.Remove(defaults[i]); }
                 catch (System.Exception)
                 {
-                    notes.Add("The right baseline has an extra default region left - delete it manually.");
+                    notes.Add(MseLoc.T("The right baseline has an extra default region left - delete it manually."));
                 }
             }
 
@@ -323,7 +321,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     try { created.SetTargets(plan.Targets); }
                     catch (System.Exception)
                     {
-                        notes.Add("Targets of region \"" + plan.Name + "\" were not carried over - set them again.");
+                        notes.Add(MseLoc.F("Targets of region \"{0}\" were not carried over - set them again.", plan.Name));
                     }
                 }
 
@@ -341,7 +339,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 }
                 catch (System.Exception)
                 {
-                    notes.Add("Frequencies of region \"" + plan.Name + "\" were not carried over - check them.");
+                    notes.Add(MseLoc.F("Frequencies of region \"{0}\" were not carried over - check them.", plan.Name));
                 }
             }
 
@@ -354,7 +352,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception)
             {
-                notes.Add("Additional stations of region \"" + plan.Name + "\" were not carried over.");
+                notes.Add(MseLoc.F("Additional stations of region \"{0}\" were not carried over.", plan.Name));
             }
         }
 
@@ -367,7 +365,7 @@ namespace Civil3D_commands.AssociativeBreaks
             try { to.SetTargets(from.GetTargets()); }
             catch (System.Exception)
             {
-                notes.Add("Baseline targets were not carried over - check them in the right baseline.");
+                notes.Add(MseLoc.T("Baseline targets were not carried over - check them in the right baseline."));
             }
 
             try
@@ -377,7 +375,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
             catch (System.Exception)
             {
-                notes.Add("Baseline transitions were not carried over - check them.");
+                notes.Add(MseLoc.T("Baseline transitions were not carried over - check them."));
             }
         }
 
@@ -454,19 +452,16 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 if (profile.ProfileType != ProfileType.FG)
                     throw new InvalidOperationException(
-                        "Profile \"" + profile.Name + "\" has type " + profile.ProfileType +
-                        ", but only a design profile (FG) can be split.");
+                        MseLoc.F("Profile \"{0}\" has type {1}, but only a design profile (FG) can be split.", profile.Name, profile.ProfileType));
 
                 const double edge = 0.1;
                 if (!(station > profile.StartingStation + edge) || !(station < profile.EndingStation - edge))
                     throw new InvalidOperationException(
-                        "Station " + station.ToString("F3") + " is outside the profile (" +
-                        profile.StartingStation.ToString("F3") + ".." + profile.EndingStation.ToString("F3") +
-                        ") or closer than " + edge.ToString("0.#") + " m to its edge.");
+                        MseLoc.F("Station {0} is outside the profile ({1}..{2}) or closer than {3} m to its edge.", station.ToString("F3"), profile.StartingStation.ToString("F3"), profile.EndingStation.ToString("F3"), edge.ToString("0.#")));
 
                 if (profile.PVIs.Cast<ProfilePVI>().Any(p => Math.Abs(p.Station - station) < 1e-4))
                     throw new InvalidOperationException(
-                        "There is already a vertex exactly at this station - move the station.");
+                        MseLoc.T("There is already a vertex exactly at this station - move the station."));
 
                 // --- Связанный коридор: у профиля есть связь (MSE_LINKPROFILECORRIDOR) ---
                 // Тогда профиль служит базовой линией коридора, и делить надо и её.
@@ -486,7 +481,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     if (corridor == null || leftBaseline == null)
                     {
                         // Связь есть, а базовой линии на этом профиле уже нет — делим только профиль.
-                        notes.Add("The profile has a link, but no baseline was found on it - only the profile was split.");
+                        notes.Add(MseLoc.T("The profile has a link, but no baseline was found on it - only the profile was split."));
                         link = null;
                         corridor = null;
                         leftBaseline = null;
@@ -494,8 +489,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     else if (ProfileGeometryOps.FindRegionAt(leftBaseline.BaselineRegions, station, 0.0) == null)
                     {
                         throw new InvalidOperationException(
-                            "Station " + station.ToString("F3") + " is not inside any region of corridor \"" +
-                            corridor.Name + "\".");
+                            MseLoc.F("Station {0} is not inside any region of corridor \"{1}\".", station.ToString("F3"), corridor.Name));
                     }
                     else
                     {
@@ -613,8 +607,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     _session.AddLink(rightLink);
                     rightLinkOut = rightLink;
 
-                    corridorInfo = "Corridor \"" + corridor.Name + "\": new baseline \"" +
-                                   rightBaseline.Name + "\", link \"" + rightLink.Label + "\".";
+                    corridorInfo = MseLoc.F("Corridor \"{0}\": new baseline \"{1}\", link \"{2}\".", corridor.Name, rightBaseline.Name, rightLink.Label);
                 }
 
                 BreakTrace.Step("boundary proxy");
@@ -664,7 +657,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var tail = p.PVIs.Cast<ProfilePVI>()
                         .Where(x => x.Station > cut + SplitTol)
                         .OrderBy(x => x.Station).ToList();
-            if (tail.Count == 0) throw new InvalidOperationException("No profile vertices to the right of the station.");
+            if (tail.Count == 0) throw new InvalidOperationException(MseLoc.T("No profile vertices to the right of the station."));
 
             BreakTrace.Step("  end: inner vertices to the right of the station " + (tail.Count - 1));
             for (int i = tail.Count - 2; i >= 0; i--)
@@ -692,7 +685,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var head = p.PVIs.Cast<ProfilePVI>()
                         .Where(x => x.Station < cut - SplitTol)
                         .OrderBy(x => x.Station).ToList();
-            if (head.Count == 0) throw new InvalidOperationException("No profile vertices to the left of the station.");
+            if (head.Count == 0) throw new InvalidOperationException(MseLoc.T("No profile vertices to the left of the station."));
 
             // Все, кроме первой, — с конца к началу (индексы нижних не плывут).
             BreakTrace.Step("  start: inner vertices to the left of the station " + (head.Count - 1));
@@ -742,9 +735,9 @@ namespace Civil3D_commands.AssociativeBreaks
         /// </summary>
         public void ChangeSplitHeight(StationMarker m, double newDelta, List<string> notes)
         {
-            if (m == null || !m.IsSplit) throw new InvalidOperationException("This is not an elevation change.");
+            if (m == null || !m.IsSplit) throw new InvalidOperationException(MseLoc.T("This is not an elevation change."));
             if (double.IsNaN(newDelta) || double.IsInfinity(newDelta) || Math.Abs(newDelta) < 1e-9)
-                throw new InvalidOperationException("The elevation change height cannot be zero.");
+                throw new InvalidOperationException(MseLoc.T("The elevation change height cannot be zero."));
 
             double d = newDelta - m.StepHeight;
             if (Math.Abs(d) < 1e-9) return;
@@ -882,7 +875,7 @@ namespace Civil3D_commands.AssociativeBreaks
         /// </summary>
         public void DeleteSplit(StationMarker m, List<string> notes)
         {
-            if (m == null || !m.IsSplit) throw new InvalidOperationException("This is not an elevation change.");
+            if (m == null || !m.IsSplit) throw new InvalidOperationException(MseLoc.T("This is not an elevation change."));
 
             var db = Doc.Database;
             Handle leftHandle = m.ProfileHandle, rightHandle = m.NextProfileHandle;
@@ -912,7 +905,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     {
                         // Одного из профилей уже нет: склеивать нечего — снимается только управление.
                         BreakTrace.Step("left or right profile did not open - removing only the control");
-                        notes.Add("One of the profiles is already missing: only the proxy and the marker were deleted.");
+                        notes.Add(MseLoc.T("One of the profiles is already missing: only the proxy and the marker were deleted."));
                     }
                     else
                     {
@@ -925,7 +918,7 @@ namespace Civil3D_commands.AssociativeBreaks
                                          .Select(p => new Pt(p.Station, p.Elevation - delta))
                                          .ToList();
                         if (shape.Count == 0)
-                            throw new InvalidOperationException("The right profile has no vertices to the right of the station.");
+                            throw new InvalidOperationException(MseLoc.T("The right profile has no vertices to the right of the station."));
 
                         Pt last = shape[shape.Count - 1];
                         shape.RemoveAt(shape.Count - 1);
@@ -949,7 +942,7 @@ namespace Civil3D_commands.AssociativeBreaks
                                 BreakTrace.Step("corridor: deleting the right baseline");
                                 corridor.Baselines.Remove(br);
                             }
-                            else notes.Add("Baseline of one of the parts not found - corridor regions were not merged.");
+                            else notes.Add(MseLoc.T("Baseline of one of the parts not found - corridor regions were not merged."));
                         }
 
                         // --- 3) Маркеры правого профиля — в левый ---
@@ -978,7 +971,7 @@ namespace Civil3D_commands.AssociativeBreaks
                         catch (System.Exception ex)
                         {
                             BreakTrace.Step("  right profile not erased: " + ex.Message);
-                            notes.Add("Could not erase the right profile - delete it manually.");
+                            notes.Add(MseLoc.T("Could not erase the right profile - delete it manually."));
                         }
                     }
 
@@ -1094,7 +1087,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     if (left == null || right == null)
                         throw new InvalidOperationException(
-                            "One of the elevation change profiles did not open - it stays where it was.");
+                            MseLoc.T("One of the elevation change profiles did not open - it stays where it was."));
 
                     Baseline bl = _session.GetBaselineByProfile(tr, corridor, m.ProfileHandle);
                     Baseline br = _session.GetBaselineByProfile(tr, corridor, m.NextProfileHandle);

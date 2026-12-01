@@ -183,7 +183,7 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             TypedValue[] v = rb.AsArray();
             if (v.Length == 0)
-                throw new InvalidOperationException("Empty break record.");
+                throw new InvalidOperationException(MseLoc.T("Empty break record."));
 
             var m = new StationMarker();
             int i = 0;
@@ -197,7 +197,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 int format = Convert.ToInt32(v[i++].Value);
                 if (format < 1 || format > FormatVersion)
                     throw new InvalidOperationException(
-                        "The break record was written by a newer plugin version (format " + format + ").");
+                        MseLoc.F("The break record was written by a newer plugin version (format {0}).", format));
 
                 m.Kind = Convert.ToInt16(v[i++].Value) == (short)RecordKind.Link
                     ? RecordKind.Link
@@ -209,7 +209,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 Guid probe;
                 if (v[0].TypeCode != (int)DxfCode.Text ||
                     !Guid.TryParseExact(v[0].Value.ToString(), "N", out probe))
-                    throw new InvalidOperationException("Foreign record in the breaks dictionary.");
+                    throw new InvalidOperationException(MseLoc.T("Foreign record in the breaks dictionary."));
             }
 
             m.Id = Guid.ParseExact(v[i++].Value.ToString(), "N");

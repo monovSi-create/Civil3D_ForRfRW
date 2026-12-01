@@ -42,9 +42,7 @@ namespace Civil3D_commands.FaceArr
     public class FacingWallNewerVersionException : System.Exception
     {
         public FacingWallNewerVersionException(int found, int supported)
-            : base(string.Format(
-                "The record was written by a newer plugin version: data version {0}, " +
-                "this build understands up to {1}.", found, supported))
+            : base(MseLoc.F("The record was written by a newer plugin version: data version {0}, this build understands up to {1}.", found, supported))
         {
             FoundVersion = found;
             SupportedVersion = supported;
@@ -201,7 +199,7 @@ namespace Civil3D_commands.FaceArr
 
             Alignment alignment = tr.GetObject(def.AlignmentId, OpenMode.ForRead) as Alignment;
             if (alignment == null)
-                throw new InvalidOperationException("Failed to get the Alignment.");
+                throw new InvalidOperationException(MseLoc.T("Failed to get the Alignment."));
 
             // Проекции Civil ассоциативны, а блоки сейчас будут созданы заново —
             // старые повиснут на удалённых объектах. Стираем: восстановить их
@@ -592,12 +590,12 @@ namespace Civil3D_commands.FaceArr
 
             string tag = v[i++].Value.ToString();
             if (tag != "FACINGWALL")
-                throw new InvalidOperationException("Foreign record in the controller dictionary.");
+                throw new InvalidOperationException(MseLoc.T("Foreign record in the controller dictionary."));
 
             int version = Convert.ToInt32(v[i++].Value);
             if (version < 1)
                 throw new InvalidOperationException(
-                    "Unsupported controller data version: " + version);
+                    MseLoc.F("Unsupported controller data version: {0}", version));
 
             if (version > DataVersion)
                 throw new FacingWallNewerVersionException(version, DataVersion);

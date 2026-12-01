@@ -48,22 +48,22 @@ namespace Civil3D_commands.SectionMarks
                     list.Items.Add(items[i] ?? string.Empty,
                                    preChecked != null && preChecked.Contains(i));
 
-                ok.Text = "OK";
+                ok.Text = MseLoc.T("OK");
                 ok.DialogResult = DialogResult.OK;
                 ok.Dock = DockStyle.Right;
                 ok.Width = 90;
 
-                cancel.Text = "Cancel";
+                cancel.Text = MseLoc.T("Cancel");
                 cancel.DialogResult = DialogResult.Cancel;
                 cancel.Dock = DockStyle.Right;
                 cancel.Width = 90;
 
-                all.Text = "All";
+                all.Text = MseLoc.T("All");
                 all.Dock = DockStyle.Left;
                 all.Width = 70;
                 all.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true); };
 
-                none.Text = "Clear";
+                none.Text = MseLoc.T("Clear");
                 none.Dock = DockStyle.Left;
                 none.Width = 70;
                 none.Click += (s, e) => { for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false); };

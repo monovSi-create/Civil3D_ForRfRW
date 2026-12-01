@@ -167,7 +167,7 @@ namespace Civil3D_commands.AssociativeBreaks
             BreakArrowMouse.PendingMarker = Guid.Empty;
             if (id == Guid.Empty)
             {
-                doc.Editor.WriteMessage("\nNo boundary picked: click a proxy arrow in edit mode.");
+                doc.Editor.WriteMessage(MseLoc.T("\nNo boundary picked: click a proxy arrow in edit mode."));
                 return;
             }
 
