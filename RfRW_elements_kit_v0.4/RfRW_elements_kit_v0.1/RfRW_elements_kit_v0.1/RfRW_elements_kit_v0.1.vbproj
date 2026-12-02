@@ -133,6 +133,7 @@
     <Compile Include="TW1_Typical.vb" />
     <Compile Include="TW1_Typical_DownToUp.vb" />
     <Compile Include="Utilities.vb" />
+    <Compile Include="QtyCodes.vb" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="My Project\Resources.resx">

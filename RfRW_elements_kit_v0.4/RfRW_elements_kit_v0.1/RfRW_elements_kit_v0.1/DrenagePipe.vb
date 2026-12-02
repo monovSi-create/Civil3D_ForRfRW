@@ -183,7 +183,7 @@ Public Class DrenagePipe
         If Not param Is Nothing Then param.Access = ParamAccessType.InputAndOutput
 
     End Sub
-    Private Sub createPipeAxis(ByVal corridorState As CorridorState, ByVal pipeStep As Double, ByVal pipeSlope As Double, ByVal pointCollection As PointCollection, ByRef axisPoint As Point, pipeDiam As Double, flip As Double)
+    Private Sub createPipeAxis(ByVal corridorState As CorridorState, ByVal pipeStep As Double, ByVal pipeSlope As Double, ByVal pointCollection As PointCollection, ByRef axisPoint As Point, pipeDiam As Double, flip As Double, Optional ByVal level As Integer = 0)
 
         'находим переменные задающие положение трубы в пространстве (вертикальное смещение)
         'максимально возможная отметка относительно нуля 
@@ -197,7 +197,7 @@ Public Class DrenagePipe
         Dim oPipeElev As Double
         oPipeElev = Math.Abs(tH - dH) + pipeDiam / 2
 
-        axisPoint = pointCollection.Add((pipeDiam / 2 + 0.05) * flip, oPipeElev, "Ось дренажной трубы")
+        axisPoint = pointCollection.Add((pipeDiam / 2 + 0.05) * flip, oPipeElev, Qty("Ось дренажной трубы", level))
 
     End Sub
     Private Sub createPipe(cPoint As Point, pDiam As Double, pipePoints As PointCollection, pipeLinks As LinkCollection, pipeShape As ShapeCollection)
@@ -224,7 +224,7 @@ Public Class DrenagePipe
         Loop
         S1 = pipeShape.Add(links.ToArray(), "Дренажная труба")
     End Sub
-    Private Sub createGeomembrane(corridorState As CorridorState, cPoint As Point, pDiam As Double, drenageOffset As Double, layerHeight As Double, layerSlope As Double, faceAngle As Double, flip As Double)
+    Private Sub createGeomembrane(corridorState As CorridorState, cPoint As Point, pDiam As Double, drenageOffset As Double, layerHeight As Double, layerSlope As Double, faceAngle As Double, flip As Double, Optional ByVal level As Integer = 0)
 
         Dim membranePoints As PointCollection
         membranePoints = corridorState.Points
@@ -246,13 +246,13 @@ Public Class DrenagePipe
         Dim faceTan = Tan(faceSlope) * flip
 
         P1 = membranePoints.Add((drenageOffset + layerHeight / layerTan) * flip, layerHeight, "")
-        P2 = membranePoints.Add((drenageOffset + membraneLow / layerTan) * flip, membraneLow, "")
+        P2 = membranePoints.Add((drenageOffset + membraneLow / layerTan) * flip, membraneLow, QtyLen("", level))
         P3 = membranePoints.Add(membraneLow * faceTan * flip, membraneLow, "")
         P4 = membranePoints.Add((membraneLow + membraneDeltaH) * faceTan * flip, layerHeight, "")
 
-        L1 = membraneLinks.Add(P1, P2, "geomembrane1")
-        L2 = membraneLinks.Add(P2, P3, "geomembrane1")
-        L3 = membraneLinks.Add(P3, P4, "geomembrane2")
+        L1 = membraneLinks.Add(P1, P2, Qty("geomembrane1", level))
+        L2 = membraneLinks.Add(P2, P3, Qty("geomembrane1", level))
+        L3 = membraneLinks.Add(P3, P4, Qty("geomembrane2", level))
 
     End Sub
     Public Sub createAddStations(tm As DBTransactionManager, corridorState As CorridorState, pipeStep As Double, pipeSlope As Double)

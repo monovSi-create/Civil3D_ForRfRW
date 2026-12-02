@@ -764,9 +764,9 @@ Public Class MB1_Soil
                         isDrenLayers = True
                     End If
                 End If
-                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers)
+                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
             Else 'If drenageElevLayer < i And i < layers Then 'слои с дренажной призмой
-                createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter)
+                createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter, i)
                 isFirst = False
             End If
             gridlayers(corridorState, i, insertPoint, flipValue, gridWidth, gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520, RE580Count, RE570Count, RE560Count, RE540Count, RE520Count) 'добавляем слой георешетки
@@ -783,22 +783,22 @@ Public Class MB1_Soil
         Dim reminder As Double = wallHeight - elevatP 'остаток
         If i <= drenageElevLayer Then
             If reminder > reinfStep Then
-                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers)
+                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
                 reminder -= reinfStep
                 elevatP += reinfStep
                 insertPoint.Offset = offsetP
                 insertPoint.Elevation = elevatP
             End If
-            createLastNonDrenageLayer(corridorState, soilName, wallWidth, reminder, wallBackHeight, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, hasTargetElevation)
+            createLastNonDrenageLayer(corridorState, soilName, wallWidth, reminder, wallBackHeight, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, hasTargetElevation, i + 1)
         Else
             If reminder > reinfStep Then
-                createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter)
+                createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter, i)
                 reminder -= reinfStep
                 elevatP += reinfStep
                 insertPoint.Offset = offsetP
                 insertPoint.Elevation = elevatP
             End If
-            createLastDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, wallBackHeight, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, hasTargetElevation, isFirst, reminder)
+            createLastDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, wallBackHeight, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, hasTargetElevation, isFirst, reminder, i)
         End If
         ' If blocksReminder < 3 And reminder <= verticalStep Then
         '     createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, isFirst, reminder)
@@ -830,7 +830,7 @@ Public Class MB1_Soil
                               ByVal linkName As String,
                               ByVal geogridWidth As Double,
                               ByVal flipValue As Double,
-                              ByVal pointToInsert As PointInMem)
+                              ByVal pointToInsert As PointInMem, Optional ByVal level As Integer = 0)
         '---------------------------------------------------------
         ' создание точек и связи между ними
         '---------------------------------------------------------
@@ -846,9 +846,9 @@ Public Class MB1_Soil
 
         Dim gridF As String = linkName + "_лицевая"
 
-        gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, gridF)
+        gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen(gridF, level))
         gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth * flipValue, pointToInsert.Elevation, linkName + "_тыльная")
-        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, linkName)
+        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, Qty(linkName, level))
 
     End Sub
     'добавление соответствующего слоя георешетки
@@ -871,19 +871,19 @@ Public Class MB1_Soil
         Try 'логика присваивания названия слоя
             If i <= RE580Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE580"
-                createGeogrid(corridorstate, gridNameRE580, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE580, gridWidth, flipValue, insertPoint, i)
             ElseIf RE580Count < i And i <= RE580Count + RE570Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE570"
-                createGeogrid(corridorstate, gridNameRE570, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE570, gridWidth, flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count < i And i <= RE580Count + RE570Count + RE560Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE560"
-                createGeogrid(corridorstate, gridNameRE560, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE560, gridWidth, flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count + RE560Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE540"
-                createGeogrid(corridorstate, gridNameRE540, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE540, gridWidth, flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count + RE560Count + RE540Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count + RE520Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE520"
-                createGeogrid(corridorstate, gridNameRE520, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE520, gridWidth, flipValue, insertPoint, i)
             End If
         Catch
             Utilities.RecordWarning(corridorstate, CorridorError.None, "no reinforcement", "ReinfSoilArray")
@@ -944,7 +944,7 @@ Public Class MB1_Soil
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, soilName)
         ' создание заполнения контура песка
-        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, soilName)
+        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, 1))
     End Sub
     'создание слоя засыпки дренирующим грунтом
     Private Sub createNonDrenageLayer(ByVal corridorState As CorridorState,
@@ -958,7 +958,7 @@ Public Class MB1_Soil
                                       ByVal geotextileName As String,
                                       ByVal hasTargetOffset As Boolean,
                                       ByVal isLastlayer As Boolean,
-                                      ByVal isAnyDrenageLayers As Boolean
+                                      ByVal isAnyDrenageLayers As Boolean, Optional ByVal layerCounter As Integer = -1
                                       )
         '----------------------------
         'sand layer
@@ -1004,7 +1004,7 @@ Public Class MB1_Soil
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
-        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, soilName)
+        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, layerCounter + 1))
         '-------------------------
         'geotextile
         '-------------------------
@@ -1029,7 +1029,7 @@ Public Class MB1_Soil
         Dim geotextilePointName4 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "geotextile" & 4
 
         geotextilePoint1 = geotxtPoints.Add(sandPoint1.Offset + gtxtOffset, sandPoint1.Elevation, geotextilePointName1)
-        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, geotextilePointName2)
+        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, QtyLen(geotextilePointName2, layerCounter + 1))
         geotextilePoint3 = geotxtPoints.Add(sandPoint2.Offset + 0.001 * flipValue, sandPoint2.Elevation, geotextilePointName3)
         'проверка наличия сверху слоя с дренажом
         If isLastlayer And isAnyDrenageLayers Then
@@ -1040,9 +1040,9 @@ Public Class MB1_Soil
         'Dim geotextileLinkName1 As String = subAsName & "_" & CStr(layerCounter) & "_" & "geotextileUp"
         'Dim geotextileLinkName2 As String = subAsName & "_" & CStr(layerCounter) & "_" & "geotextileDown"
 
-        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, geotextileName)
-        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, geotextileName)
-        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, geotextileName)
+        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, Qty(geotextileName, layerCounter + 1))
+        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, Qty(geotextileName, layerCounter + 1))
+        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, Qty(geotextileName, layerCounter + 1))
     End Sub
     'создание слоя засыпки с пристеночным дренажом
     Private Sub createDrenageLayer(ByVal corridorState As CorridorState,
@@ -1060,7 +1060,7 @@ Public Class MB1_Soil
                                    ByVal isFirstlayer As Boolean,
                                    ByVal pipeStep As Double,
                                    ByVal pipeSlope As Double,
-                                   ByVal pipeDiameter As Double
+                                   ByVal pipeDiameter As Double, Optional ByVal layerCounter As Integer = -1
                                    )
         'вычисляем вспомогательные параметры
         'Dim faceSlope As Double = faceAngle * (Math.PI / 180)
@@ -1095,7 +1095,7 @@ Public Class MB1_Soil
         Dim drLink4 = drenageLinks.Add(drPoint1, drPoint4, drenageName)
         'create shape for gravel layer
         Dim drShapeName As String = "" 'subAsName & "_" & drenageName '& CStr(grNumber)
-        Dim drShape = drenageShapes.Add(drLink1, drLink2, drLink3, drLink4, drenageName)
+        Dim drShape = drenageShapes.Add(drLink1, drLink2, drLink3, drLink4, Qty(drenageName, layerCounter + 1))
         '----------------------------
         'sand layer
         '----------------------------
@@ -1141,7 +1141,7 @@ Public Class MB1_Soil
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
-        sandShape = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, soilName)
+        sandShape = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, layerCounter + 1))
         '-------------------------
         'geotextile
         '-------------------------
@@ -1167,22 +1167,22 @@ Public Class MB1_Soil
         Else
             geotextilePoint1 = geotxtPoints.Add(sandPoint1.Offset + gtxtOffset + dOffset, sandPoint1.Elevation, geotextilePointName1)
         End If
-        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, geotextilePointName2)
+        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, QtyLen(geotextilePointName2, layerCounter + 1))
         geotextilePoint3 = geotxtPoints.Add(sandPoint2.Offset, sandPoint2.Elevation, geotextilePointName3)
         geotextilePoint4 = geotxtPoints.Add(sandPoint2.Offset + gtxtOffset, sandPoint2.Elevation, geotextilePointName4)
 
         'Dim geotextileLinkName1 As String = subAsName & "_" & CStr(layerCounter) & "_" & "geotextileUp"
         'Dim geotextileLinkName2 As String = subAsName & "_" & CStr(layerCounter) & "_" & "geotextileDown"
 
-        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, gtxtName)
-        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, gtxtName)
-        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, gtxtName)
+        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, Qty(gtxtName, layerCounter + 1))
+        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, Qty(gtxtName, layerCounter + 1))
+        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, Qty(gtxtName, layerCounter + 1))
 
         If isFirstlayer Then 'создание дренажной трубы и геомембраны в основании пристеночного дренажа
             Dim dPoint As Point
-            createPipeAxis(corridorState, pipeStep, pipeSlope, pointToInsert, dPoint, pipeDiameter, flipValue)
+            createPipeAxis(corridorState, pipeStep, pipeSlope, pointToInsert, dPoint, pipeDiameter, flipValue, layerCounter + 1)
             createPipe(corridorState, dPoint, pipeDiameter)
-            createGeomembrane(corridorState, pointToInsert, pipeDiameter, drenageWidth, layerHeight, drenageSlope, flipValue)
+            createGeomembrane(corridorState, pointToInsert, pipeDiameter, drenageWidth, layerHeight, drenageSlope, flipValue, layerCounter + 1)
         End If
     End Sub
     'создание слоя засыпки с пристеночным дренажом самого верхнего слоя (с возможностью задать перехлест геотекстиля с нижне лежащим слоем) 
@@ -1201,7 +1201,7 @@ Public Class MB1_Soil
                                    ByVal hasTargetOffset As Boolean,
                                    ByVal hasTargetElev As Boolean,
                                    ByVal isFirstlayer As Boolean,
-                                   ByVal lastHeight As Double 'высота последнего слоя
+                                   ByVal lastHeight As Double, Optional ByVal layerCounter As Integer = -1 'высота последнего слоя
                                    )
         'вычисляем вспомогательные параметры
         'Dim faceSlope As Double = faceAngle * (Math.PI / 180)
@@ -1239,7 +1239,7 @@ Public Class MB1_Soil
         Dim drLink4 = drenageLinks.Add(drPoint1, drPoint4, drenageName)
         'create shape for gravel layer
         'Dim drShapeName As String = subAsName & "_" & drenageName '& CStr(grNumber)
-        Dim drShape = drenageShapes.Add(drLink1, drLink2, drLink3, drLink4, drenageName)
+        Dim drShape = drenageShapes.Add(drLink1, drLink2, drLink3, drLink4, Qty(drenageName, layerCounter + 1))
         '----------------------------
         'sand layer
         '----------------------------
@@ -1291,7 +1291,7 @@ Public Class MB1_Soil
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
-        sandShape = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, soilName)
+        sandShape = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, layerCounter + 1))
         '-------------------------
         'geotextile
         '-------------------------
@@ -1323,7 +1323,7 @@ Public Class MB1_Soil
         Else
             geotextilePoint1 = geotxtPoints.Add(sandPoint1.Offset + (gtxtOffset + gtxtLow), sandPoint1.Elevation, geotextilePointName1)
         End If
-        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, geotextilePointName2)
+        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, QtyLen(geotextilePointName2, layerCounter + 1))
         geotextilePoint3 = geotxtPoints.Add(sandPoint2.Offset, sandPoint2.Elevation, geotextilePointName3)
         geotextilePoint4 = geotxtPoints.Add(sandPoint2.Offset + gtxtOffset, sandPoint2.Elevation, geotextilePointName4)
         'geotextilePoint5 = geotxtPoints.Add(geotextilePoint4.Offset, geotextilePoint4.Elevation, geotextilePointName5)
@@ -1334,9 +1334,9 @@ Public Class MB1_Soil
         ' Dim geotextileLinkName2 As String = subAsName & "_" & CStr(layerCounter) & "_" & "geotextileDown"
         ' Dim geotextileLinkName3 As String = subAsName & "_" & "geotextileTop"
 
-        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, gtxtName)
-        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, gtxtName)
-        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, gtxtName)
+        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, Qty(gtxtName, layerCounter + 1))
+        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, Qty(gtxtName, layerCounter + 1))
+        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, Qty(gtxtName, layerCounter + 1))
 
         'geotextileLink4 = geotxtLinks.Add(geotextilePoint5, geotextilePoint6, geotextileLinkName3)
     End Sub
@@ -1351,7 +1351,7 @@ Public Class MB1_Soil
                                       ByVal geotxtOverlap As Double,
                                       ByVal geotextileName As String,
                                       ByVal hasTargetOffset As Boolean,
-                                      ByVal hasTargetElev As Boolean
+                                      ByVal hasTargetElev As Boolean, Optional ByVal level As Integer = 0
                                       )
         '----------------------------
         'sand layer
@@ -1402,7 +1402,7 @@ Public Class MB1_Soil
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
-        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, soilName)
+        sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, level))
         '-------------------------
         'geotextile
         '-------------------------
@@ -1427,16 +1427,16 @@ Public Class MB1_Soil
         Dim geotextilePointName4 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "geotextile" & 4
 
         geotextilePoint1 = geotxtPoints.Add(sandPoint1.Offset + gtxtOffset, sandPoint1.Elevation, geotextilePointName1)
-        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, geotextilePointName2)
+        geotextilePoint2 = geotxtPoints.Add(sandPoint1.Offset, sandPoint1.Elevation, QtyLen(geotextilePointName2, level))
         geotextilePoint3 = geotxtPoints.Add(sandPoint2.Offset + 0.001 * flipValue, sandPoint2.Elevation, geotextilePointName3)
         geotextilePoint4 = geotxtPoints.Add(sandPoint2.Offset + gtxtOffset, sandPoint2.Elevation, geotextilePointName4)
 
-        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, geotextileName)
-        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, geotextileName)
-        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, geotextileName)
+        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, Qty(geotextileName, level))
+        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, Qty(geotextileName, level))
+        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, Qty(geotextileName, level))
     End Sub
     'создание слоя засыпки дренирующим грунтом самого верхнего слоя
-    Private Sub createPipeAxis(ByVal corridorState As CorridorState, ByVal pipeStep As Double, ByVal pipeSlope As Double, ByVal insertPoint As PointInMem, ByRef axisPoint As Point, pipeDiam As Double, flip As Double)
+    Private Sub createPipeAxis(ByVal corridorState As CorridorState, ByVal pipeStep As Double, ByVal pipeSlope As Double, ByVal insertPoint As PointInMem, ByRef axisPoint As Point, pipeDiam As Double, flip As Double, Optional ByVal level As Integer = 0)
         Dim dPointCollection As PointCollection
         dPointCollection = corridorState.Points
         'находим переменные задающие положение трубы в пространстве (вертикальное смещение)
@@ -1451,7 +1451,7 @@ Public Class MB1_Soil
         Dim oPipeElev As Double
         oPipeElev = Math.Abs(tH - dH) + pipeDiam / 2
 
-        axisPoint = dPointCollection.Add(insertPoint.Offset + (pipeDiam / 2 + 0.05) * flip, insertPoint.Elevation + oPipeElev, "Ось дренажной трубы")
+        axisPoint = dPointCollection.Add(insertPoint.Offset + (pipeDiam / 2 + 0.05) * flip, insertPoint.Elevation + oPipeElev, Qty("Ось дренажной трубы", level))
 
     End Sub
     Private Sub createPipe(ByVal corridorState As CorridorState, cPoint As Point, pDiam As Double)
@@ -1484,7 +1484,7 @@ Public Class MB1_Soil
         Loop
         S1 = pipeShapes.Add(links.ToArray(), "Дренажная труба")
     End Sub
-    Private Sub createGeomembrane(corridorState As CorridorState, ByVal insertPoint As PointInMem, pDiam As Double, drenageOffset As Double, layerHeight As Double, layerSlope As Double, flip As Double)
+    Private Sub createGeomembrane(corridorState As CorridorState, ByVal insertPoint As PointInMem, pDiam As Double, drenageOffset As Double, layerHeight As Double, layerSlope As Double, flip As Double, Optional ByVal level As Integer = 0)
 
         Dim membranePoints As PointCollection
         membranePoints = corridorState.Points
@@ -1506,14 +1506,14 @@ Public Class MB1_Soil
         Dim layerTan = 1 / layerSlope
 
         P1 = membranePoints.Add(insertPoint.Offset + 0.001 * flip, insertPoint.Elevation + membraneHeightFace, "")
-        P2 = membranePoints.Add(insertPoint.Offset, insertPoint.Elevation, "")
+        P2 = membranePoints.Add(insertPoint.Offset, insertPoint.Elevation, QtyLen("", level))
         P3 = membranePoints.Add(P2.Offset + drenageOffset * flip, P2.Elevation, "")
         P4 = membranePoints.Add(P3.Offset + layerHeight * layerSlope * flip, P3.Elevation + layerHeight, "")
 
 
-        L1 = membraneLinks.Add(P1, P2, membraneName)
-        L2 = membraneLinks.Add(P2, P3, membraneName)
-        L3 = membraneLinks.Add(P3, P4, membraneName)
+        L1 = membraneLinks.Add(P1, P2, Qty(membraneName, level))
+        L2 = membraneLinks.Add(P2, P3, Qty(membraneName, level))
+        L3 = membraneLinks.Add(P3, P4, Qty(membraneName, level))
     End Sub
     Public Sub createPipeAddStations(tm As DBTransactionManager, corridorState As CorridorState, pipeStep As Double, pipeSlope As Double)
         Dim origin As New PointInMem
@@ -1676,12 +1676,12 @@ Public Class MB1_Soil
 
         Dim linkCollect As Link() = {blockLink1, blockLink2, blockLink3, blockLink4, blockLink5, blockLink6, blockLink7, blockLink8, blockLink9, blockLink10}
 
-        blockShape1 = blockShapes.Add(linkCollect, blockName)
+        blockShape1 = blockShapes.Add(linkCollect, Qty(blockName))
         '----------------------------------------------
         'создание звена для подсчета площади облицовки
-        Dim fP1 As Point = blockPoints.Add(addPoint.Offset, addPoint.Elevation, "")
+        Dim fP1 As Point = blockPoints.Add(addPoint.Offset, addPoint.Elevation, QtyLen(""))
         Dim fP2 As Point = blockPoints.Add(addPoint.Offset + 0.001 * flip, addPoint.Elevation + (cutL1 * 2 + faceHeight), "")
-        Dim fL1 As Link = blockLinks.Add(fP1, fP2, blockF)
+        Dim fL1 As Link = blockLinks.Add(fP1, fP2, Qty(blockF))
     End Sub
     'метод для создания выравнивающей ленты
     Public Sub levelingTop(ByVal corridorState As CorridorState,
@@ -1715,7 +1715,7 @@ Public Class MB1_Soil
 
         Dim levLinks As Link() = {levLink1, levLink2, levLink6, levLink5, levLink4, levLink3}
 
-        Dim levShape = levelShapes.Add(levLinks, levTopName)
+        Dim levShape = levelShapes.Add(levLinks, Qty(levTopName))
     End Sub
     'метод для добавления шага блока
     Public Sub createAddStations(tm As DBTransactionManager, corridorState As CorridorState, blockStep As Double, blockLength As Double, target As SlopeElevationTarget)

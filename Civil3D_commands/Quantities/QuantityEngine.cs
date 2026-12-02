@@ -141,6 +141,7 @@ namespace Civil3D_commands.Quantities
             public double Value;     // длина связи / площадь формы
             public Point3d Xyz;      // точка в чертеже
             public double Offset;    // смещение от базовой линии — для сопоставления точек
+            public List<double> Ends = new List<double>(); // смещения концов связи — для выбора точки длины
         }
 
         private sealed class Sample
@@ -279,7 +280,9 @@ namespace Civil3D_commands.Quantities
                         ParseCodes(CodesOf(link.CorridorCodes), out q, out ql, out level, out mat);
                         if (!q) continue;
 
-                        s.Links.Add(new Item { Material = mat ?? MseLoc.T("(unnamed)"), Level = level, Value = LinkLength(link) });
+                        var li = new Item { Material = mat ?? MseLoc.T("(unnamed)"), Level = level, Value = LinkLength(link) };
+                        foreach (CalculatedPoint lp in link.CalculatedPoints) li.Ends.Add(lp.StationOffsetElevationToBaseline.Y);
+                        s.Links.Add(li);
                     }
 
                     foreach (CalculatedShape shape in sub.Shapes)
@@ -423,7 +426,7 @@ namespace Civil3D_commands.Quantities
                 if (la <= 0 || lb <= 0) continue;
 
                 double dist;
-                if (!TryGuideDistance(a, b, key.Item2, out dist)) { dist = d0; rq.GuideMissing++; }
+                if (!TryGuideDistance(a, b, key.Item1, key.Item2, out dist)) { dist = d0; rq.GuideMissing++; }
 
                 rq.Add(new QtyMaterial { Name = key.Item1, Kind = QtyKind.Area }, key.Item2, (la + lb) / 2.0 * dist);
             }
@@ -449,21 +452,36 @@ namespace Civil3D_commands.Quantities
             items.GroupBy(i => Tuple.Create(i.Material, i.Level)).ToDictionary(g => g.Key, g => g.Sum(i => i.Value));
 
         /// <summary>
-        /// Продольная длина между сечениями по точкам quantityLength уровня: 3D-расстояние.
-        /// Точек одного уровня может быть несколько (по краям слоя) — берётся среднее
-        /// по сопоставленным в порядке смещения.
+        /// Продольная длина между сечениями: 3D-расстояние между точками quantityLength уровня.
+        /// На уровне таких точек может быть несколько — у каждого плоского элемента своя
+        /// (георешётка, геотекстиль, геомембрана), поставленная у ближнего к оси конца.
+        /// Берётся точка, ближайшая по смещению к концам связей этого материала в том же
+        /// сечении, — так каждый элемент меряется по своей линии.
         /// </summary>
-        private static bool TryGuideDistance(Sample a, Sample b, int level, out double dist)
+        private static bool TryGuideDistance(Sample a, Sample b, string material, int level, out double dist)
         {
             dist = 0.0;
-            var ga = a.Guides.Where(g => g.Level == level).OrderBy(g => g.Offset).ToList();
-            var gb = b.Guides.Where(g => g.Level == level).OrderBy(g => g.Offset).ToList();
-            int n = Math.Min(ga.Count, gb.Count);
-            if (n == 0) return false;
+            Item ga = NearestGuide(a, material, level);
+            Item gb = NearestGuide(b, material, level);
+            if (ga == null || gb == null) return false;
 
-            for (int i = 0; i < n; i++) dist += ga[i].Xyz.DistanceTo(gb[i].Xyz);
-            dist /= n;
+            dist = ga.Xyz.DistanceTo(gb.Xyz);
             return true;
+        }
+
+        private static Item NearestGuide(Sample s, string material, int level)
+        {
+            var ends = s.Links.Where(l => l.Material == material && l.Level == level)
+                              .SelectMany(l => l.Ends).ToList();
+            Item best = null;
+            double bestScore = double.MaxValue;
+            foreach (Item g in s.Guides)
+            {
+                if (g.Level != level) continue;
+                double score = ends.Count == 0 ? Math.Abs(g.Offset) : ends.Min(e => Math.Abs(e - g.Offset));
+                if (score < bestScore) { bestScore = score; best = g; }
+            }
+            return best;
         }
 
         // ------------------------------------------------------------------

@@ -768,7 +768,7 @@ Public Class SubBaseElement
         Dim gravLink2 As Link = gravLinks.Add(gravP2, gravP3, "")
         Dim gravLink3 As Link = gravLinks.Add(gravP3, gravP4, solidName)
         Dim gravLink4 As Link = gravLinks.Add(gravP4, gravP1, "")
-        Dim gravShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gravLink1, gravLink2, gravLink3, gravLink4, solidName)
+        Dim gravShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gravLink1, gravLink2, gravLink3, gravLink4, Qty(solidName))
     End Sub
     'создание георешетки
     Private Sub createGeogrid(ByVal corridorState As CorridorState,
@@ -792,13 +792,13 @@ Public Class SubBaseElement
 
         Dim gridF1 As String = linkName + "_1"
         Dim gridF2 As String = linkName + "_2"
-        gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, gridF1)
+        gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen(gridF1))
         If hasTarget Then
             gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth, pointToInsert.Elevation, gridF2)
         Else
             gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth * flipValue, pointToInsert.Elevation, gridF2)
         End If
-        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, linkName)
+        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, Qty(linkName))
 
     End Sub
 End Class

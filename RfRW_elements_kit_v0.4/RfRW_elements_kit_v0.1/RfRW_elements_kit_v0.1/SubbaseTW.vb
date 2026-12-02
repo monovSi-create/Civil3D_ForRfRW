@@ -315,14 +315,14 @@ Public Class SubbaseTW
         foundatP3 = foundPoints.Add(foundatP2.Offset, foundatP2.Elevation - fHeight, "")
         foundatP4 = foundPoints.Add(foundatP3.Offset - fWidth * flip, foundatP3.Elevation, "")
         foundatP5 = foundPoints.Add(foundatP4.Offset, foundatP4.Elevation + fHeight, "")
-        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - fHeight - prepHeight, "Ось фундамента")
+        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - fHeight - prepHeight, QtyLen("Ось фундамента"))
 
         foundatLink1 = foundLinks.Add(foundatP2, foundatP3, "")
         foundatLink2 = foundLinks.Add(foundatP3, foundatP4, "")
         foundatLink3 = foundLinks.Add(foundatP4, foundatP5, "")
         foundatLink4 = foundLinks.Add(foundatP5, foundatP2, "")
 
-        foundShape = Shapes.Add(foundLinks.ToArray, oSubAsName & "_" & foundationConcrete)
+        foundShape = Shapes.Add(foundLinks.ToArray, Qty(oSubAsName & "_" & foundationConcrete))
 
         Dim off = foundatP1.Offset
         Dim ele = foundatP1.Elevation
@@ -337,7 +337,7 @@ Public Class SubbaseTW
         foundatLink7 = prepareLinks.Add(foundatP8, foundatP5, "")
         foundatLink8 = prepareLinks.Add(foundatP5, foundatP2, "")
 
-        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, oSubAsName & "_" & concLeveling)
+        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, Qty(oSubAsName & "_" & concLeveling))
         'создаем гидроизоляцию
         gidroP1 = gidroPoints.Add(foundatP4.Offset - 0.001, foundatP4.Elevation, oSubAsName & "_" & "0" & "_" & gidro & 1)
         gidroP2 = gidroPoints.Add(foundatP5.Offset, foundatP5.Elevation, "")
@@ -346,11 +346,11 @@ Public Class SubbaseTW
         gidroP5 = gidroPoints.Add(foundatP2.Offset, foundatP2.Elevation, "")
         gidroP6 = gidroPoints.Add(foundatP3.Offset + 0.001, foundatP3.Elevation, oSubAsName & "_" & "0" & "_" & gidro & 2)
 
-        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, oSubAsName & "_" & "0" & "_" & gidro)
-        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, oSubAsName & "_" & "0" & "_" & gidro)
-        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, oSubAsName & "_" & "0" & "_" & gidro)
-        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, oSubAsName & "_" & "0" & "_" & gidro)
-        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, oSubAsName & "_" & "0" & "_" & gidro)
+        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, Qty(oSubAsName & "_" & "0" & "_" & gidro))
+        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, Qty(oSubAsName & "_" & "0" & "_" & gidro))
+        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, Qty(oSubAsName & "_" & "0" & "_" & gidro))
+        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, Qty(oSubAsName & "_" & "0" & "_" & gidro))
+        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, Qty(oSubAsName & "_" & "0" & "_" & gidro))
 
 
     End Sub
@@ -463,37 +463,37 @@ Public Class SubbaseTW
         subL12 = subLinks.Add(subP12, subP1, upperLinks)
 
         Dim links As Link() = {subL1, subL2, subL3, subL4, subL5, subL6, subL7, subL8, subL9, subL10, subL11, subL12}
-        gravShape = Shapes.Add(links, oSubAsName & "_" & solidName)
+        gravShape = Shapes.Add(links, Qty(oSubAsName & "_" & solidName))
 
         'создаем геотекстиль
 
         Dim geotxtP1 As Point = geotxtPoints.Add(subP12.Offset, subP12.Elevation, oSubAsName & "_" & "0" & "_" & geotextile & 1)
-        Dim geotxtP2 As Point = geotxtPoints.Add(subP1.Offset, subP1.Elevation, oSubAsName & "_" & "0" & "_" & geotextile)
+        Dim geotxtP2 As Point = geotxtPoints.Add(subP1.Offset, subP1.Elevation, QtyLen(oSubAsName & "_" & "0" & "_" & geotextile))
         Dim geotxtP3 As Point = geotxtPoints.Add(flip * blockWidth / 2, 0, oSubAsName & "_" & "0" & "_" & geotextile & 2)
         Dim geotxtP4 As Point = geotxtPoints.Add(geotxtP3.Offset + flip * faceSlope * geogridElev, geogridElev, oSubAsName & "_" & "0" & "_" & geotextile)
         Dim geotxtP5 As Point = geotxtPoints.Add(geotxtP4.Offset + flip * geotextileOverlap, geotxtP4.Elevation, oSubAsName & "_" & "0" & "_" & geotextile & 4)
 
 
-        geotxtLink13 = geotxtLinks.Add(geotxtP1, geotxtP2, oSubAsName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink14 = geotxtLinks.Add(geotxtP2, geotxtP3, oSubAsName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink15 = geotxtLinks.Add(geotxtP3, geotxtP4, oSubAsName & "_" & "0" & "_" & geotextile & "Up")
-        geotxtLink16 = geotxtLinks.Add(geotxtP4, geotxtP5, oSubAsName & "_" & "0" & "_" & geotextile & "Up")
+        geotxtLink13 = geotxtLinks.Add(geotxtP1, geotxtP2, Qty(oSubAsName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink14 = geotxtLinks.Add(geotxtP2, geotxtP3, Qty(oSubAsName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink15 = geotxtLinks.Add(geotxtP3, geotxtP4, Qty(oSubAsName & "_" & "0" & "_" & geotextile & "Up"))
+        geotxtLink16 = geotxtLinks.Add(geotxtP4, geotxtP5, Qty(oSubAsName & "_" & "0" & "_" & geotextile & "Up"))
 
         'создаем георешетки
-        Dim lowGrid1 As Point = gridPoints.Add(subP8.Offset, subP8.Elevation, "lowerGrid1")
+        Dim lowGrid1 As Point = gridPoints.Add(subP8.Offset, subP8.Elevation, QtyLen("lowerGrid1"))
         Dim lowGrid2 As Point = gridPoints.Add(subP9.Offset, subP9.Elevation, "lowerGrid2")
-        Dim lowGrid As Link = gridLinks.Add(lowGrid1, lowGrid2, "lowerGrid")
+        Dim lowGrid As Link = gridLinks.Add(lowGrid1, lowGrid2, Qty("lowerGrid"))
 
-        Dim medGrid1 As Point = gridPoints.Add(subP7.Offset, subP7.Elevation, "medGrid1")
+        Dim medGrid1 As Point = gridPoints.Add(subP7.Offset, subP7.Elevation, QtyLen("medGrid1"))
         Dim medGrid2 As Point = gridPoints.Add(subP11.Offset, subP11.Elevation, "medGrid2")
-        Dim medGrid As Link = gridLinks.Add(medGrid1, medGrid2, "medGrid")
+        Dim medGrid As Link = gridLinks.Add(medGrid1, medGrid2, Qty("medGrid"))
 
-        Dim upGrid1 As Point = gridPoints.Add(subP2.Offset, subP2.Elevation, "upGrid1")
+        Dim upGrid1 As Point = gridPoints.Add(subP2.Offset, subP2.Elevation, QtyLen("upGrid1"))
         Dim upGrid2 As Point = gridPoints.Add((subP12.Offset + subP11.Offset) / 2, subP2.Elevation, "upGrid2")
         If hasTargetOffset Then
             upGrid2 = gridPoints.Add(subP11.Offset, subP2.Elevation, "upGrid2")
         End If
-        Dim upGrid As Link = gridLinks.Add(upGrid1, upGrid2, "upGrid")
+        Dim upGrid As Link = gridLinks.Add(upGrid1, upGrid2, Qty("upGrid"))
 
 
     End Sub
