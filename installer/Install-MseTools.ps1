@@ -15,12 +15,31 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Журнал установки - чтобы было видно, где искали бандл и на чём остановились.
+$logPath = Join-Path $env:TEMP 'MSE_Install.log'
+try { Stop-Transcript | Out-Null } catch { }
+Start-Transcript -Path $logPath -Force | Out-Null
+trap {
+    Write-Host ''
+    Write-Host "INSTALL FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Log: $logPath"
+    try { Stop-Transcript | Out-Null } catch { }
+    break
+}
+
 # Где искать бандл: рядом со скриптом (распакованный архив), а при запуске из папки
-# installer репозитория — в ..\dist (туда его кладёт Build-Bundle.ps1).
+# installer репозитория — в ..\dist (туда его кладёт Build-Bundle.ps1). Кроме того -
+# на два уровня вглубь: «Извлечь все» в Проводнике кладёт архив в папку с его именем,
+# и пользователь нередко оказывается уровнем выше.
+$looked = @()
 if (-not $Source) {
-    foreach ($candidate in @(
-            (Join-Path $PSScriptRoot 'MSE_Civil3D_Tools.bundle'),
-            (Join-Path $PSScriptRoot '..\dist\MSE_Civil3D_Tools.bundle'))) {
+    $candidates = @(
+        (Join-Path $PSScriptRoot 'MSE_Civil3D_Tools.bundle'),
+        (Join-Path $PSScriptRoot '..\dist\MSE_Civil3D_Tools.bundle'))
+    $candidates += @(Get-ChildItem $PSScriptRoot -Directory -Recurse -Depth 2 -Filter 'MSE_Civil3D_Tools.bundle' -ErrorAction SilentlyContinue |
+        ForEach-Object FullName)
+    foreach ($candidate in $candidates) {
+        $looked += $candidate
         if (Test-Path (Join-Path $candidate 'PackageContents.xml')) { $Source = (Resolve-Path $candidate).Path; break }
     }
 }
@@ -30,9 +49,13 @@ if (-not $Source -or -not (Test-Path (Join-Path $Source 'PackageContents.xml')))
     Write-Host 'ERROR: the MSE_Civil3D_Tools.bundle folder was not found.' -ForegroundColor Red
     Write-Host 'If you downloaded an archive, extract it COMPLETELY first (right-click -> "Extract All")'
     Write-Host 'and run Install.cmd from the extracted folder, not from the archive window.'
-    Write-Host 'If you work from the sources, build the package first: installer\Build-Bundle.ps1.'
+    Write-Host 'If you work from the sources, build the package first: installer\Build-Bundle.cmd.'
     Write-Host ''
-    Write-Host "Looked next to the script: $PSScriptRoot"
+    Write-Host 'Looked for PackageContents.xml in:'
+    foreach ($l in $looked) { Write-Host "  $l  (folder exists: $(Test-Path $l))" }
+    if ($Source) { Write-Host "  $Source  (given as -Source)" }
+    Write-Host "Contents of $PSScriptRoot :"
+    Get-ChildItem $PSScriptRoot | ForEach-Object { Write-Host "  $($_.Name)" }
     throw 'bundle not found'
 }
 
@@ -71,3 +94,4 @@ Write-Host "  $dest"
 Write-Host ''
 Write-Host 'Start Civil 3D - the "MSE Wall" ribbon tab will appear.'
 Write-Host 'If the tab is missing, type MSE_RIBBON on the command line.'
+Stop-Transcript | Out-Null

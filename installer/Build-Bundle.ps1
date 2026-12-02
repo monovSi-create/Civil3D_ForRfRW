@@ -31,7 +31,34 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist'
 $bundleName = 'MSE_Civil3D_Tools.bundle'
-$bundle = Join-Path $dist $bundleName
+# Бандл собирается во временной папке и подменяет готовый dist\<bundle> только в самом конце,
+# когда всё удалось. Раньше готовый бандл стирался первым делом, и любая ошибка дальше
+# оставляла его без PackageContents.xml - установщик потом отвечал «bundle not found».
+$work = Join-Path $dist '_build'
+$bundle = Join-Path $work $bundleName
+$finalBundle = Join-Path $dist $bundleName
+
+# Журнал: окно, запущенное двойным щелчком, закрывается сразу после ошибки,
+# и без журнала не узнать, на каком шаге упало. Последний шаг «== STEP» - место падения.
+New-Item -ItemType Directory -Force $dist | Out-Null
+$logPath = Join-Path $dist 'Build-Bundle.log'
+try { Stop-Transcript | Out-Null } catch { }
+Start-Transcript -Path $logPath -Force | Out-Null
+$script:step = 'start'
+function Step([string]$name) {
+    $script:step = $name
+    Write-Host ''
+    Write-Host "== STEP: $name" -ForegroundColor Cyan
+}
+trap {
+    Write-Host ''
+    Write-Host "BUILD FAILED at step: $script:step" -ForegroundColor Red
+    Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  $($_.InvocationInfo.PositionMessage)"
+    Write-Host "Full log: $logPath"
+    try { Stop-Transcript | Out-Null } catch { }
+    break
+}
 
 # Версии AutoCAD/Civil 3D и их внутренние номера (для PackageContents.xml).
 $targets = @(
@@ -66,7 +93,8 @@ function Find-MSBuild {
 }
 
 # --- чистая папка бандла ---------------------------------------------------------
-if (Test-Path $bundle) { Remove-Item $bundle -Recurse -Force }
+Step 'prepare work folder'
+if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $bundle 'Contents\Resources') | Out-Null
 
 $built = @()
@@ -78,7 +106,7 @@ foreach ($t in $targets) {
         continue
     }
 
-    Write-Host "== $($t.Year): building against $dir" -ForegroundColor Cyan
+    Step "build plugin $($t.Year) against $dir"
     # Путь передаётся переменной окружения: завершающий слеш в аргументе командной
     # строки PowerShell экранирует кавычку и портит значение.
     $env:AcadDir = $dir
@@ -86,13 +114,15 @@ foreach ($t in $targets) {
         if ($t.Kind -eq 'net48') {
             $msbuild = Find-MSBuild
             $proj = Join-Path $root 'Civil3D_commands\Civil3D_commands.csproj'
-            & $msbuild $proj /t:Rebuild "/p:Configuration=$Configuration" /nologo /v:minimal /clp:ErrorsOnly
+            # | Out-Host - чтобы вывод компилятора попал в журнал (Start-Transcript в PowerShell 5.1
+            # не видит вывод внешней программы, идущий мимо конвейера).
+            & $msbuild $proj /t:Rebuild "/p:Configuration=$Configuration" /nologo /v:minimal /clp:ErrorsOnly | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Build for $($t.Year) failed." }
             $dll = Join-Path $root "Civil3D_commands\bin\$Configuration\Civil3D_commands.dll"
         }
         else {
             $proj = Join-Path $root 'Civil3D_commands.Net8\Civil3D_commands.Net8.csproj'
-            & dotnet build $proj -c $Configuration --no-incremental --nologo -v minimal
+            & dotnet build $proj -c $Configuration --no-incremental --nologo -v minimal | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "Build for $($t.Year) failed." }
             $dll = Join-Path $root "Civil3D_commands.Net8\bin\$Configuration\net8.0-windows\Civil3D_commands.dll"
         }
@@ -108,13 +138,17 @@ foreach ($t in $targets) {
     # запускается отдельным процессом и поэтому один и тот же для всех версий.
     $sb = Join-Path $root 'SectionBuilder'
     if (Test-Path $sb) {
+        Step "build section editor for $($t.Year)"
+        if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+            throw 'dotnet SDK not found: it is needed to build the section editor (SectionBuilder). Install the .NET 8 SDK.'
+        }
         $edDir = Join-Path $target 'SectionEditor'
         $cliProj = Join-Path $sb 'MseSa.Cli\MseSa.Cli.csproj'
-        & dotnet build $cliProj -c Release --nologo -v minimal
+        & dotnet build $cliProj -c Release --nologo -v minimal | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'MseSa.Cli build failed.' }
         $edTfm = if ($t.Year -eq 2024) { 'net48' } else { 'net8.0-windows' }
         $edProj = Join-Path $sb 'MseSa.Editor\MseSa.Editor.csproj'
-        & dotnet build $edProj -c Release -f $edTfm --nologo -v minimal
+        & dotnet build $edProj -c Release -f $edTfm --nologo -v minimal | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "MseSa.Editor ($edTfm) build failed." }
         New-Item -ItemType Directory -Force $edDir | Out-Null
         Copy-Item (Join-Path $sb 'MseSa.Cli\bin\Release\net48\*') $edDir -Recurse -Force
@@ -129,26 +163,37 @@ if ($built.Count -eq 0) { throw 'No version could be built: no Civil 3D 2024-202
 # --- значки магазина ---------------------------------------------------------------
 # Рисуются тем же кодом, что и значки ленты: из собранной net48-сборки (PowerShell 5.1
 # net8-сборку не загрузит). Нет net48-сборки — берётся готовый installer\assets\MSE_Icon.png.
+# Сборка грузится в ОТДЕЛЬНЫЙ процесс powershell: загруженную .NET-сборку из процесса не выгрузить,
+# и при запуске в этом же окне DLL в бандле оставалась занятой до его закрытия - повторная сборка
+# падала на удалении бандла.
+Step 'draw store icon'
 $iconDst = Join-Path $bundle 'Contents\Resources\MSE_Icon.png'
 $net48 = Join-Path $bundle 'Contents\2024\Civil3D_commands.dll'
-try {
-    Add-Type -AssemblyName System.Drawing
-    if (Test-Path $net48) {
-        $asm = [Reflection.Assembly]::LoadFrom($net48)
-        $icons = $asm.GetType('Civil3D_commands.Ui.MseIcons')
-        $glyph = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseGlyph'), 'Wall')
-        $badge = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseBadge'), 'None')
-        $accent = $icons.GetField('Facing').GetValue($null)
-        [void]$icons.GetMethod('SavePng').Invoke($null, [object[]]@([string]$iconDst, $glyph, $badge, $accent, [int]256))
-    }
+if (Test-Path $net48) {
+    $iconScript = @'
+param($dll, $png)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$asm = [Reflection.Assembly]::LoadFrom($dll)
+$icons = $asm.GetType('Civil3D_commands.Ui.MseIcons')
+$glyph = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseGlyph'), 'Wall')
+$badge = [Enum]::Parse($asm.GetType('Civil3D_commands.Ui.MseBadge'), 'None')
+$accent = $icons.GetField('Facing').GetValue($null)
+[void]$icons.GetMethod('SavePng').Invoke($null, [object[]]@([string]$png, $glyph, $badge, $accent, [int]256))
+'@
+    $iconPs1 = Join-Path $work 'draw-icon.ps1'
+    [IO.File]::WriteAllText($iconPs1, $iconScript, (New-Object Text.UTF8Encoding($true)))
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $iconPs1 $net48 $iconDst | Out-Host
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Icon not drawn by code - the ready-made one from installer\assets is used.' }
+    Remove-Item $iconPs1 -Force -ErrorAction SilentlyContinue
 }
-catch { Write-Warning "Icon not drawn: $($_.Exception.Message)" }
 if (-not (Test-Path $iconDst)) {
     $asset = Join-Path $PSScriptRoot 'assets\MSE_Icon.png'
     if (Test-Path $asset) { Copy-Item $asset $iconDst }
 }
 
 # --- PackageContents.xml -------------------------------------------------------------
+Step 'write PackageContents.xml'
 $components = ($built | ForEach-Object {
 @"
   <Components>
@@ -184,12 +229,21 @@ $xmlPath = Join-Path $bundle 'PackageContents.xml'
 [xml](Get-Content $xmlPath -Raw -Encoding UTF8) | Out-Null
 
 # --- справка и лицензия -------------------------------------------------------------------
+Step 'copy README and LICENSE'
 Copy-Item (Join-Path $PSScriptRoot 'README.txt') (Join-Path $bundle 'Contents\Resources\README.txt')
 $license = Join-Path $root 'LICENSE'
 if (Test-Path $license) { Copy-Item $license (Join-Path $bundle 'Contents\Resources\LICENSE.txt') }
 
+# --- готовый бандл на место ---------------------------------------------------------------
+# Только теперь, когда новый бандл полностью собран, старый заменяется.
+Step 'replace dist bundle'
+if (Test-Path $finalBundle) { Remove-Item $finalBundle -Recurse -Force }
+Move-Item $bundle $finalBundle
+$bundle = $finalBundle
+
 # --- архив: бандл + установщик ----------------------------------------------------------------
-$stage = Join-Path $dist '_zip'
+Step 'write zip archive'
+$stage = Join-Path $work '_zip'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item $bundle $stage -Recurse
@@ -198,24 +252,46 @@ foreach ($f in 'Install.cmd', 'Uninstall.cmd', 'Install-MseTools.ps1', 'Uninstal
 }
 
 $zip = Join-Path $dist "MSE_Civil3D_Tools_v$Version.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
+# Пишется во временный файл и подменяет архив только после проверки: 29 ноября 2026 запись
+# оборвалась на середине, и в dist остался архив без оглавления (End of Central Directory) -
+# из него не распаковывался бандл, и Install.cmd отвечал «bundle not found».
+$zipTmp = Join-Path $work 'archive.zip'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 # Архив пишется вручную: ZipFile.CreateFromDirectory в Windows PowerShell 5.1 кладёт в имена
 # записей обратные слеши, а стандарт zip требует прямые — иначе распаковщики и проверки
 # магазина видят одни файлы со странными именами вместо папок.
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+$files = @(Get-ChildItem $stage -Recurse -File)
+$archive = [IO.Compression.ZipFile]::Open($zipTmp, [IO.Compression.ZipArchiveMode]::Create)
 try {
     $prefix = (Resolve-Path $stage).Path.TrimEnd('\') + '\'
-    foreach ($file in Get-ChildItem $stage -Recurse -File) {
+    foreach ($file in $files) {
         $entry = $file.FullName.Substring($prefix.Length).Replace('\', '/')
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entry)
     }
 }
 finally { $archive.Dispose() }
-Remove-Item $stage -Recurse -Force
+
+Step 'verify zip archive'
+$check = [IO.Compression.ZipFile]::OpenRead($zipTmp)
+try {
+    $count = $check.Entries.Count
+    $hasXml = @($check.Entries | Where-Object { $_.FullName -eq "$bundleName/PackageContents.xml" }).Count -eq 1
+}
+finally { $check.Dispose() }
+if ($count -ne $files.Count -or -not $hasXml) {
+    throw "Archive check failed: $count entries of $($files.Count), PackageContents.xml inside: $hasXml."
+}
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Move-Item $zipTmp $zip
+Remove-Item $work -Recurse -Force
+# Остатки прежней схемы сборки (до 2 декабря 2026 временная папка архива лежала прямо в dist).
+$oldStage = Join-Path $dist '_zip'
+if (Test-Path $oldStage) { Remove-Item $oldStage -Recurse -Force }
 
 Write-Host ''
 Write-Host "Done. Versions in the package: $(($built | ForEach-Object { $_.Year }) -join ', ')" -ForegroundColor Green
 Write-Host "  bundle : $bundle"
 Write-Host "  archive: $zip"
+Write-Host "  log    : $logPath"
+Stop-Transcript | Out-Null
