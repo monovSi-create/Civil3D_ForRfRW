@@ -80,6 +80,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Drawing" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
@@ -102,6 +103,12 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ExportCleanup\ExportCleanup.cs" />
+    <Compile Include="Quantities\QuantityCommands.cs" />
+    <Compile Include="Quantities\QuantityDialog.cs" />
+    <Compile Include="Quantities\QuantityEngine.cs" />
+    <Compile Include="Quantities\QuantityStore.cs" />
+    <Compile Include="Quantities\QuantityTables.cs" />
+    <Compile Include="Quantities\XlsxWriter.cs" />
     <Compile Include="SectionMarks\CheckListDialog.cs" />
     <Compile Include="SectionMarks\SectionCrossing.cs" />
     <Compile Include="SectionMarks\SectionMark.cs" />

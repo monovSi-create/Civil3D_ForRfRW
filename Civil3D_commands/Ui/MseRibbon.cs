@@ -165,10 +165,12 @@ namespace Civil3D_commands.Ui
 
             // ---------------- Ведомости и свойства ----------------
             var reports = new MsePanelDef { Id = "MSE_PANEL_REPORTS", Title = MseLoc.T("Schedules and properties") };
-            reports.Columns.Add(MseColumn.Big(new MseButton("MSE_MATERIALS", MseLoc.T("Schedule"),
-                MseLoc.T("Wall materials schedule with a table."),
+            reports.Columns.Add(MseColumn.Big(new MseButton("MSE_MATERIALS", MseLoc.T("Materials"),
+                MseLoc.T("Materials from the corridor by the quantity codes: overlap coefficients, region tables under the profile, summary table, Excel."),
                 MseGlyph.List, MseBadge.Plus, MseIcons.Reports)));
             reports.Columns.Add(MseColumn.Small(
+                new MseButton("MSE_MATERIALSREFRESH", MseLoc.T("Refresh tables"), MseLoc.T("Recalculate all material tables of the drawing."),
+                    MseGlyph.Table, MseBadge.Refresh, MseIcons.Reports),
                 new MseButton("MSE_AddGeoPropsToPropertySet", MseLoc.T("Geo props"), MseLoc.T("Add geometric properties to a property set."),
                     MseGlyph.Table, MseBadge.Gear, MseIcons.Reports)));
             panels.Add(reports);

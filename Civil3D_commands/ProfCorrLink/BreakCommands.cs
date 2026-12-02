@@ -72,6 +72,16 @@ namespace Civil3D_commands.AssociativeBreaks
                 // не смертельно: любая команда MSE_SECTIONMARK* включает их сама
             }
 
+            // Сбор материалов: таблицы обновляются при изменении коридора.
+            try
+            {
+                Civil3D_commands.Quantities.QuantityReactor.Enable();
+            }
+            catch (System.Exception)
+            {
+                // не смертельно: MSE_MATERIALS и MSE_MATERIALSREFRESH включают реактор сами
+            }
+
             // Лента: собственная вкладка «MSE Стена». Если ленты ещё нет, ждёт её появления.
             // Сбой здесь не должен ничего ронять: все команды работают и из командной строки.
             try
