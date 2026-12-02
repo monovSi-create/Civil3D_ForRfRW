@@ -823,7 +823,17 @@ namespace Civil3D_commands
             { "m³", "м³" },
             { "no level", "без уровня" },
             { "{0} - {1} (st. {2}-{3})", "{0} - {1} (ПК {2}-{3})" },
-            { "{0}: materials summary", "{0}: сводка материалов" },
+            { "{0}: materials summary ({1})", "{0}: сводка материалов ({1})" },
+            { "Corridor sections (corridor frequency)", "Сечения коридора (частота коридора)" },
+            { "Sample lines: {0} ({1} lines)", "Линии выборки: {0} (линий: {1})" },
+            { "Sections for the quantities", "Сечения для подсчёта" },
+            { "Where to take the sections from. Stations of sample lines are added to the corridor frequency.", "Откуда брать сечения. Пикеты линий выборки добавляются в частоту коридора." },
+            { "{0}: another alignment - not counted", "{0}: другая трасса - не считалась" },
+            { "{0}: no corridor section at {1} sample lines - skipped", "{0}: у коридора нет сечения на {1} линиях выборки - пропущены" },
+            { "Corridor \"{0}\", {1}:", "Коридор \"{0}\", {1}:" },
+            { "Stations of sample lines added to the corridor frequency: {0}; the corridor is rebuilt.", "В частоту коридора добавлено пикетов линий выборки: {0}; коридор перестроен." },
+            { "corridor sections", "сечения коридора" },
+            { "sample lines \"{0}\"", "линии выборки \"{0}\"" },
             { "{0}: the region of this table no longer exists", "{0}: области этой таблицы больше нет" },
         };
     }

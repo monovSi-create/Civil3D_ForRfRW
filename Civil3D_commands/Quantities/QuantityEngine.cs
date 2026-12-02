@@ -59,6 +59,10 @@ namespace Civil3D_commands.Quantities
 
         public int Sections;
         public int Pairs;
+        /// <summary>Область на трассе, к которой группа линий выборки не относится, — не считалась.</summary>
+        public bool OtherAlignment;
+        /// <summary>Линий выборки в пределах области, на пикете которых у коридора нет сечения.</summary>
+        public int MissingStations;
         /// <summary>Пар сечений, где у плоского материала не нашлось точки quantityLength своего уровня.</summary>
         public int GuideMissing;
         /// <summary>Форм, из звеньев которых не собрался замкнутый контур.</summary>
@@ -85,7 +89,14 @@ namespace Civil3D_commands.Quantities
     {
         public Handle CorridorHandle;
         public string CorridorName;
+        /// <summary>Группа линий выборки; null — сечения коридора.</summary>
+        public QtySource Source;
         public readonly List<RegionQuantities> Regions = new List<RegionQuantities>();
+
+        /// <summary>Откуда сечения — для заголовков и отчёта.</summary>
+        public string SourceLabel => Source == null
+            ? MseLoc.T("corridor sections")
+            : MseLoc.F("sample lines \"{0}\"", Source.Name);
 
         public IEnumerable<QtyMaterial> Materials =>
             Regions.SelectMany(r => r.Materials.Values)
@@ -187,17 +198,21 @@ namespace Civil3D_commands.Quantities
         //  ПОДСЧЁТ
         // ------------------------------------------------------------------
 
-        public static CorridorQuantities Compute(Transaction tr, Corridor corridor)
+        /// <param name="source">Группа линий выборки; null — все сечения коридора.</param>
+        public static CorridorQuantities Compute(Transaction tr, Corridor corridor, QtySource source)
         {
             var result = new CorridorQuantities
             {
                 CorridorHandle = corridor.Handle,
-                CorridorName = corridor.Name
+                CorridorName = corridor.Name,
+                Source = source
             };
 
             int baselineIndex = 0;
             foreach (Baseline baseline in corridor.Baselines)
             {
+                bool onAlignment = source == null || baseline.AlignmentId == source.AlignmentId;
+
                 foreach (BaselineRegion region in baseline.BaselineRegions)
                 {
                     var rq = new RegionQuantities
@@ -209,7 +224,15 @@ namespace Civil3D_commands.Quantities
                         End = region.EndStation
                     };
 
+                    if (!onAlignment)
+                    {
+                        rq.OtherAlignment = true;
+                        result.Regions.Add(rq);
+                        continue;
+                    }
+
                     List<Sample> samples = ReadSamples(region, rq);
+                    if (source != null) samples = KeepSampleLineStations(samples, source, rq);
                     rq.Sections = samples.Count;
 
                     Sample prev = null;
@@ -292,6 +315,33 @@ namespace Civil3D_commands.Quantities
             }
 
             return samples;
+        }
+
+        /// <summary>
+        /// Оставить сечения на пикетах линий выборки и крайние сечения области.
+        /// Сечения ищутся среди сечений самой области (а не по пикету у базовой линии):
+        /// на границе двух областей стоят два сечения на одном пикете, и брать надо своё.
+        /// </summary>
+        private static List<Sample> KeepSampleLineStations(List<Sample> samples, QtySource src, RegionQuantities rq)
+        {
+            if (samples.Count == 0) return samples;
+            var sorted = samples.OrderBy(s => s.Station).ToList();
+            Sample first = sorted[0], last = sorted[sorted.Count - 1];
+            double tol = QuantitySource.StationTolerance;
+
+            var kept = new List<Sample>();
+            foreach (Sample s in sorted)
+            {
+                if (s == first || s == last || src.Stations.Any(st => Math.Abs(st - s.Station) <= tol))
+                    kept.Add(s);
+            }
+
+            foreach (double st in src.Stations)
+            {
+                if (st < rq.Start - tol || st > rq.End + tol) continue;
+                if (!sorted.Any(s => Math.Abs(s.Station - st) <= tol)) rq.MissingStations++;
+            }
+            return kept;
         }
 
         /// <summary>Длина связи в плоскости сечения (смещение, отметка).</summary>

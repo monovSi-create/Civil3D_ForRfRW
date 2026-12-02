@@ -106,6 +106,7 @@
     <Compile Include="Quantities\QuantityCommands.cs" />
     <Compile Include="Quantities\QuantityDialog.cs" />
     <Compile Include="Quantities\QuantityEngine.cs" />
+    <Compile Include="Quantities\QuantitySource.cs" />
     <Compile Include="Quantities\QuantityStore.cs" />
     <Compile Include="Quantities\QuantityTables.cs" />
     <Compile Include="Quantities\XlsxWriter.cs" />

@@ -71,6 +71,60 @@ namespace Civil3D_commands.Quantities
         }
 
         // ------------------------------------------------------------------
+        //  Источник сечений по коридорам: пары (коридор, группа линий выборки).
+        //  Пустой хэндл группы — сечения коридора. По нему же считают обновления таблиц.
+        // ------------------------------------------------------------------
+
+        private const string SourceKey = "Sources";
+
+        public static Handle LoadSource(Transaction tr, Database db, Handle corridor)
+        {
+            Xrecord xr = GetXrecord(tr, db, SourceKey, false);
+            if (xr?.Data == null) return new Handle(0);
+
+            TypedValue[] v = xr.Data.AsArray();
+            for (int i = 0; i + 1 < v.Length; i += 2)
+                if (MseHandles.Parse(Convert.ToString(v[i].Value)) == corridor)
+                    return MseHandles.Parse(Convert.ToString(v[i + 1].Value));
+            return new Handle(0);
+        }
+
+        /// <summary>Выбирался ли источник для коридора вообще (в том числе «сечения коридора»).</summary>
+        public static bool HasSource(Transaction tr, Database db, Handle corridor)
+        {
+            Xrecord xr = GetXrecord(tr, db, SourceKey, false);
+            if (xr?.Data == null) return false;
+            TypedValue[] v = xr.Data.AsArray();
+            for (int i = 0; i + 1 < v.Length; i += 2)
+                if (MseHandles.Parse(Convert.ToString(v[i].Value)) == corridor) return true;
+            return false;
+        }
+
+        public static void SaveSource(Transaction tr, Database db, Handle corridor, Handle group)
+        {
+            var map = new List<KeyValuePair<string, string>>();
+            Xrecord xr = GetXrecord(tr, db, SourceKey, true);
+            if (xr.Data != null)
+            {
+                TypedValue[] v = xr.Data.AsArray();
+                for (int i = 0; i + 1 < v.Length; i += 2)
+                    map.Add(new KeyValuePair<string, string>(Convert.ToString(v[i].Value), Convert.ToString(v[i + 1].Value)));
+            }
+
+            string key = MseHandles.ToText(corridor);
+            map.RemoveAll(p => p.Key == key);
+            map.Add(new KeyValuePair<string, string>(key, group.Value == 0 ? "" : MseHandles.ToText(group)));
+
+            var values = new List<TypedValue>();
+            foreach (var p in map)
+            {
+                values.Add(new TypedValue((int)DxfCode.Text, p.Key));
+                values.Add(new TypedValue((int)DxfCode.Text, p.Value));
+            }
+            xr.Data = new ResultBuffer(values.ToArray());
+        }
+
+        // ------------------------------------------------------------------
         //  Реестр таблиц
         // ------------------------------------------------------------------
 

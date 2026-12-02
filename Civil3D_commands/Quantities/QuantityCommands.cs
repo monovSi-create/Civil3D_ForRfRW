@@ -36,12 +36,37 @@ namespace Civil3D_commands.Quantities
 
             try
             {
+                ObjectId corridorId;
+                Handle groupHandle;
+
+                // Шаг 1: коридор и источник сечений. Пикеты линий выборки добавляются
+                // в частоту коридора и коридор перестраивается — отдельной транзакцией,
+                // чтобы подсчёт ниже читал уже перестроенные сечения.
                 using (Transaction tr = db.TransactionManager.StartTransaction())
                 {
                     Corridor corridor = CorridorSurfaceCreator.SelectCorridor(tr, CivilApplication.ActiveDocument.CorridorCollection);
                     if (corridor == null) { tr.Commit(); return; }
+                    corridorId = corridor.ObjectId;
 
-                    CorridorQuantities cq = QuantityEngine.Compute(tr, corridor);
+                    QtySource src;
+                    if (!PickSource(tr, db, corridor, out src)) { tr.Commit(); return; }
+                    groupHandle = src != null ? src.GroupHandle : new Handle(0);
+                    QuantityStore.SaveSource(tr, db, corridor.Handle, groupHandle);
+
+                    if (src != null)
+                    {
+                        int added = QuantitySource.EnsureStations(tr, corridor, src);
+                        if (added > 0)
+                            ed.WriteMessage(MseLoc.F("\nStations of sample lines added to the corridor frequency: {0}; the corridor is rebuilt.", added));
+                    }
+                    tr.Commit();
+                }
+
+                using (Transaction tr = db.TransactionManager.StartTransaction())
+                {
+                    var corridor = (Corridor)tr.GetObject(corridorId, OpenMode.ForRead);
+                    QtySource src = QuantitySource.Resolve(tr, db, groupHandle);
+                    CorridorQuantities cq = QuantityEngine.Compute(tr, corridor, src);
                     if (cq.IsEmpty)
                     {
                         ed.WriteMessage(MseLoc.F("\nCorridor \"{0}\": no elements with the \"quantity\" code. Add codes to the subassemblies: material, quantity, level_N; the length line - a point with quantityLength and level_N.", cq.CorridorName));
@@ -82,6 +107,27 @@ namespace Civil3D_commands.Quantities
             if (doc == null) return;
             try
             {
+                // Новые линии выборки, появившиеся после прошлого подсчёта, — в частоту коридора.
+                // Автообновление этого не делает: оно не должно само перестраивать коридор.
+                using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    int added = 0;
+                    var done = new HashSet<Handle>();
+                    foreach (Handle h in QuantityStore.LoadTables(tr, doc.Database))
+                    {
+                        QuantityStore.TableTag tag = QuantityStore.ReadTag(
+                            Shared.MseHandles.Open<Table>(tr, doc.Database, h, OpenMode.ForRead));
+                        if (tag == null || !done.Add(tag.Corridor)) continue;
+
+                        var corridor = Shared.MseHandles.Open<Corridor>(tr, doc.Database, tag.Corridor, OpenMode.ForRead);
+                        QtySource src = QuantitySource.Resolve(tr, doc.Database, QuantityStore.LoadSource(tr, doc.Database, tag.Corridor));
+                        if (corridor != null && src != null) added += QuantitySource.EnsureStations(tr, corridor, src);
+                    }
+                    tr.Commit();
+                    if (added > 0)
+                        doc.Editor.WriteMessage(MseLoc.F("\nStations of sample lines added to the corridor frequency: {0}; the corridor is rebuilt.", added));
+                }
+
                 using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
                 {
                     int n = QuantityTables.Refresh(tr, doc.Database, null);
@@ -97,10 +143,48 @@ namespace Civil3D_commands.Quantities
 
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// Источник сечений: список «сечения коридора» + группы линий выборки трасс коридора.
+        /// Подсвечен прошлый выбор для этого коридора, а без него — первая группа линий.
+        /// false — отказ. <paramref name="src"/> = null — сечения коридора.
+        /// </summary>
+        private static bool PickSource(Transaction tr, Database db, Corridor corridor, out QtySource src)
+        {
+            src = null;
+            List<QtySource> groups = QuantitySource.ListGroups(tr, db, corridor);
+            if (groups.Count == 0) return true;   // выбирать не из чего — сечения коридора
+
+            var items = new List<string> { MseLoc.T("Corridor sections (corridor frequency)") };
+            items.AddRange(groups.Select(g => MseLoc.F("Sample lines: {0} ({1} lines)", g.Name, g.Stations.Count)));
+
+            Handle last = QuantityStore.LoadSource(tr, db, corridor.Handle);
+            int pre = 1;
+            if (QuantityStore.HasSource(tr, db, corridor.Handle))
+            {
+                int i = groups.FindIndex(g => g.GroupHandle == last);
+                pre = i >= 0 ? i + 1 : 0;
+            }
+
+            int pick = AssociativeBreaks.PickListDialog.Show(MseLoc.T("Sections for the quantities"),
+                MseLoc.T("Where to take the sections from. Stations of sample lines are added to the corridor frequency."),
+                items, pre);
+            if (pick < 0) return false;
+            if (pick > 0) src = groups[pick - 1];
+            return true;
+        }
+
         private static void Report(Editor ed, CorridorQuantities cq)
         {
+            ed.WriteMessage(MseLoc.F("\nCorridor \"{0}\", {1}:", cq.CorridorName, cq.SourceLabel));
             foreach (RegionQuantities r in cq.Regions)
             {
+                if (r.OtherAlignment)
+                {
+                    ed.WriteMessage(MseLoc.F("\n  {0}: another alignment - not counted", r.RegionName));
+                    continue;
+                }
+                if (r.MissingStations > 0)
+                    ed.WriteMessage(MseLoc.F("\n  {0}: no corridor section at {1} sample lines - skipped", r.RegionName, r.MissingStations));
                 ed.WriteMessage(MseLoc.F("\n  {0}: sections {1}, pairs {2}, materials {3}", r.RegionName, r.Sections, r.Pairs, r.Materials.Count));
                 if (r.GuideMissing > 0)
                     ed.WriteMessage(MseLoc.F("; no quantityLength point of the level in {0} pairs - the station difference was used", r.GuideMissing));
@@ -221,7 +305,7 @@ namespace Civil3D_commands.Quantities
 
             var summary = new List<XCell[]>
             {
-                new[] { XCell.S(MseLoc.F("{0}: materials summary", cq.CorridorName), true) },
+                new[] { XCell.S(MseLoc.F("{0}: materials summary ({1})", cq.CorridorName, cq.SourceLabel), true) },
                 new[] { XCell.S(MseLoc.T("Material"), true), XCell.S(MseLoc.T("Unit"), true), XCell.S(MseLoc.T("Quantity"), true) }
             };
             foreach (QtyMaterial m in cq.Materials)

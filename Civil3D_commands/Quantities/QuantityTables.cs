@@ -83,7 +83,7 @@ namespace Civil3D_commands.Quantities
         {
             var grid = new List<string[]>
             {
-                new[] { MseLoc.F("{0}: materials summary", c.CorridorName), "", "" },
+                new[] { MseLoc.F("{0}: materials summary ({1})", c.CorridorName, c.SourceLabel), "", "" },
                 new[] { MseLoc.T("Material"), MseLoc.T("Unit"), MseLoc.T("Quantity") }
             };
             foreach (QtyMaterial m in c.Materials)
@@ -245,7 +245,10 @@ namespace Civil3D_commands.Quantities
                 if (!cache.TryGetValue(tag.Corridor, out cq))
                 {
                     var corridor = MseHandles.Open<Corridor>(tr, db, tag.Corridor, OpenMode.ForRead);
-                    cq = corridor != null ? QuantityEngine.Compute(tr, corridor) : null;
+                    QtySource src = corridor != null
+                        ? QuantitySource.Resolve(tr, db, QuantityStore.LoadSource(tr, db, tag.Corridor))
+                        : null;
+                    cq = corridor != null ? QuantityEngine.Compute(tr, corridor, src) : null;
                     cache[tag.Corridor] = cq;
                 }
                 if (cq == null) continue;
