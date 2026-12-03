@@ -38,6 +38,7 @@ namespace Civil3D_commands.Quantities
             {
                 ObjectId corridorId;
                 Handle groupHandle;
+                bool byStations;
 
                 // Шаг 1: коридор и источник сечений. Пикеты линий выборки добавляются
                 // в частоту коридора и коридор перестраивается — отдельной транзакцией,
@@ -51,7 +52,8 @@ namespace Civil3D_commands.Quantities
                     QtySource src;
                     if (!PickSource(tr, db, corridor, out src)) { tr.Commit(); return; }
                     groupHandle = src != null ? src.GroupHandle : new Handle(0);
-                    QuantityStore.SaveSource(tr, db, corridor.Handle, groupHandle);
+                    byStations = src != null && src.ByStations;
+                    QuantityStore.SaveSource(tr, db, corridor.Handle, groupHandle, byStations);
 
                     if (src != null)
                     {
@@ -66,6 +68,7 @@ namespace Civil3D_commands.Quantities
                 {
                     var corridor = (Corridor)tr.GetObject(corridorId, OpenMode.ForRead);
                     QtySource src = QuantitySource.Resolve(tr, db, groupHandle);
+                    if (src != null) src.ByStations = byStations;
                     CorridorQuantities cq = QuantityEngine.Compute(tr, corridor, src);
                     if (cq.IsEmpty)
                     {
@@ -120,7 +123,7 @@ namespace Civil3D_commands.Quantities
                         if (tag == null || !done.Add(tag.Corridor)) continue;
 
                         var corridor = Shared.MseHandles.Open<Corridor>(tr, doc.Database, tag.Corridor, OpenMode.ForRead);
-                        QtySource src = QuantitySource.Resolve(tr, doc.Database, QuantityStore.LoadSource(tr, doc.Database, tag.Corridor));
+                        QtySource src = QuantitySource.Load(tr, doc.Database, tag.Corridor);
                         if (corridor != null && src != null) added += QuantitySource.EnsureStations(tr, corridor, src);
                     }
                     tr.Commit();
@@ -154,22 +157,33 @@ namespace Civil3D_commands.Quantities
             List<QtySource> groups = QuantitySource.ListGroups(tr, db, corridor);
             if (groups.Count == 0) return true;   // выбирать не из чего — сечения коридора
 
+            // На каждую группу два варианта: длина плоских материалов по точкам quantityLength
+            // (вдоль самого элемента) и по пикетам трассы между линиями выборки.
             var items = new List<string> { MseLoc.T("Corridor sections (corridor frequency)") };
-            items.AddRange(groups.Select(g => MseLoc.F("Sample lines: {0} ({1} lines)", g.Name, g.Stations.Count)));
+            foreach (QtySource g in groups)
+            {
+                items.Add(MseLoc.F("Sample lines: {0} ({1} lines)", g.Name, g.Stations.Count));
+                items.Add(MseLoc.F("Sample lines: {0} ({1} lines), length by alignment stations", g.Name, g.Stations.Count));
+            }
 
-            Handle last = QuantityStore.LoadSource(tr, db, corridor.Handle);
+            bool lastByStations;
+            Handle last = QuantityStore.LoadSource(tr, db, corridor.Handle, out lastByStations);
             int pre = 1;
             if (QuantityStore.HasSource(tr, db, corridor.Handle))
             {
                 int i = groups.FindIndex(g => g.GroupHandle == last);
-                pre = i >= 0 ? i + 1 : 0;
+                pre = i >= 0 ? 1 + i * 2 + (lastByStations ? 1 : 0) : 0;
             }
 
             int pick = AssociativeBreaks.PickListDialog.Show(MseLoc.T("Sections for the quantities"),
                 MseLoc.T("Where to take the sections from. Stations of sample lines are added to the corridor frequency."),
                 items, pre);
             if (pick < 0) return false;
-            if (pick > 0) src = groups[pick - 1];
+            if (pick > 0)
+            {
+                src = groups[(pick - 1) / 2];
+                src.ByStations = (pick - 1) % 2 == 1;
+            }
             return true;
         }
 
@@ -201,6 +215,7 @@ namespace Civil3D_commands.Quantities
         private static void PlaceDetailed(Transaction tr, Database db, Editor ed, CorridorQuantities cq, QtyCoefficients k)
         {
             int created = 0, updated = 0;
+            Table prev = null;   // последняя созданная в этом запуске — следующая встаёт за ней
             foreach (RegionQuantities r in cq.Regions)
             {
                 if (r.Raw.Count == 0) continue;
@@ -217,7 +232,17 @@ namespace Civil3D_commands.Quantities
 
                 Point3d pos;
                 ObjectId space = SymbolUtilityServices.GetBlockModelSpaceId(db);
-                if (!QuantityTables.TryPlaceUnderProfile(tr, db, r.RegionGuid, out pos))
+                bool underProfile = QuantityTables.TryPlaceUnderProfile(tr, db, r.RegionGuid, out pos);
+
+                // Таблицы шире своих областей, поэтому от края области они налезали друг на друга.
+                // Следующая встаёт правее предыдущей с промежутком — на той же высоте; область
+                // под другим видом профиля (другая высота) начинает новый ряд на своём месте.
+                if (prev != null && (!underProfile || Math.Abs(pos.Y - prev.Position.Y) < 1e-6))
+                {
+                    pos = new Point3d(QuantityTables.RightEdge(prev) + QuantityTables.GapBetweenTables, prev.Position.Y, 0.0);
+                    space = prev.OwnerId;
+                }
+                else if (!underProfile)
                 {
                     var opt = new PromptPointOptions(MseLoc.F("\nTable of region \"{0}\": upper left corner (Enter - skip): ", r.RegionName))
                     { AllowNone = true };
@@ -227,7 +252,7 @@ namespace Civil3D_commands.Quantities
                     space = db.CurrentSpaceId;
                 }
 
-                QuantityTables.Create(tr, db, space, pos, grid, new QuantityStore.TableTag
+                prev = QuantityTables.Create(tr, db, space, pos, grid, new QuantityStore.TableTag
                 {
                     Kind = QuantityStore.KindDetailed,
                     Corridor = cq.CorridorHandle,

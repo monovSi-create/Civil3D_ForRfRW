@@ -96,7 +96,9 @@ namespace Civil3D_commands.Quantities
         /// <summary>Откуда сечения — для заголовков и отчёта.</summary>
         public string SourceLabel => Source == null
             ? MseLoc.T("corridor sections")
-            : MseLoc.F("sample lines \"{0}\"", Source.Name);
+            : Source.ByStations
+                ? MseLoc.F("sample lines \"{0}\", length by alignment stations", Source.Name)
+                : MseLoc.F("sample lines \"{0}\"", Source.Name);
 
         public IEnumerable<QtyMaterial> Materials =>
             Regions.SelectMany(r => r.Materials.Values)
@@ -242,7 +244,7 @@ namespace Civil3D_commands.Quantities
                         if (prev == null) { prev = s; continue; }
                         if (s.Station - prev.Station <= MinSectionGap) continue;
 
-                        Accumulate(prev, s, rq);
+                        Accumulate(prev, s, rq, source != null && source.ByStations);
                         rq.Pairs++;
                         prev = s;
                     }
@@ -414,7 +416,8 @@ namespace Civil3D_commands.Quantities
             return area > 0.0;
         }
 
-        private static void Accumulate(Sample a, Sample b, RegionQuantities rq)
+        /// <param name="byStations">Продольная длина плоских материалов — разница пикетов трассы (без точек quantityLength).</param>
+        private static void Accumulate(Sample a, Sample b, RegionQuantities rq, bool byStations)
         {
             double d0 = b.Station - a.Station;
 
@@ -426,7 +429,8 @@ namespace Civil3D_commands.Quantities
                 if (la <= 0 || lb <= 0) continue;
 
                 double dist;
-                if (!TryGuideDistance(a, b, key.Item1, key.Item2, out dist)) { dist = d0; rq.GuideMissing++; }
+                if (byStations) dist = d0;
+                else if (!TryGuideDistance(a, b, key.Item1, key.Item2, out dist)) { dist = d0; rq.GuideMissing++; }
 
                 rq.Add(new QtyMaterial { Name = key.Item1, Kind = QtyKind.Area }, key.Item2, (la + lb) / 2.0 * dist);
             }

@@ -134,6 +134,16 @@ namespace Civil3D_commands.Quantities
             table.GenerateLayout();
         }
 
+        /// <summary>Промежуток между подробными таблицами, создаваемыми друг за другом.</summary>
+        public const double GapBetweenTables = 5.0;
+
+        /// <summary>Правый край таблицы (габарит, а без него — точка вставки + ширина).</summary>
+        public static double RightEdge(Table table)
+        {
+            try { return table.GeometricExtents.MaxPoint.X; }
+            catch (System.Exception) { return table.Position.X + table.Width; }
+        }
+
         /// <summary>Новая таблица в указанном пространстве; помечается и вносится в реестр.</summary>
         public static Table Create(Transaction tr, Database db, ObjectId spaceId, Point3d position,
                                    List<string[]> grid, QuantityStore.TableTag tag)
@@ -246,7 +256,7 @@ namespace Civil3D_commands.Quantities
                 {
                     var corridor = MseHandles.Open<Corridor>(tr, db, tag.Corridor, OpenMode.ForRead);
                     QtySource src = corridor != null
-                        ? QuantitySource.Resolve(tr, db, QuantityStore.LoadSource(tr, db, tag.Corridor))
+                        ? QuantitySource.Load(tr, db, tag.Corridor)
                         : null;
                     cq = corridor != null ? QuantityEngine.Compute(tr, corridor, src) : null;
                     cache[tag.Corridor] = cq;

@@ -77,15 +77,34 @@ namespace Civil3D_commands.Quantities
 
         private const string SourceKey = "Sources";
 
+        /// <summary>Признак «длина по пикетам трассы» после хэндла группы: "&lt;хэндл&gt;|stations".</summary>
+        private const string ByStationsSuffix = "|stations";
+
         public static Handle LoadSource(Transaction tr, Database db, Handle corridor)
         {
+            bool byStations;
+            return LoadSource(tr, db, corridor, out byStations);
+        }
+
+        /// <param name="byStations">Продольная длина плоских материалов — по пикетам трассы, а не по точкам quantityLength.</param>
+        public static Handle LoadSource(Transaction tr, Database db, Handle corridor, out bool byStations)
+        {
+            byStations = false;
             Xrecord xr = GetXrecord(tr, db, SourceKey, false);
             if (xr?.Data == null) return new Handle(0);
 
             TypedValue[] v = xr.Data.AsArray();
             for (int i = 0; i + 1 < v.Length; i += 2)
                 if (MseHandles.Parse(Convert.ToString(v[i].Value)) == corridor)
-                    return MseHandles.Parse(Convert.ToString(v[i + 1].Value));
+                {
+                    string value = Convert.ToString(v[i + 1].Value) ?? "";
+                    if (value.EndsWith(ByStationsSuffix, StringComparison.Ordinal))
+                    {
+                        byStations = true;
+                        value = value.Substring(0, value.Length - ByStationsSuffix.Length);
+                    }
+                    return MseHandles.Parse(value);
+                }
             return new Handle(0);
         }
 
@@ -100,7 +119,7 @@ namespace Civil3D_commands.Quantities
             return false;
         }
 
-        public static void SaveSource(Transaction tr, Database db, Handle corridor, Handle group)
+        public static void SaveSource(Transaction tr, Database db, Handle corridor, Handle group, bool byStations = false)
         {
             var map = new List<KeyValuePair<string, string>>();
             Xrecord xr = GetXrecord(tr, db, SourceKey, true);
@@ -113,7 +132,8 @@ namespace Civil3D_commands.Quantities
 
             string key = MseHandles.ToText(corridor);
             map.RemoveAll(p => p.Key == key);
-            map.Add(new KeyValuePair<string, string>(key, group.Value == 0 ? "" : MseHandles.ToText(group)));
+            map.Add(new KeyValuePair<string, string>(key, group.Value == 0 ? "" :
+                MseHandles.ToText(group) + (byStations ? ByStationsSuffix : "")));
 
             var values = new List<TypedValue>();
             foreach (var p in map)

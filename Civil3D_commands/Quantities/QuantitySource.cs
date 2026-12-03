@@ -21,6 +21,11 @@ namespace Civil3D_commands.Quantities
         public ObjectId AlignmentId;
         public string Name;
         public List<double> Stations = new List<double>();
+        /// <summary>
+        /// Продольная длина плоских материалов — разница пикетов трассы между линиями выборки,
+        /// а не 3D-расстояние между точками quantityLength.
+        /// </summary>
+        public bool ByStations;
     }
 
     public static class QuantitySource
@@ -30,6 +35,15 @@ namespace Civil3D_commands.Quantities
 
         /// <summary>Описание добавленного пикета в частоте коридора — по нему видно, откуда он взялся.</summary>
         public const string StationTag = "MSE sample line";
+
+        /// <summary>Источник коридора, сохранённый в чертеже (группа и способ длины); null — сечения коридора.</summary>
+        public static QtySource Load(Transaction tr, Database db, Handle corridor)
+        {
+            bool byStations;
+            QtySource src = Resolve(tr, db, QuantityStore.LoadSource(tr, db, corridor, out byStations));
+            if (src != null) src.ByStations = byStations;
+            return src;
+        }
 
         /// <summary>Группа по хэндлу; null — хэндл пустой или группа стёрта (тогда считается по коридору).</summary>
         public static QtySource Resolve(Transaction tr, Database db, Handle group)

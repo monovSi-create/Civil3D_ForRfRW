@@ -29,8 +29,11 @@ namespace Civil3D_commands.FaceArr
         /// <summary>Ширина столбца с числом относительно столбца с именем.</summary>
         private const double NarrowColumnFactor = 0.45;
 
-        /// <summary>Запасная ширина столбца, если из чертежа её взять неоткуда.</summary>
-        private const double FallbackColumnWidth = 20.0;
+        /// <summary>Высота текста во всех ячейках табличек.</summary>
+        private const double TextHeight = 2.5;
+
+        /// <summary>Ширина основного столбца в высотах текста.</summary>
+        private const double ColumnWidthInTextHeights = 8.0;
 
         // =================================================================
         //  ПОСТРОЕНИЕ
@@ -43,6 +46,11 @@ namespace Civil3D_commands.FaceArr
         public static bool Rebuild(Transaction tr, Database db, FacingWallDefinition def)
         {
             if (def == null) return false;
+
+            // Таблички, которые уже стоят (в том числе передвинутые пользователем), после
+            // пересчёта встают на своё прежнее место, а не прыгают обратно к виду профиля.
+            Point3d? oldRows = PositionOf(tr, def.RowTableId);
+            Point3d? oldTotals = PositionOf(tr, def.TotalsTableId);
 
             Erase(tr, def);
 
@@ -59,14 +67,14 @@ namespace Civil3D_commands.FaceArr
             var space = (BlockTableRecord)tr.GetObject(
                 SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
 
-            double width = ColumnWidth(tr, db);
+            double width = TextHeight * ColumnWidthInTextHeights;
             double gap = width * GapFactor;
 
             Table rows = BuildRowTable(tr, db, space, def, pv, counts, width);
             if (rows != null)
             {
                 // Правый край таблички — у левого края вида, с зазором.
-                rows.Position = new Point3d(left - rows.Width - gap, RowTableTop(rows, top), 0.0);
+                rows.Position = oldRows ?? new Point3d(left - rows.Width - gap, RowTableTop(rows, top), 0.0);
                 def.RowTableId = rows.ObjectId;
             }
 
@@ -77,7 +85,7 @@ namespace Civil3D_commands.FaceArr
                     ? rows.Position.Y - rows.Height - gap
                     : top;
 
-                totals.Position = new Point3d(left - totals.Width - gap, totalsTop, 0.0);
+                totals.Position = oldTotals ?? new Point3d(left - totals.Width - gap, totalsTop, 0.0);
                 def.TotalsTableId = totals.ObjectId;
             }
 
@@ -94,6 +102,29 @@ namespace Civil3D_commands.FaceArr
 
             def.RowTableId = ObjectId.Null;
             def.TotalsTableId = ObjectId.Null;
+        }
+
+        /// <summary>Точка вставки существующей таблички; null — её нет или она стёрта.</summary>
+        private static Point3d? PositionOf(Transaction tr, ObjectId id)
+        {
+            if (id.IsNull || !id.IsValid || id.IsErased) return null;
+            try
+            {
+                var table = tr.GetObject(id, OpenMode.ForRead, false) as Table;
+                return table != null ? table.Position : (Point3d?)null;
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Высота текста во всех ячейках — до высот строк, чтобы строки подстроились под текст.</summary>
+        private static void ApplyTextHeight(Table table)
+        {
+            for (int r = 0; r < table.Rows.Count; r++)
+                for (int c = 0; c < table.Columns.Count; c++)
+                    table.Cells[r, c].TextHeight = TextHeight;
         }
 
         private static void EraseOne(Transaction tr, ObjectId id)
@@ -205,6 +236,7 @@ namespace Civil3D_commands.FaceArr
             var table = new Table();
             table.TableStyle = db.Tablestyle;
             table.SetSize(2 + ordered.Count, 2);
+            ApplyTextHeight(table);
 
             table.Cells[0, 0].TextString = MseLoc.T("Blocks in rows");
             table.Cells[1, 0].TextString = MseLoc.T("Row");
@@ -304,6 +336,7 @@ namespace Civil3D_commands.FaceArr
 
             // Заголовок, шапка, строки по именам и строка «Всего».
             table.SetSize(3 + names.Count, 2);
+            ApplyTextHeight(table);
 
             table.Cells[0, 0].TextString = MseLoc.T("Facing blocks");
             table.Cells[1, 0].TextString = MseLoc.T("Name");
@@ -362,28 +395,6 @@ namespace Civil3D_commands.FaceArr
         private static double MidStation(FacingWallDefinition def)
         {
             return (def.LayoutLowStation() + def.LayoutHighStation()) / 2.0;
-        }
-
-        /// <summary>
-        /// Ширина основного столбца. Берётся от высоты текста чертежа, чтобы
-        /// табличка была соразмерна остальным надписям: в метровом чертеже
-        /// фиксированная ширина оказалась бы то огромной, то нечитаемой.
-        /// </summary>
-        private static double ColumnWidth(Transaction tr, Database db)
-        {
-            double height = 0.0;
-
-            try
-            {
-                var style = tr.GetObject(db.Textstyle, OpenMode.ForRead) as TextStyleTableRecord;
-                if (style != null) height = style.TextSize;
-            }
-            catch (System.Exception) { }
-
-            if (height <= 1e-9) height = db.Textsize;
-            if (height <= 1e-9) return FallbackColumnWidth;
-
-            return height * 8.0;
         }
     }
 }
