@@ -299,7 +299,7 @@ namespace Civil3D_commands
                     ParamStringCollection paramStringColl = subassembly.ParamsString;
                     foreach (ParamString paramString in paramStringColl)
                     {
-                        if (paramString.DisplayName == "Имя участка")
+                        if (paramString.Key == "Имя участка" || paramString.DisplayName == "Имя участка")
                         {
                             subassemblies.Add(subassembly);
                         }
@@ -344,7 +344,7 @@ namespace Civil3D_commands
             double gridLength = 0;
             foreach (ParamDouble paramD in paramDColl)
             {
-                if (paramD.DisplayName == "Длина георешеток")
+                if (paramD.Key == "Длина георешеток" || paramD.DisplayName == "Длина георешеток")
                 {
                     gridLength = paramD.Value;
                 }
@@ -483,15 +483,15 @@ namespace Civil3D_commands
                 double volume = solid.MassProperties.Volume;
                 string solidLayerName = solid.Layer;
                 //в зависимости от имени слоя на котором лежит 3д тело добавляем объем к общему кол-ву материала
-                if (Regex.IsMatch(solidLayerName, "Дренирующий грунт|Draining soil", RegexOptions.IgnoreCase))
+                if (Regex.IsMatch(solidLayerName, "Дренирующий грунт|Draining soil|Free-draining backfill", RegexOptions.IgnoreCase))
                 {
                     solidSoil += volume;
                 }
-                else if (Regex.IsMatch(solidLayerName, "Щебень дренажной призмы|Drainage prism gravel", RegexOptions.IgnoreCase))
+                else if (Regex.IsMatch(solidLayerName, "Щебень дренажной призмы|Drainage prism gravel|Drainage aggregate", RegexOptions.IgnoreCase))
                 {
                     solidDrenage += volume;
                 }
-                else if (Regex.IsMatch(solidLayerName, "Щебень основания|Base gravel", RegexOptions.IgnoreCase))
+                else if (Regex.IsMatch(solidLayerName, "Щебень основания|Base gravel|Crushed stone base", RegexOptions.IgnoreCase))
                 {
                     solidSubbase += volume;
                 }
@@ -517,9 +517,9 @@ namespace Civil3D_commands
                 }
             }
             var materials = new List<WallMaterialData>();
-            materials.Add(new WallMaterialData(MseLoc.T("Draining soil"), "description", MseLoc.T("m3"), solidSoil, regionCount));
-            materials.Add(new WallMaterialData(MseLoc.T("Drainage prism gravel"), "description", MseLoc.T("m3"), solidDrenage, regionCount));
-            materials.Add(new WallMaterialData(MseLoc.T("Base gravel"), "description", MseLoc.T("m3"), solidSubbase, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Free-draining backfill"), "description", MseLoc.T("m3"), solidSoil, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Drainage aggregate"), "description", MseLoc.T("m3"), solidDrenage, regionCount));
+            materials.Add(new WallMaterialData(MseLoc.T("Crushed stone base"), "description", MseLoc.T("m3"), solidSubbase, regionCount));
             materials.Add(new WallMaterialData(MseLoc.T("Foundation"), "description", MseLoc.T("m3"), solidFoundation, regionCount));
             materials.Add(new WallMaterialData(MseLoc.T("Cement leveling course"), "description", MseLoc.T("m3"), solidConcLeveling, regionCount));
             materials.Add(new WallMaterialData(MseLoc.T("Facing block"), "description", MseLoc.T("m3"), solidConcBlock, regionCount));

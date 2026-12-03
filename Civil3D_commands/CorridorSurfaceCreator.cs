@@ -694,7 +694,7 @@ namespace Civil3D_commands
                                         ParamStringCollection paramStringColl = subassembly.ParamsString;
                                         foreach (ParamString paramString in paramStringColl)
                                         {
-                                            if (paramString.DisplayName == "Имя участка")
+                                            if (paramString.Key == "Имя участка" || paramString.DisplayName == "Имя участка")
                                             {
                                                 paramString.Value = region.Name;
                                             }
@@ -755,7 +755,7 @@ namespace Civil3D_commands
                                      ParamStringCollection paramStringColl = subassembly.ParamsString;
                                      foreach (ParamString paramString in paramStringColl)
                                      {
-                                         if (paramString.DisplayName == "Имя участка")
+                                         if (paramString.Key == "Имя участка" || paramString.DisplayName == "Имя участка")
                                          {
                                              paramString.Value = region.Name;
                                          }
@@ -1310,7 +1310,7 @@ namespace Civil3D_commands
                                     ParamStringCollection paramStringColl = subassembly.ParamsString;
                                     foreach (ParamString paramString in paramStringColl)
                                     {
-                                        if (paramString.DisplayName == "Имя участка")
+                                        if (paramString.Key == "Имя участка" || paramString.DisplayName == "Имя участка")
                                         {
                                             paramString.Value = "Region" + " " + regNameNumber.ToString();
                                         }
