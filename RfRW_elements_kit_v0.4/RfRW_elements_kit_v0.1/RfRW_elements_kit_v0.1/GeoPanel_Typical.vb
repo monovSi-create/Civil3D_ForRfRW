@@ -8,6 +8,7 @@ Imports System.Math
 
 Public Class GeoPanel_Typical
     Inherits SATemplate
+    Private _zones As ReinfZones = ReinfZones.Off ' разная глубина армирования: читается в Draw, нужна в gridlayers
     ' *************************************************************************
     ' *************************************************************************
     ' *************************************************************************
@@ -87,6 +88,7 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа минимальная", dDrenWidth)
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
+        ReinfZones.AddInputParams(corridorState, WidthDefault) ' разная глубина армирования
     End Sub
     'при необходимости добавляем выходные параметры
     Protected Overrides Sub GetOutputParametersImplement(corridorState As CorridorState)
@@ -266,6 +268,7 @@ Public Class GeoPanel_Typical
             Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, "Длина георешеток", "Geogrid")
             gridWidth = WidthDefault
         End If
+        _zones = ReinfZones.Read(corridorState, gridWidth, 3) ' разная глубина армирования
         ' или ограничение шага геоармирования
         If gStep <= 0 Then
             Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Шаг георешеток", "Geogrid")
@@ -328,7 +331,7 @@ Public Class GeoPanel_Typical
 
             Dim xOffset As Double
             Dim yOffset As Double
-            Dim soilOffset As Double = gridWidth + 1
+            Dim soilOffset As Double = _zones.MaxLength(gridWidth) + 1.0 ' по самой длинной георешетке
 
             If Not offsetTarget Is Nothing Then
                 Try
@@ -393,7 +396,7 @@ Public Class GeoPanel_Typical
             wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, zeroPoint)
         Else 'при построении элементов на виде конструкции
             Dim wallHeight As Double
-            Dim soilOffset As Double = gridWidth + 1.0
+            Dim soilOffset As Double = _zones.MaxLength(gridWidth) + 1.0 ' по самой длинной георешетке
             Dim totalCount = RE520_count + RE540_count + RE560_count + RE570_count + RE580_count
             Dim hasWallOffsetTarget = False
             Dim lastHeight As Double = 0.4
@@ -532,19 +535,19 @@ Public Class GeoPanel_Typical
         Try 'логика присваивания названия слоя
             If i <= RE580Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE580"
-                createGeogrid(corridorstate, gridNameRE580, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE580, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count < i And i <= RE580Count + RE570Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE570"
-                createGeogrid(corridorstate, gridNameRE570, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE570, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count < i And i <= RE580Count + RE570Count + RE560Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE560"
-                createGeogrid(corridorstate, gridNameRE560, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE560, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count + RE560Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE540"
-                createGeogrid(corridorstate, gridNameRE540, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE540, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count + RE560Count + RE540Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count + RE520Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE520"
-                createGeogrid(corridorstate, gridNameRE520, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE520, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             End If
         Catch
             Utilities.RecordWarning(corridorstate, CorridorError.None, "no reinforcement", "ReinfSoilArray")

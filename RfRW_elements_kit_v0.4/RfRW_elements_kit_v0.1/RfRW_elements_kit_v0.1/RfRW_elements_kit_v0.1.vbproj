@@ -132,6 +132,7 @@
     <Compile Include="TW1_Soil.vb" />
     <Compile Include="TW1_Typical.vb" />
     <Compile Include="TW1_Typical_DownToUp.vb" />
+    <Compile Include="ReinfZones.vb" />
     <Compile Include="SaLoc.vb" />
     <Compile Include="Utilities.vb" />
   </ItemGroup>

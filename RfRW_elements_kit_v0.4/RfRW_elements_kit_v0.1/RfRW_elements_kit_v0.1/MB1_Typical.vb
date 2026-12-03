@@ -10,6 +10,7 @@ Imports System.Net
 
 Public Class MB1_Typical
     Inherits SATemplate
+    Private _zones As ReinfZones = ReinfZones.Off ' разная глубина армирования: читается в Draw, нужна в gridlayers
 
     ' *************************************************************************
     ' *************************************************************************
@@ -173,6 +174,7 @@ Public Class MB1_Typical
         paramsLong.Add("Кол-во нижних рядов блоков двойного армирования", dDualReinfCount)
         paramsLong.Add("Кол-во верхних рядов блоков двойного армирования", dDualReinfCount)
         paramsBool.Add("Выпуск герешетки из середины блока (выше двойного геоармирования)", dDualReinfAbove)
+        ReinfZones.AddInputParams(corridorState, dGridWidthDefault) ' разная глубина армирования
     End Sub
 
     Protected Overrides Sub GetOutputParametersImplement(ByVal corridorState As CorridorState)
@@ -455,7 +457,8 @@ Public Class MB1_Typical
         Dim oCurrentAlignmentId As ObjectId
         Utilities.GetAlignmentAndOrigin(corridorState, oCurrentAlignmentId, oOrigin)
 
-        Dim dWallWidthOffset As Double = (oGridWidth + 1.0) * flip 'soil width
+        _zones = ReinfZones.Read(corridorState, oGridWidth, 3) ' разная глубина армирования
+        Dim dWallWidthOffset As Double = (_zones.MaxLength(oGridWidth) + 1.0) * flip 'soil width: по самой длинной георешетке
         Dim blockStep = dBlockHeight + dH
 
         If corridorState.Mode <> CorridorMode.Layout Then 'для сечений коридора
@@ -967,19 +970,19 @@ Public Class MB1_Typical
         Try 'логика присваивания названия слоя
             If i <= RE580Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE580"
-                createGeogrid(corridorstate, gridNameRE580, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE580, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count < i And i <= RE580Count + RE570Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE570"
-                createGeogrid(corridorstate, gridNameRE570, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE570, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count < i And i <= RE580Count + RE570Count + RE560Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE560"
-                createGeogrid(corridorstate, gridNameRE560, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE560, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count + RE560Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE540"
-                createGeogrid(corridorstate, gridNameRE540, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE540, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             ElseIf RE580Count + RE570Count + RE560Count + RE540Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count + RE520Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE520"
-                createGeogrid(corridorstate, gridNameRE520, gridWidth, flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE520, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
             End If
         Catch
             Utilities.RecordWarning(corridorstate, CorridorError.None, "no reinforcement", "ReinfSoilArray")
