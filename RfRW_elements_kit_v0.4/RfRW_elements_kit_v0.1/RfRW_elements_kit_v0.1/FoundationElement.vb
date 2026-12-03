@@ -534,7 +534,7 @@ Public Class FoundationElement
         Dim sandShape As Autodesk.Civil.DatabaseServices.Shape
         '--------------------------------------------------------
         'создаем фундамент
-        foundatP1 = foundPoints.Add(0, 0, "Ось фундамента")
+        foundatP1 = foundPoints.Add(0, 0, QtyLen("Ось фундамента"))
         foundatP2 = foundPoints.Add(foundatP1.Offset + flip * width / 2, foundatP1.Elevation, "")
         foundatP3 = foundPoints.Add(foundatP2.Offset, foundatP2.Elevation + height, "")
         foundatP4 = foundPoints.Add(foundatP3.Offset - width * flip, foundatP3.Elevation, "")
@@ -547,7 +547,7 @@ Public Class FoundationElement
         foundatLink3 = foundLinks.Add(foundatP4, foundatP5, "")
         foundatLink4 = foundLinks.Add(foundatP5, foundatP2, "")
 
-        foundShape = Shapes.Add(foundLinks.ToArray, oAssemblyName & "_" & foundationConcrete)
+        foundShape = Shapes.Add(foundLinks.ToArray, Qty(oAssemblyName & "_" & foundationConcrete))
 
         'создаем подготовку под блоки
         foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation + height + prepHeight, "Ось первого ряда блоков")
@@ -560,7 +560,7 @@ Public Class FoundationElement
 
         foundatLink8 = prepareLinks.Add(foundatP4, foundatP3, "")
 
-        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, oAssemblyName & "_" & concLeveling)
+        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, Qty(oAssemblyName & "_" & concLeveling))
 
         'создаем гидроизоляцию
         gidroP1 = gidroPoints.Add(foundatP5.Offset - 0.001, foundatP5.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 1)
@@ -570,11 +570,11 @@ Public Class FoundationElement
         gidroP5 = gidroPoints.Add(foundatP3.Offset, foundatP3.Elevation, "")
         gidroP6 = gidroPoints.Add(foundatP2.Offset + 0.001, foundatP2.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 2)
 
-        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, oAssemblyName & "_" & "0" & "_" & gidro)
+        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
 
         'создаем песок
         sandP9 = sandPoints.Add(foundatP2.Offset, foundatP2.Elevation, oAssemblyName & "_" & "00" & "_" & "sand" & 1)
@@ -588,7 +588,7 @@ Public Class FoundationElement
         sandLink12 = sandLinks.Add(sandP9, sandP12, oAssemblyName & "_" & "00" & "_" & "sandDown")
         sandLink13 = sandLinks.Add(sandP12, sandP11, oAssemblyName & "_" & "00" & "_" & "sandDown")
 
-        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, oAssemblyName & "_" & soil)
+        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, Qty(oAssemblyName & "_" & soil))
 
         'создаем геотекстиль
         geotxtP11 = geotxtPoints.Add(sandP12.Offset, sandP12.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 1)
@@ -598,11 +598,11 @@ Public Class FoundationElement
         geotxtP15 = geotxtPoints.Add(foundatP7.Offset, foundatP7.Elevation + geogridElev, oAssemblyName & "_" & "0" & "_" & geotextile)
         geotxtP16 = geotxtPoints.Add(geotxtP15.Offset + flip * geotextileOverlap, geotxtP15.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 4)
 
-        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
-        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
+        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
+        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
 
     End Sub
     Public Sub FoundationToUpper(corridorState As CorridorState,
@@ -714,7 +714,7 @@ Public Class FoundationElement
         foundatP3 = foundPoints.Add(foundatP2.Offset, foundatP2.Elevation - height, "")
         foundatP4 = foundPoints.Add(foundatP3.Offset - width * flip, foundatP3.Elevation, "")
         foundatP5 = foundPoints.Add(foundatP4.Offset, foundatP4.Elevation + height, "")
-        foundatP9 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - height, "Ось фундамента")
+        foundatP9 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - height, QtyLen("Ось фундамента"))
 
         helpPoint = foundPoints.Add(foundatP2.Offset - helpPointOffset * flip, foundatP2.Elevation, "")
 
@@ -723,7 +723,7 @@ Public Class FoundationElement
         foundatLink3 = foundLinks.Add(foundatP4, foundatP5, "")
         foundatLink4 = foundLinks.Add(foundatP5, foundatP2, "")
 
-        foundShape = Shapes.Add(foundLinks.ToArray, oAssemblyName & "_" & foundationConcrete)
+        foundShape = Shapes.Add(foundLinks.ToArray, Qty(oAssemblyName & "_" & foundationConcrete))
 
         'создаем подготовку под блоки
         foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation + prepHeight, "Ось первого ряда блоков")
@@ -736,7 +736,7 @@ Public Class FoundationElement
 
         foundatLink8 = prepareLinks.Add(foundatP2, foundatP5, "")
 
-        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, oAssemblyName & "_" & concLeveling)
+        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, Qty(oAssemblyName & "_" & concLeveling))
         'создаем гидроизоляцию
         gidroP1 = gidroPoints.Add(foundatP4.Offset - 0.001, foundatP4.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 1)
         gidroP2 = gidroPoints.Add(foundatP5.Offset, foundatP5.Elevation, "")
@@ -745,11 +745,11 @@ Public Class FoundationElement
         gidroP5 = gidroPoints.Add(foundatP2.Offset, foundatP2.Elevation, "")
         gidroP6 = gidroPoints.Add(foundatP3.Offset + 0.001, foundatP3.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 2)
 
-        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, oAssemblyName & "_" & "0" & "_" & gidro)
+        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
 
 
         'создаем песок
@@ -764,7 +764,7 @@ Public Class FoundationElement
         sandLink12 = sandLinks.Add(sandP9, sandP12, oAssemblyName & "_" & "00" & "_" & "sandDown")
         sandLink13 = sandLinks.Add(sandP12, sandP11, oAssemblyName & "_" & "00" & "_" & "sandDown")
 
-        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, oAssemblyName & "_" & soil)
+        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, Qty(oAssemblyName & "_" & soil))
         'создаем геотекстиль
         geotxtP11 = geotxtPoints.Add(sandP12.Offset, sandP12.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 1)
         geotxtP12 = geotxtPoints.Add(sandP9.Offset, sandP9.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile)
@@ -773,11 +773,11 @@ Public Class FoundationElement
         geotxtP15 = geotxtPoints.Add(foundatP7.Offset, foundatP7.Elevation + geogridElev, oAssemblyName & "_" & "0" & "_" & geotextile)
         geotxtP16 = geotxtPoints.Add(geotxtP15.Offset + flip * geotextileOverlap, geotxtP15.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 4)
 
-        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
-        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
+        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
+        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
     End Sub
     Public Sub FoundationToPrep(corridorState As CorridorState,
                                  flip As Double,
@@ -888,7 +888,7 @@ Public Class FoundationElement
         foundatP3 = foundPoints.Add(foundatP2.Offset, foundatP2.Elevation - height, "")
         foundatP4 = foundPoints.Add(foundatP3.Offset - width * flip, foundatP3.Elevation, "")
         foundatP5 = foundPoints.Add(foundatP4.Offset, foundatP4.Elevation + height, "")
-        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - height - prepHeight, "Ось фундамента")
+        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - height - prepHeight, QtyLen("Ось фундамента"))
 
         helpPoint = foundPoints.Add(foundatP2.Offset - helpPointOffset * flip, foundatP2.Elevation, "")
 
@@ -897,7 +897,7 @@ Public Class FoundationElement
         foundatLink3 = foundLinks.Add(foundatP4, foundatP5, "")
         foundatLink4 = foundLinks.Add(foundatP5, foundatP2, "")
 
-        foundShape = Shapes.Add(foundLinks.ToArray, oAssemblyName & "_" & foundationConcrete)
+        foundShape = Shapes.Add(foundLinks.ToArray, Qty(oAssemblyName & "_" & foundationConcrete))
 
         'создаем подготовку под блоки
         foundatP7 = preparePoints.Add(foundatP1.Offset + flip * faceWidth / 2, foundatP1.Elevation, "")
@@ -909,7 +909,7 @@ Public Class FoundationElement
 
         foundatLink8 = prepareLinks.Add(foundatP5, foundatP2, "")
 
-        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, oAssemblyName & "_" & concLeveling)
+        prepareShape = Shapes.Add(foundatLink5, foundatLink6, foundatLink7, foundatLink8, Qty(oAssemblyName & "_" & concLeveling))
         'создаем гидроизоляцию
         gidroP1 = gidroPoints.Add(foundatP4.Offset - 0.001, foundatP4.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 1)
         gidroP2 = gidroPoints.Add(foundatP5.Offset, foundatP5.Elevation, "")
@@ -918,11 +918,11 @@ Public Class FoundationElement
         gidroP5 = gidroPoints.Add(foundatP2.Offset, foundatP2.Elevation, "")
         gidroP6 = gidroPoints.Add(foundatP3.Offset + 0.001, foundatP3.Elevation, oAssemblyName & "_" & "0" & "_" & gidro & 2)
 
-        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, oAssemblyName & "_" & "0" & "_" & gidro)
-        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, oAssemblyName & "_" & "0" & "_" & gidro)
+        gidroL1 = gidroLinks.Add(gidroP1, gidroP2, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL2 = gidroLinks.Add(gidroP2, gidroP3, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL3 = gidroLinks.Add(gidroP3, gidroP4, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL4 = gidroLinks.Add(gidroP4, gidroP5, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
+        gidroL5 = gidroLinks.Add(gidroP5, gidroP6, Qty(oAssemblyName & "_" & "0" & "_" & gidro))
 
 
         'создаем песок
@@ -937,7 +937,7 @@ Public Class FoundationElement
         sandLink12 = sandLinks.Add(sandP9, sandP12, oAssemblyName & "_" & "00" & "_" & "sandDown")
         sandLink13 = sandLinks.Add(sandP12, sandP11, oAssemblyName & "_" & "00" & "_" & "sandDown")
 
-        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, oAssemblyName & "_" & soil)
+        sandShape = Shapes.Add(sandLink10, sandLink11, sandLink13, sandLink12, Qty(oAssemblyName & "_" & soil))
         'создаем геотекстиль
         geotxtP11 = geotxtPoints.Add(sandP12.Offset, sandP12.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 1)
         geotxtP12 = geotxtPoints.Add(sandP9.Offset, sandP9.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile)
@@ -946,10 +946,10 @@ Public Class FoundationElement
         geotxtP15 = geotxtPoints.Add(foundatP7.Offset, foundatP7.Elevation + geogridElev, oAssemblyName & "_" & "0" & "_" & geotextile)
         geotxtP16 = geotxtPoints.Add(geotxtP15.Offset + flip * geotextileOverlap, geotxtP15.Elevation, oAssemblyName & "_" & "0" & "_" & geotextile & 4)
 
-        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, oAssemblyName & "_" & "0" & "_" & geotextile & "Down")
-        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
-        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, oAssemblyName & "_" & "0" & "_" & geotextile & "Up")
+        geotxtLink13 = geotxtLinks.Add(geotxtP11, geotxtP12, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink14 = geotxtLinks.Add(geotxtP12, geotxtP13, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink15 = geotxtLinks.Add(geotxtP13, geotxtP14, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Down"))
+        geotxtLink16 = geotxtLinks.Add(geotxtP14, geotxtP15, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
+        geotxtLink17 = geotxtLinks.Add(geotxtP15, geotxtP16, Qty(oAssemblyName & "_" & "0" & "_" & geotextile & "Up"))
     End Sub
 End Class

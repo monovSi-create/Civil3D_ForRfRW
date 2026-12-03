@@ -464,12 +464,12 @@ Public Class FacingElementMB
 
         Dim linkCollect As Link() = {blockLink1, blockLink2, blockLink3, blockLink4, blockLink5, blockLink6, blockLink7, blockLink8, blockLink9, blockLink10}
 
-        blockShape1 = blockShapes.Add(linkCollect, blockName)
+        blockShape1 = blockShapes.Add(linkCollect, Qty(blockName))
         '----------------------------------------------
         'создание звена для подсчета площади облицовки
-        Dim fP1 As Point = blockPoints.Add(addPoint.Offset, addPoint.Elevation, "")
+        Dim fP1 As Point = blockPoints.Add(addPoint.Offset, addPoint.Elevation, QtyLen(""))
         Dim fP2 As Point = blockPoints.Add(addPoint.Offset + 0.001 * flip, addPoint.Elevation + (cutL1 * 2 + faceHeight), "")
-        Dim fL1 As Link = blockLinks.Add(fP1, fP2, blockF)
+        Dim fL1 As Link = blockLinks.Add(fP1, fP2, Qty(blockF))
     End Sub
 
     'метод для создания выравнивающей ленты
@@ -504,7 +504,7 @@ Public Class FacingElementMB
 
         Dim levLinks As Link() = {levLink1, levLink2, levLink6, levLink5, levLink4, levLink3}
 
-        Dim levShape = levelShapes.Add(levLinks, levTopName)
+        Dim levShape = levelShapes.Add(levLinks, Qty(levTopName))
     End Sub
     Public Function isStep(tm As DBTransactionManager, corridorState As CorridorState, stationCurr As Double)
         Dim result As Boolean = False

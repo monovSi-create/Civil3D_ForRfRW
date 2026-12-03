@@ -135,6 +135,7 @@
     <Compile Include="ReinfZones.vb" />
     <Compile Include="SaLoc.vb" />
     <Compile Include="Utilities.vb" />
+    <Compile Include="QtyCodes.vb" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="My Project\Resources.resx">

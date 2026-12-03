@@ -504,8 +504,8 @@ Public Class GeoPanel_Typical
             createSoilLayer(corridorState, subAsName, drenageName, soilName,
                             geotextileName, wallWidth, verticalStep, drenageWidth,
                             faceAngle, flipValue, geotxtOverlap, hasTargetOffset,
-                            isFirstlayer, isLastlayer, drenSlope, insertPoint)
-            createPanel(corridorState, verticalStep, faceAngle, flipValue, insertPoint)
+                            isFirstlayer, isLastlayer, drenSlope, insertPoint, i)
+            createPanel(corridorState, verticalStep, faceAngle, flipValue, insertPoint, i)
             isFirstlayer = False
             elevatP += verticalStep
             offsetP += dX
@@ -513,7 +513,7 @@ Public Class GeoPanel_Typical
         Loop
         insertPoint.Offset = offsetP
         insertPoint.Elevation = elevatP
-        createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, verticalStep, reminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint)
+        createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, verticalStep, reminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint, i)
     End Sub
     'метод для подбора правильного наименования(кода) георешетки 
     Private Sub gridLayer(ByVal corridorstate As CorridorState,
@@ -535,19 +535,19 @@ Public Class GeoPanel_Typical
         Try 'логика присваивания названия слоя
             If i <= RE580Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE580"
-                createGeogrid(corridorstate, gridNameRE580, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE580, _zones.LengthAt(i, gridWidth), flipValue, insertPoint, i)
             ElseIf RE580Count < i And i <= RE580Count + RE570Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE570"
-                createGeogrid(corridorstate, gridNameRE570, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE570, _zones.LengthAt(i, gridWidth), flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count < i And i <= RE580Count + RE570Count + RE560Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE560"
-                createGeogrid(corridorstate, gridNameRE560, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE560, _zones.LengthAt(i, gridWidth), flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count + RE560Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE540"
-                createGeogrid(corridorstate, gridNameRE540, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE540, _zones.LengthAt(i, gridWidth), flipValue, insertPoint, i)
             ElseIf RE580Count + RE570Count + RE560Count + RE540Count < i And i <= RE580Count + RE570Count + RE560Count + RE540Count + RE520Count Then
                 'linkName = subAsName + " " + i.ToString + "_RE520"
-                createGeogrid(corridorstate, gridNameRE520, _zones.LengthAt(i, gridWidth), flipValue, insertPoint)
+                createGeogrid(corridorstate, gridNameRE520, _zones.LengthAt(i, gridWidth), flipValue, insertPoint, i)
             End If
         Catch
             Utilities.RecordWarning(corridorstate, CorridorError.None, "no reinforcement", "ReinfSoilArray")
@@ -558,7 +558,7 @@ Public Class GeoPanel_Typical
                               ByVal linkName As String,
                               ByVal geogridWidth As Double,
                               ByVal flipValue As Double,
-                              ByVal pointToInsert As PointInMem)
+                              ByVal pointToInsert As PointInMem, Optional ByVal level As Integer = 0)
         '---------------------------------------------------------
         ' создание точек и связи между ними
         '---------------------------------------------------------
@@ -572,9 +572,9 @@ Public Class GeoPanel_Typical
         Dim gridPoint2 As Point
         Dim gridLink As Link
 
-        gridPoint1 = geogridPoints.Add(pointToInsert.Offset * flipValue, pointToInsert.Elevation, linkName + "1")
+        gridPoint1 = geogridPoints.Add(pointToInsert.Offset * flipValue, pointToInsert.Elevation, QtyLen(linkName + "1", level))
         gridPoint2 = geogridPoints.Add((pointToInsert.Offset + geogridWidth) * flipValue, pointToInsert.Elevation, linkName + "2")
-        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, linkName)
+        gridLink = geogridLinks.Add(gridPoint1, gridPoint2, Qty(linkName, level))
 
     End Sub
     'метод создания одного слоя засыпки
@@ -593,7 +593,7 @@ Public Class GeoPanel_Typical
                                 ByVal isFirstlayer As Boolean,
                                 ByVal isLastlayer As Boolean,
                                 ByVal stoneSlope As Double,
-                                ByVal pointToInsert As PointInMem)
+                                ByVal pointToInsert As PointInMem, Optional ByVal level As Integer = 0)
         'объявляем коллекции элементов
         Dim Points As PointCollection
         Points = corridorState.Points
@@ -638,9 +638,9 @@ Public Class GeoPanel_Typical
         Dim Link8 As Link = Links.Add(Point5, Point4, "")
 
         Dim gLinks As Link() = {Link1, Link2, Link3, Link4}
-        Dim drenShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gLinks, drenageName)
+        Dim drenShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gLinks, Qty(drenageName, level))
         Dim sLinks As Link() = {Link5, Link6, Link7, Link8}
-        Dim soilShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(sLinks, soilName)
+        Dim soilShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(sLinks, Qty(soilName, level))
         '------------
         'Геотекстиль
         '------------
@@ -661,13 +661,13 @@ Public Class GeoPanel_Typical
         Else
             geotextilePoint1 = geotxtPoints.Add(Point4.Offset + gtxtOffset, Point4.Elevation, "")
         End If
-        geotextilePoint2 = geotxtPoints.Add(Point4.Offset, Point4.Elevation, "")
+        geotextilePoint2 = geotxtPoints.Add(Point4.Offset, Point4.Elevation, QtyLen("", level))
         geotextilePoint3 = geotxtPoints.Add(Point3.Offset, Point3.Elevation, "")
         geotextilePoint4 = geotxtPoints.Add(Point3.Offset + gtxtOffset + gOffset + dOffset, Point3.Elevation, "")
 
-        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, gtxtName)
-        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, gtxtName)
-        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, gtxtName)
+        geotextileLink1 = geotxtLinks.Add(geotextilePoint1, geotextilePoint2, Qty(gtxtName, level))
+        geotextileLink2 = geotxtLinks.Add(geotextilePoint2, geotextilePoint3, Qty(gtxtName, level))
+        geotextileLink3 = geotxtLinks.Add(geotextilePoint3, geotextilePoint4, Qty(gtxtName, level))
 
     End Sub
     'метод создания верхнего слоя грунта
@@ -681,7 +681,7 @@ Public Class GeoPanel_Typical
                                 ByVal stoneTopWidth As Double,
                                 ByVal flipValue As Double,
                                 ByVal hasTargetOffset As Boolean,
-                                ByVal pointToInsert As PointInMem)
+                                ByVal pointToInsert As PointInMem, Optional ByVal level As Integer = 0)
         'объявляем коллекции элементов
         Dim Points As PointCollection
         Points = corridorState.Points
@@ -726,9 +726,9 @@ Public Class GeoPanel_Typical
         Dim Link8 As Link = Links.Add(Point5, Point4, soilName)
 
         Dim gLinks As Link() = {Link1, Link2, Link3, Link4}
-        Dim drenShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gLinks, drenageName)
+        Dim drenShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(gLinks, Qty(drenageName, level))
         Dim sLinks As Link() = {Link5, Link6, Link7, Link8}
-        Dim soilShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(sLinks, soilName)
+        Dim soilShape As Autodesk.Civil.DatabaseServices.Shape = Shapes.Add(sLinks, Qty(soilName, level))
 
     End Sub
     'метод создания Геопанели
@@ -736,7 +736,7 @@ Public Class GeoPanel_Typical
                                 ByVal layerHeight As Double,
                                 ByVal faceAngle As Double,
                                 ByVal flipValue As Double,
-                                ByVal pointToInsert As PointInMem)
+                                ByVal pointToInsert As PointInMem, Optional ByVal level As Integer = 0)
         'объявляем коллекции элементов
         Dim Points As PointCollection
         Points = corridorState.Points
@@ -744,10 +744,10 @@ Public Class GeoPanel_Typical
         Links = corridorState.Links
         Dim dOffset = layerHeight * Math.Tan(faceAngle * Math.PI / 180) * flipValue
         Dim Point1 As Point = Points.Add(pointToInsert.Offset + dOffset, pointToInsert.Elevation + layerHeight, "")
-        Dim Point2 As Point = Points.Add(pointToInsert.Offset, pointToInsert.Elevation, "")
+        Dim Point2 As Point = Points.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen("", level))
         Dim Point3 As Point = Points.Add(pointToInsert.Offset + layerHeight * flipValue, pointToInsert.Elevation, "")
 
-        Dim Link1 As Link = Links.Add(Point1, Point2, "Облицовочная геопанель")
+        Dim Link1 As Link = Links.Add(Point1, Point2, Qty("Облицовочная геопанель", level))
         Dim Link2 As Link = Links.Add(Point2, Point3, "")
         Dim Link3 As Link = Links.Add(Point1, Point3, "")
 
@@ -769,7 +769,7 @@ Public Class GeoPanel_Typical
         Dim fOffset = 0.3 'отступ от лицевой грани нижней панели (оси стенки)
 
         Dim Point1 As Point = Points.Add(pointToInsert.Offset - fOffset * flipValue, pointToInsert.Elevation, baseName)
-        Dim Point2 As Point = Points.Add(Point1.Offset - height * flipValue, Point1.Elevation - height, pitName)
+        Dim Point2 As Point = Points.Add(Point1.Offset - height * flipValue, Point1.Elevation - height, QtyLen(pitName))
         Dim Point3 As Point = Points.Add(Point2.Offset + (2 * height + fOffset + width) * flipValue, Point2.Elevation, pitName)
         Dim Point4 As Point = Points.Add(pointToInsert.Offset + width * flipValue, Point1.Elevation, baseName)
 
@@ -778,9 +778,9 @@ Public Class GeoPanel_Typical
         Dim Link3 As Link = Links.Add(Point3, Point4, baseName)
         Dim Link4 As Link = Links.Add(Point4, Point1, baseName)
 
-        Dim Shape1 As Shape = Shapes.Add(Link1, Link2, Link3, Link4, baseName)
+        Dim Shape1 As Shape = Shapes.Add(Link1, Link2, Link3, Link4, Qty(baseName))
 
-        Dim Link5 As Link = Links.Add(Point2, Point3, gridName)
+        Dim Link5 As Link = Links.Add(Point2, Point3, Qty(gridName))
 
     End Sub
     'метод для добавления шага блока

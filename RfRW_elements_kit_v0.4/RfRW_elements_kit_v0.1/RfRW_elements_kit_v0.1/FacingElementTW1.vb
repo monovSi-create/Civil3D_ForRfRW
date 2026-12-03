@@ -347,7 +347,7 @@ Public Class FacingElementTW1
         Dim oFillet As Double = 0.01
 
         P1 = blockPoints.Add(addPoint.Offset + oFillet * flip, addPoint.Elevation, "")
-        P2 = blockPoints.Add(P1.Offset - oFillet * flip, P1.Elevation + oFillet, "")
+        P2 = blockPoints.Add(P1.Offset - oFillet * flip, P1.Elevation + oFillet, QtyLen(""))
         P3 = blockPoints.Add(P2.Offset, P2.Elevation + dBlockHeight - 2 * oFillet, "")
         P4 = blockPoints.Add(P3.Offset + oFillet * flip, P3.Elevation + oFillet, "")
         P5 = blockPoints.Add(P3.Offset + 0.045 * flip, P4.Elevation, "")
@@ -364,9 +364,9 @@ Public Class FacingElementTW1
 
         P16 = blockPoints.Add(P15.Offset - 0.009 * flip, P1.Elevation, "ось_раскладки_блоков")
 
-        L1 = blockLinks.Add(P1, P2, "лицевая_грань_облицовки")
-        L2 = blockLinks.Add(P2, P3, "лицевая_грань_облицовки")
-        L3 = blockLinks.Add(P3, P4, "лицевая_грань_облицовки")
+        L1 = blockLinks.Add(P1, P2, Qty("лицевая_грань_облицовки"))
+        L2 = blockLinks.Add(P2, P3, Qty("лицевая_грань_облицовки"))
+        L3 = blockLinks.Add(P3, P4, Qty("лицевая_грань_облицовки"))
         L4 = blockLinks.Add(P4, P5, "")
         L5 = blockLinks.Add(P5, P6, "")
         L6 = blockLinks.Add(P6, P7, "")
@@ -384,7 +384,7 @@ Public Class FacingElementTW1
         Dim blockName As String = "TW1" 'CType(rowNum, String) + "_" + "TW1"
 
         Dim shapeLinks() = {L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16}
-        Shape = blockShapes.Add(shapeLinks, blockName)
+        Shape = blockShapes.Add(shapeLinks, Qty(blockName))
 
     End Sub
     'создание нижнего блока
@@ -445,9 +445,9 @@ Public Class FacingElementTW1
 
         P13 = blockPoints.Add(addPoint.Offset + (dBlockWidth) * flip / 2, addPoint.Elevation, "ось_раскладки_блоков")
 
-        L1 = blockLinks.Add(P1, P2, "лицевая_грань_облицовки")
-        L2 = blockLinks.Add(P2, P3, "лицевая_грань_облицовки")
-        L3 = blockLinks.Add(P3, P4, "лицевая_грань_облицовки")
+        L1 = blockLinks.Add(P1, P2, Qty("лицевая_грань_облицовки"))
+        L2 = blockLinks.Add(P2, P3, Qty("лицевая_грань_облицовки"))
+        L3 = blockLinks.Add(P3, P4, Qty("лицевая_грань_облицовки"))
         L4 = blockLinks.Add(P4, P5, "")
         L5 = blockLinks.Add(P5, P6, "")
         L6 = blockLinks.Add(P6, P7, "")
@@ -461,7 +461,7 @@ Public Class FacingElementTW1
         Dim blockName As String = "TW1" 'CType(rowNum, String) + "_" + "TW1"
 
         Dim shapeLinks() = {L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12}
-        Shape = blockShapes.Add(shapeLinks, blockName)
+        Shape = blockShapes.Add(shapeLinks, Qty(blockName))
 
     End Sub
     'доболнительные сечения в точках скачка выравнивающего слоя
@@ -618,7 +618,7 @@ Public Class FacingElementTW1
         oLevelL3 = levelLinks.Add(oLevelP3, oLevelP4, "")
         oLevelL4 = levelLinks.Add(oLevelP4, oLevelP1, "")
 
-        oLevelShape = levelShapes.Add(oLevelL1, oLevelL2, oLevelL3, oLevelL4, "Выравнивающий слой под МШБ")
+        oLevelShape = levelShapes.Add(oLevelL1, oLevelL2, oLevelL3, oLevelL4, Qty("Выравнивающий слой под МШБ"))
     End Sub
     Public Sub createAddStationsForProfile(tm As DBTransactionManager, corridorState As CorridorState, target As SlopeElevationTarget)
         Dim origin As New PointInMem

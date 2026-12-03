@@ -44,6 +44,9 @@ UNINSTALLING
   facing) stays: without the plugin it is simply not processed.
 
 IF SOMETHING DOES NOT WORK
+  * Install.cmd says "bundle not found": it lists the folders it searched.
+    The installation log is %TEMP%\MSE_Install.log. If the archive does not
+    open or extracts incompletely, it is damaged - download it again.
   * No tab: MSE_RIBBON.
   * "Unknown command": the plugin is not loaded. Check that the bundle is in
     %APPDATA%\Autodesk\ApplicationPlugins and that Civil 3D is 2024-2026.
