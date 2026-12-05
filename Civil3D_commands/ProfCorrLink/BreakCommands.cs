@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
@@ -516,7 +517,7 @@ namespace Civil3D_commands.AssociativeBreaks
         //  снова получить свои [CommandMethod], если понадобятся на кнопках.
         //  Именно поэтому их тела вынесены отдельно, а не влиты в меню.
         // ------------------------------------------------------------------
-        [CommandMethod("MSE_EDITMODE")]
+        [CommandMethod("MSE_EDITMODE", CommandFlags.UsePickSet)] // выделенные до команды заливки идут в ветку «Конструкция»
         public void EditMode()
         {
             var doc = AcAp.DocumentManager.MdiActiveDocument;
@@ -1504,89 +1505,125 @@ namespace Civil3D_commands.AssociativeBreaks
             BreakLink active = session.ActiveLink;
             if (active == null) { ed.WriteMessage(MseLoc.T("\nNo active link.")); return; }
 
-            var opt = new PromptEntityOptions(
-                MseLoc.T("\nPick the fill of the region whose assembly is to be changed"));
-            opt.SetRejectMessage(MseLoc.T("\nA region fill is required (the colored strip in the profile view)"));
-            opt.AddAllowedClass(typeof(Hatch), true);
+            // Несколько участков сразу: рамкой или щелчками по заливкам; выделенные до
+            // команды тоже берутся. Чужие штриховки фильтр не пускает, а заливки без метки
+            // участка и копии отсеиваются ниже с объяснением.
+            var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "HATCH") });
+            ObjectId[] picked = null;
 
-            var res = ed.GetEntity(opt);
-            if (res.Status != PromptStatus.OK) return;
+            PromptSelectionResult implied = ed.SelectImplied();
+            if (implied.Status == PromptStatus.OK && implied.Value != null)
+            {
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    picked = implied.Value.GetObjectIds()
+                        .Where(id => id.ObjectClass.IsDerivedFrom(RXObject.GetClass(typeof(Hatch))))
+                        .ToArray();
+                    tr.Commit();
+                }
+                ed.SetImpliedSelection(new ObjectId[0]);
+            }
 
-            Guid? linkId = null;
-            Guid? regionId = null;
+            if (picked == null || picked.Length == 0)
+            {
+                var opt = new PromptSelectionOptions
+                {
+                    MessageForAdding = MseLoc.T("\nSelect the fills of the regions whose assembly is to be changed (one or several)")
+                };
+                PromptSelectionResult res = ed.GetSelection(opt, filter);
+                if (res.Status != PromptStatus.OK) return;
+                picked = res.Value.GetObjectIds();
+            }
+
+            // Участки по связям; Guid области записан в XData заливки.
+            var byLink = new Dictionary<BreakLink, HashSet<Guid>>();
+            int notFill = 0, copies = 0;
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                // Entity есть и в AutoCAD, и в Civil — здесь нужна автокадовская.
-                var ent = tr.GetObject(res.ObjectId, OpenMode.ForRead)
-                          as Autodesk.AutoCAD.DatabaseServices.Entity;
-                if (ent != null)
+                foreach (ObjectId id in picked)
                 {
-                    linkId = BreakOverlay.GetOverlayLinkId(ent);
-                    regionId = BreakOverlay.GetOverlayRegionId(ent);
+                    // Entity есть и в AutoCAD, и в Civil — здесь нужна автокадовская.
+                    var ent = tr.GetObject(id, OpenMode.ForRead) as Autodesk.AutoCAD.DatabaseServices.Entity;
+                    Guid? linkId = ent == null ? null : BreakOverlay.GetOverlayLinkId(ent);
+                    Guid? regionId = ent == null ? null : BreakOverlay.GetOverlayRegionId(ent);
+                    if (linkId == null || regionId == null) { notFill++; continue; }
+
+                    // Владение — по хэндлу из модели, а не по Guid из XData: у КОПИИ
+                    // заливки Guid ровно тот же, и копия правила бы настоящий участок.
+                    BreakLink owner = session.FindLink(linkId.Value);
+                    if (owner == null || !owner.OverlayHandles.Contains(id.Handle)) { copies++; continue; }
+
+                    HashSet<Guid> set;
+                    if (!byLink.TryGetValue(owner, out set)) byLink[owner] = set = new HashSet<Guid>();
+                    set.Add(regionId.Value);
                 }
                 tr.Commit();
             }
 
-            if (linkId == null || regionId == null)
-            {
-                ed.WriteMessage(
-                    MseLoc.T("\nThis hatch is not a region fill.\nIf the strips were drawn by an earlier version, they have no region tag yet: rebuild the overlay with MSE_REFRESHBREAKS."));
-                return;
-            }
+            if (notFill > 0)
+                ed.WriteMessage(MseLoc.F(
+                    "\nSkipped hatches that are not region fills: {0}.\nIf the strips were drawn by an earlier version, they have no region tag yet: rebuild the overlay with MSE_REFRESHBREAKS.",
+                    notFill));
+            if (copies > 0)
+                ed.WriteMessage(MseLoc.F(
+                    "\nSkipped fills not listed in the model (copies): {0}. Delete them: a copy controls nothing.", copies));
+            if (byLink.Count == 0) { ed.WriteMessage(MseLoc.T("\nNo region fills selected.")); return; }
 
-            // Владение — по хэндлу из модели, а не по Guid из XData: у КОПИИ
-            // заливки Guid ровно тот же, и копия правила бы настоящий участок.
-            BreakLink owner = session.FindLink(linkId.Value);
-            if (owner == null || !owner.OverlayHandles.Contains(res.ObjectId.Handle))
-            {
-                ed.WriteMessage(
-                    MseLoc.T("\nThis fill is not listed in the model - it looks like a copy. Delete it: a copy controls nothing."));
-                return;
-            }
-
-            // Заливка чужой связи — правим ту связь, которой полоса принадлежит:
-            // пользователь ткнул именно в неё, и подменять участок молча нельзя.
-            if (owner != active)
-                ed.WriteMessage(MseLoc.F("\nThis strip belongs to the link \"{0}\" - editing it.", owner.Label));
-
-            string regionName = null;
-            string currentAssembly = null;
+            // Имена участков и их нынешние конструкции — чтобы пользователь видел, что меняет.
+            var names = new List<string>();
+            var current = new HashSet<string>(StringComparer.Ordinal);
+            int stale = 0;
 
             using (var tr = db.TransactionManager.StartTransaction())
             {
-                Baseline bl = session.GetBaseline(tr, owner);
-                if (bl != null)
+                foreach (var pair in byLink)
                 {
-                    foreach (BaselineRegion r in bl.BaselineRegions)
+                    // Заливка чужой связи — правим ту связь, которой полоса принадлежит.
+                    if (pair.Key != active)
+                        ed.WriteMessage(MseLoc.F("\nSome strips belong to the link \"{0}\" - editing it.", pair.Key.Label));
+
+                    Baseline bl = session.GetBaseline(tr, pair.Key);
+                    var found = new HashSet<Guid>();
+                    if (bl != null)
                     {
-                        if (r.RegionGUID != regionId.Value) continue;
-
-                        regionName = r.Name;
-                        currentAssembly = AssemblyNameOf(tr, bl, regionId.Value);
-                        break;
+                        foreach (BaselineRegion r in bl.BaselineRegions)
+                        {
+                            if (!pair.Value.Contains(r.RegionGUID)) continue;
+                            found.Add(r.RegionGUID);
+                            string asm = AssemblyNameOf(tr, bl, r.RegionGUID) ?? "—";
+                            current.Add(asm);
+                            names.Add(MseLoc.F("\"{0}\" ({1})", r.Name, asm));
+                        }
                     }
+                    stale += pair.Value.Count - found.Count;
+                    pair.Value.IntersectWith(found);
                 }
                 tr.Commit();
             }
 
-            if (regionName == null)
-            {
-                ed.WriteMessage(
-                    MseLoc.T("\nThe corridor no longer has a region with this number - the overlay is out of date.\nRebuild it with MSE_REFRESHBREAKS and try again."));
-                return;
-            }
+            if (stale > 0)
+                ed.WriteMessage(MseLoc.F(
+                    "\nThe corridor no longer has {0} of the selected regions - the overlay is out of date. Rebuild it with MSE_REFRESHBREAKS.",
+                    stale));
+            if (names.Count == 0) return;
 
-            ed.WriteMessage(
-                MseLoc.F("\nRegion \"{0}\", current assembly \"{1}\".", regionName, currentAssembly ?? "—"));
+            ed.WriteMessage(MseLoc.F("\nRegions: {0}.", string.Join(", ", names)));
 
-            ObjectId assembly = AskAssembly(
-                doc, MseLoc.F("region \"{0}\"", regionName), currentAssembly);
+            // Текущая конструкция предлагается, только если она у всех выбранных одна.
+            string currentAssembly = current.Count == 1 ? current.First() : null;
+            string what = names.Count == 1
+                ? MseLoc.T("the selected region")
+                : MseLoc.F("{0} regions", names.Count);
+            ObjectId assembly = AskAssembly(doc, what, currentAssembly);
             if (assembly.IsNull) { ed.WriteMessage(MseLoc.T("\nNothing changed.")); return; }
 
-            if (session.Manager.SetRegionAssembly(owner, regionId.Value, assembly))
-                ed.WriteMessage(
-                    MseLoc.F("\nAssembly assigned to region \"{0}\", the corridor is rebuilt.", regionName));
+            int changed = 0;
+            foreach (var pair in byLink)
+                changed += session.Manager.SetRegionsAssembly(pair.Key, pair.Value, assembly);
+
+            if (changed > 0)
+                ed.WriteMessage(MseLoc.F("\nAssembly assigned to {0} region(s), the corridor is rebuilt.", changed));
             else
                 ed.WriteMessage(MseLoc.T("\nFailed to assign the assembly: region not found."));
         }

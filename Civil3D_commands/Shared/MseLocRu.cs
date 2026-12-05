@@ -837,6 +837,18 @@ namespace Civil3D_commands
             { "sample lines \"{0}\"", "линии выборки \"{0}\"" },
             { "sample lines \"{0}\", length by alignment stations", "линии выборки \"{0}\", длина по пикетам трассы" },
             { "{0}: the region of this table no longer exists", "{0}: области этой таблицы больше нет" },
+            // Конструкция сразу нескольким участкам (6 декабря 2026)
+            { "Select the fills of the regions whose assembly is to be changed (one or several)", "Выберите заливки участков, конструкцию которых нужно изменить (одну или несколько)" },
+            { "Skipped hatches that are not region fills: {0}.", "Пропущено штриховок, не являющихся заливками участков: {0}." },
+            { "Skipped fills not listed in the model (copies): {0}. Delete them: a copy controls nothing.", "Пропущено заливок, не числящихся в модели (копий): {0}. Удалите их: копия ничем не управляет." },
+            { "No region fills selected.", "Не выбрано ни одной заливки участка." },
+            { "Some strips belong to the link \"{0}\" - editing it.", "Часть полос принадлежит связи \"{0}\" - правится и она." },
+            { "The corridor no longer has {0} of the selected regions - the overlay is out of date. Rebuild it with MSE_REFRESHBREAKS.", "В коридоре больше нет выбранных участков: {0} - оформление устарело. Перестройте его командой MSE_REFRESHBREAKS." },
+            { "Regions: {0}.", "Участки: {0}." },
+            { "\"{0}\" ({1})", "\"{0}\" ({1})" },
+            { "the selected region", "выбранного участка" },
+            { "{0} regions", "выбранных участков ({0})" },
+            { "Assembly assigned to {0} region(s), the corridor is rebuilt.", "Конструкция назначена участкам: {0}, коридор перестроен." },
         };
     }
 }

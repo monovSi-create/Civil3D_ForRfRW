@@ -156,7 +156,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
             // --- Участки: заливка + запоминание конструкции на каждой границе ---
             var regions = CollectRegions(tr, baseline);
-            Dictionary<string, short> colors = AssemblyColors(regions);
+            Dictionary<string, short> colors = AssemblyColors(tr, db, regions);
 
             foreach (RegionInfo r in regions)
                 AddFill(tr, db, space, link, pv, r, yLo, yHi, colors[r.AssemblyName]);
@@ -313,47 +313,105 @@ namespace Civil3D_commands.AssociativeBreaks
         }
 
         /// <summary>
-        /// Цвет заливки по типу конструкции (имени сборки): у всех участков одной конструкции
-        /// один цвет, у разных конструкций на одном виде — разные (с 6 декабря 2026; прежде цвет
-        /// шёл от GUID области, и соседние участки одной конструкции были разноцветными).
-        ///
-        /// Цвет — устойчивый хэш имени (FNV-1a по символам, а не <c>string.GetHashCode</c>:
-        /// под .NET 8 тот меняется от запуска к запуску), поэтому конструкция сохраняет цвет
-        /// после перестройки и перезапуска и совпадает на разных видах. Если двум конструкциям
-        /// одного вида выпал один цвет, следующая по алфавиту берёт ближайший свободный цвет
-        /// палитры — тогда на другом виде с другим набором конструкций цвет может отличаться.
+        /// Цвета заливки для конструкций: полные тона ACI (xx0 — та же яркость и насыщенность,
+        /// что у прежней палитры), но вразброс по всему кругу оттенков, так что соседние в списке
+        /// цвета далеко друг от друга: красный, бирюзовый, жёлтый, синий, зелёный, пурпурный…
+        /// Прежняя палитра 30…150 шла подряд, и две конструкции могли получить почти один цвет.
         /// </summary>
-        private static Dictionary<string, short> AssemblyColors(List<RegionInfo> regions)
-        {
-            var colors = new Dictionary<string, short>(StringComparer.Ordinal);
-            var used = new HashSet<short>();
-            var names = regions.Select(r => r.AssemblyName).Distinct(StringComparer.Ordinal)
-                               .OrderBy(n => n, StringComparer.Ordinal).ToList();
+        private static readonly short[] AssemblyPalette =
+            { 10, 130, 50, 170, 90, 210, 30, 150, 70, 190, 110, 230,
+              20, 140, 60, 180, 100, 220, 40, 160, 80, 200, 120, 240 };
 
-            foreach (string name in names)
+        private const string AssemblyColorDict = "AssemblyColors";
+        private const string AssemblyColorRecord = "Map";
+
+        /// <summary>
+        /// Цвет заливки по типу конструкции (имени сборки): у всех участков одной конструкции
+        /// один цвет, у разных конструкций — заметно разные (с 6 декабря 2026).
+        ///
+        /// Соответствие «конструкция → цвет» хранится в чертеже
+        /// (<c>RW_AssocBreaks\AssemblyColors</c>, Xrecord <c>Map</c>): новая конструкция берёт
+        /// первый незанятый цвет <see cref="AssemblyPalette"/> в порядке появления по пикетажу.
+        /// Поэтому цвет одинаков на всех видах и не меняется от перестройки и перезапуска,
+        /// а первые конструкции чертежа заведомо контрастны друг другу. Больше 24 конструкций —
+        /// цвета идут по второму кругу.
+        /// </summary>
+        private static Dictionary<string, short> AssemblyColors(Transaction tr, Database db, List<RegionInfo> regions)
+        {
+            Dictionary<string, short> map = LoadAssemblyColors(tr, db);
+            bool changed = false;
+
+            foreach (RegionInfo r in regions.OrderBy(x => x.Start))
             {
-                int start = (int)(StableHash(name) % (uint)Palette.Length);
-                short color = Palette[start];
-                for (int i = 0; i < Palette.Length; i++)
+                if (map.ContainsKey(r.AssemblyName)) continue;
+
+                var used = new HashSet<short>(map.Values);
+                short color = AssemblyPalette[map.Count % AssemblyPalette.Length];
+                foreach (short candidate in AssemblyPalette)
                 {
-                    short candidate = Palette[(start + i) % Palette.Length];
                     if (!used.Contains(candidate)) { color = candidate; break; }
                 }
-                used.Add(color);
-                colors[name] = color;
+                map[r.AssemblyName] = color;
+                changed = true;
             }
-            return colors;
+
+            if (changed)
+            {
+                try { SaveAssemblyColors(tr, db, map); }
+                catch (System.Exception) { /* не записалось — цвета этого вида всё равно верны */ }
+            }
+            return map;
         }
 
-        private static uint StableHash(string s)
+        private static Dictionary<string, short> LoadAssemblyColors(Transaction tr, Database db)
         {
-            uint hash = 2166136261;
-            foreach (char c in s ?? string.Empty)
+            var map = new Dictionary<string, short>(StringComparer.Ordinal);
+            try
             {
-                hash ^= c;
-                hash *= 16777619;
+                ObjectId dictId = MarkerStore.GetDictionaryId(tr, db, AssemblyColorDict, false);
+                if (dictId.IsNull) return map;
+                var dict = (DBDictionary)tr.GetObject(dictId, OpenMode.ForRead);
+                if (!dict.Contains(AssemblyColorRecord)) return map;
+                var xr = (Xrecord)tr.GetObject(dict.GetAt(AssemblyColorRecord), OpenMode.ForRead);
+                if (xr.Data == null) return map;
+
+                TypedValue[] v = xr.Data.AsArray();
+                for (int i = 0; i + 1 < v.Length; i += 2)
+                {
+                    string name = v[i].Value as string;
+                    if (name != null) map[name] = Convert.ToInt16(v[i + 1].Value);
+                }
             }
-            return hash;
+            catch (System.Exception)
+            {
+                // Испорченная запись — цвета назначатся заново.
+            }
+            return map;
+        }
+
+        private static void SaveAssemblyColors(Transaction tr, Database db, Dictionary<string, short> map)
+        {
+            ObjectId dictId = MarkerStore.GetDictionaryId(tr, db, AssemblyColorDict, true);
+            var dict = (DBDictionary)tr.GetObject(dictId, OpenMode.ForWrite);
+
+            var values = new List<TypedValue>();
+            foreach (var pair in map)
+            {
+                values.Add(new TypedValue((int)DxfCode.Text, pair.Key));
+                values.Add(new TypedValue((int)DxfCode.Int16, pair.Value));
+            }
+
+            if (dict.Contains(AssemblyColorRecord))
+            {
+                var xr = (Xrecord)tr.GetObject(dict.GetAt(AssemblyColorRecord), OpenMode.ForWrite);
+                xr.Data = new ResultBuffer(values.ToArray());
+            }
+            else
+            {
+                var xr = new Xrecord { Data = new ResultBuffer(values.ToArray()) };
+                dict.SetAt(AssemblyColorRecord, xr);
+                tr.AddNewlyCreatedDBObject(xr, true);
+            }
         }
 
         /// <summary>

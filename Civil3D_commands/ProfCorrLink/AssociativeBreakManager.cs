@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.Civil.DatabaseServices;
@@ -343,9 +344,21 @@ namespace Civil3D_commands.AssociativeBreaks
         /// </summary>
         public bool SetRegionAssembly(BreakLink link, Guid regionId, ObjectId assemblyId)
         {
-            if (link == null || regionId == Guid.Empty || assemblyId.IsNull) return false;
+            if (regionId == Guid.Empty) return false;
+            return SetRegionsAssembly(link, new[] { regionId }, assemblyId) > 0;
+        }
 
-            bool done = false;
+        /// <summary>
+        /// Одна конструкция сразу нескольким областям одной связи: одна транзакция, одна
+        /// отложенная перестройка коридора и одна перестройка оформления. По одной области
+        /// за вызов нельзя: оформление рисуется заново, и хэндлы остальных выбранных
+        /// заливок устаревают. Возвращает число областей, которым конструкция назначена.
+        /// </summary>
+        public int SetRegionsAssembly(BreakLink link, ICollection<Guid> regionIds, ObjectId assemblyId)
+        {
+            if (link == null || regionIds == null || regionIds.Count == 0 || assemblyId.IsNull) return 0;
+
+            int count = 0;
 
             using (Doc.LockDocument())
             using (_session.Suspend())
@@ -358,13 +371,13 @@ namespace Civil3D_commands.AssociativeBreaks
                 {
                     foreach (BaselineRegion r in bl.BaselineRegions)
                     {
-                        if (r.RegionGUID != regionId) continue;
+                        if (!regionIds.Contains(r.RegionGUID)) continue;
                         r.AssemblyId = assemblyId;
-                        done = true;
-                        break;
+                        count++;
                     }
                 }
 
+                bool done = count > 0;
                 if (done)
                 {
                     Corridor corridor = _session.GetCorridor(tr, link);
@@ -378,8 +391,8 @@ namespace Civil3D_commands.AssociativeBreaks
                 tr.Commit();
             }
 
-            if (done) _session.SaveLinks();
-            return done;
+            if (count > 0) _session.SaveLinks();
+            return count;
         }
 
         /// <summary>
