@@ -161,8 +161,8 @@ Public Class TW1_Typical
         paramsDouble.Add("Уклон дренажной трубы", dPipeSlope)
         paramsDouble.Add("Шаг дренажных выпусков", dPipeStep)
         paramsDouble.Add("Диаметр дренажной трубы", dPipeDiametr)
-        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         ReinfZones.AddInputParams(corridorState, dGridWidthDefault) ' разная глубина армирования
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
 
     Protected Overrides Sub GetOutputParametersImplement(ByVal corridorState As CorridorState)
@@ -657,6 +657,7 @@ Public Class TW1_Typical
         param = paramsLong.Add("Кол-во RE540", RE540_count)
         param = paramsLong.Add("Кол-во RE520", RE520_count)
         param = paramsString.Add("Имя участка", oSubAsName)
+        ReinfZones.AddDrawParams(corridorState, oGridWidth) ' разная глубина армирования: параметры живут, только если Draw их добавляет
         SaLoc.NameParams(corridorState)
         param = paramsDouble.Add("BlocksDeltaH", dH)
         param = paramsDouble.Add("BlockLength", dL)

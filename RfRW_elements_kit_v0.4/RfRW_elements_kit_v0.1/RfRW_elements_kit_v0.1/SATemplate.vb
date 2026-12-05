@@ -73,9 +73,11 @@ Public MustInherit Class SATemplate
             corridorState = CivilApplication.ActiveDocument.CorridorState
 
             GetInputParametersImplement(corridorState)
+            SaTrace.Params(Me.GetType().Name, corridorState)
 
             trans.Commit()
         Catch e As System.Exception
+            SaTrace.Write(Me.GetType().Name & " GetInputParameters FAILED: " & e.ToString())
             Utilities.RecordError(corridorState, e)
             If trans IsNot Nothing Then trans.Abort()
         Finally
@@ -116,6 +118,7 @@ Public MustInherit Class SATemplate
 
             DrawImplement(corridorState)
         Catch e As System.Exception
+            SaTrace.Write(Me.GetType().Name & " Draw FAILED: " & e.ToString())
             Utilities.RecordError(corridorState, e)
         End Try
     End Sub

@@ -88,8 +88,8 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа минимальная", dDrenWidth)
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
-        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         ReinfZones.AddInputParams(corridorState, WidthDefault) ' разная глубина армирования
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     'при необходимости добавляем выходные параметры
     Protected Overrides Sub GetOutputParametersImplement(corridorState As CorridorState)
@@ -428,6 +428,7 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
         paramsDouble.Add("Заложение дренажных призм", dGravelSlopeDefault)
+        ReinfZones.AddDrawParams(corridorState, gridWidth) ' разная глубина армирования: параметры живут, только если Draw их добавляет
         SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     'метод для создания точек вставки слоев

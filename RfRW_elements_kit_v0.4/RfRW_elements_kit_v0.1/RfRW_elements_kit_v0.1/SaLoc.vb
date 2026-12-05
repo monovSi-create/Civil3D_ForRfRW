@@ -89,6 +89,15 @@ Public NotInheritable Class SaLoc
     ''' </summary>
     Public Shared Sub NameParams(corridorState As CorridorState)
         If corridorState Is Nothing Then Return
+        Try
+            NameParamsCore(corridorState)
+        Catch e As System.Exception
+            ' Подписи — косметика: из-за них подсборка не должна терять параметры и геометрию.
+            SaTrace.Write("NameParams failed: " & e.ToString())
+        End Try
+    End Sub
+
+    Private Shared Sub NameParamsCore(corridorState As CorridorState)
         For Each p As ParamDouble In corridorState.ParamsDouble
             If Renamable(p.Key, p.DisplayName) Then p.DisplayName = T(p.Key)
         Next

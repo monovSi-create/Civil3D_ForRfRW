@@ -174,8 +174,8 @@ Public Class MB1_Typical
         paramsLong.Add("Кол-во нижних рядов блоков двойного армирования", dDualReinfCount)
         paramsLong.Add("Кол-во верхних рядов блоков двойного армирования", dDualReinfCount)
         paramsBool.Add("Выпуск герешетки из середины блока (выше двойного геоармирования)", dDualReinfAbove)
-        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         ReinfZones.AddInputParams(corridorState, dGridWidthDefault) ' разная глубина армирования
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
 
     Protected Overrides Sub GetOutputParametersImplement(ByVal corridorState As CorridorState)
@@ -739,6 +739,7 @@ Public Class MB1_Typical
         param = paramsLong.Add("Кол-во нижних рядов блоков двойного армирования", odualRCountLow)
         param = paramsLong.Add("Кол-во верхних рядов блоков двойного армирования", odualRCountUp)
         param = paramsBool.Add("Выпуск герешетки из середины блока (выше двойного геоармирования)", odualRtoMiddle)
+        ReinfZones.AddDrawParams(corridorState, oGridWidth) ' разная глубина армирования: параметры живут, только если Draw их добавляет
         SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         'param = paramsLong.Add("BlocksAboveGrid", bAboveGrid)
         'param = paramsLong.Add("bCount", blockCount)

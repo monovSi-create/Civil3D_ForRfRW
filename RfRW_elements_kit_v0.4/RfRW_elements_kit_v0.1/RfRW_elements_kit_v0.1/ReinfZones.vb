@@ -59,6 +59,40 @@ Public NotInheritable Class ReinfZones
     End Sub
 
     ''' <summary>
+    ''' Объявить параметры зон в конце DrawImplement, рядом с остальными «param = params*.Add(...)».
+    ''' Civil 3D берёт список параметров подсборки из Draw, а не из GetInputParameters (проверено
+    ''' 5 декабря 2026: при вставке с палитры GetInputParameters не вызывался ни разу), поэтому без
+    ''' этого вызова параметров зон в свойствах нет. Значения - текущие, нет - по умолчанию.
+    ''' </summary>
+    Public Shared Sub AddDrawParams(corridorState As CorridorState, defaultLength As Double)
+        Dim enabled As Boolean = False
+        Try
+            enabled = corridorState.ParamsBool.Value(PEnabled)
+        Catch
+        End Try
+        Dim b As ParamBool = corridorState.ParamsBool.Add(PEnabled, enabled)
+        b.DisplayName = SaLoc.T(PEnabled)
+        Dim l As ParamLong = corridorState.ParamsLong.Add(PRows1, ReadLong(corridorState, PRows1, Rows1Default))
+        l.DisplayName = SaLoc.T(PRows1)
+        Dim d As ParamDouble = corridorState.ParamsDouble.Add(PLen1, ReadDouble(corridorState, PLen1, defaultLength))
+        d.DisplayName = SaLoc.T(PLen1)
+        l = corridorState.ParamsLong.Add(PRows2, ReadLong(corridorState, PRows2, Rows2Default))
+        l.DisplayName = SaLoc.T(PRows2)
+        d = corridorState.ParamsDouble.Add(PLen2, ReadDouble(corridorState, PLen2, defaultLength))
+        d.DisplayName = SaLoc.T(PLen2)
+        d = corridorState.ParamsDouble.Add(PLen3, ReadDouble(corridorState, PLen3, defaultLength))
+        d.DisplayName = SaLoc.T(PLen3)
+    End Sub
+
+    Private Shared Function ReadDouble(cs As CorridorState, key As String, fallback As Double) As Double
+        Try
+            Return cs.ParamsDouble.Value(key)
+        Catch
+            Return fallback
+        End Try
+    End Function
+
+    ''' <summary>
     ''' Прочитать зоны (в Draw, после проверки общей длины). Длина зоны меньше minLength — ошибка
     ''' коридора и общая длина вместо неё; в чертежах до этой функции параметров нет — тогда выключено.
     ''' </summary>
