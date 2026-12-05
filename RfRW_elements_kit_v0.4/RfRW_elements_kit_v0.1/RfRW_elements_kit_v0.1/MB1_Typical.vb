@@ -106,18 +106,18 @@ Public Class MB1_Typical
         Dim ParamLong As ParamLong
 
         ParamLong = paramsLong.Add("DesignProf", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Проектный профиль"
+        ParamLong.DisplayName = SaLoc.T("Проектный профиль")
 
         ParamLong = paramsLong.Add("Граница засыпки", ParamLogicalNameType.OffsetTarget)
-        ParamLong.DisplayName = "Граница засыпки"
+        ParamLong.DisplayName = SaLoc.T("Граница засыпки")
 
         ParamLong = paramsLong.Add("blocksTop", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Профиль облицовочных блоков"
+        ParamLong.DisplayName = SaLoc.T("Профиль облицовочных блоков")
 
         ParamLong = paramsLong.Add("BackProf", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Профиль тыльной стороны"
+        ParamLong.DisplayName = SaLoc.T("Профиль тыльной стороны")
         ParamLong = paramsLong.Add("FrontProf", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Профиль лицевой стороны"
+        ParamLong.DisplayName = SaLoc.T("Профиль лицевой стороны")
 
     End Sub
     Protected Overrides Sub GetInputParametersImplement(ByVal corridorState As CorridorState)
@@ -153,7 +153,7 @@ Public Class MB1_Typical
         paramsLong.Add("Кол-во RE560", dRE560_countDefault)
         paramsLong.Add("Кол-во RE540", dRE540_countDefault)
         paramsLong.Add("Кол-во RE520", dRE520_countDefault)
-        paramsString.Add("Имя участка", dSubAsNameDefault)
+        paramsString.Add("Имя участка", SaLoc.T(dSubAsNameDefault))
         'paramsLong.Add("bCount", dBlocksCount)
         'paramsDouble.Add("bHeight", dBlockH)
         'paramsLong.Add("BlocksAboveGrid", blocksAboveGrid)
@@ -174,6 +174,7 @@ Public Class MB1_Typical
         paramsLong.Add("Кол-во нижних рядов блоков двойного армирования", dDualReinfCount)
         paramsLong.Add("Кол-во верхних рядов блоков двойного армирования", dDualReinfCount)
         paramsBool.Add("Выпуск герешетки из середины блока (выше двойного геоармирования)", dDualReinfAbove)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         ReinfZones.AddInputParams(corridorState, dGridWidthDefault) ' разная глубина армирования
     End Sub
 
@@ -322,7 +323,7 @@ Public Class MB1_Typical
         Try
             oSubAsName = paramsString.Value("Имя участка")
         Catch
-            oSubAsName = dSubAsNameDefault
+            oSubAsName = SaLoc.T(dSubAsNameDefault)
         End Try
         '----------------------------------------
         'Dim bAboveGrid As Integer
@@ -444,12 +445,12 @@ Public Class MB1_Typical
 #End Region
         ' Check user input
         If oGridWidth < 3 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, "Длина георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, SaLoc.T("Длина георешеток"), "Geogrid")
             oGridWidth = dGridWidthDefault
         End If
 
         If gStep <= 0 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Шаг георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, SaLoc.T("Шаг георешеток"), "Geogrid")
             gStep = dLayerStepDefault
         End If
 
@@ -533,7 +534,7 @@ Public Class MB1_Typical
                     hasWallOffsetTarget = True
                     dWallWidthOffset = soilOffset - oOrigin.Offset
                 Catch
-                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Граница засыпки", "RetainWallHorizontal")
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, SaLoc.T("Граница засыпки"), "RetainWallHorizontal")
                 End Try
             End If
             'Dim startStep As Boolean
@@ -589,7 +590,7 @@ Public Class MB1_Typical
                         Dim dif As Integer = Math.Abs((_blocksCount * dBlockHeight - (afterStep - oOrigin.Elevation)) * 1000 \ (dBlockHeight * 1000)) + 1
                         _blocksCount -= dif
                     Else
-                        Throw New Exception("что-то неладное")
+                        Throw New Exception(SaLoc.T("что-то неладное"))
                     End If
 
                 End If
@@ -738,6 +739,7 @@ Public Class MB1_Typical
         param = paramsLong.Add("Кол-во нижних рядов блоков двойного армирования", odualRCountLow)
         param = paramsLong.Add("Кол-во верхних рядов блоков двойного армирования", odualRCountUp)
         param = paramsBool.Add("Выпуск герешетки из середины блока (выше двойного геоармирования)", odualRtoMiddle)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         'param = paramsLong.Add("BlocksAboveGrid", bAboveGrid)
         'param = paramsLong.Add("bCount", blockCount)
         'param = paramsDouble.Add("bHeight", blockHeight)
@@ -795,14 +797,14 @@ Public Class MB1_Typical
             layers = blocksCount + dualReinfCountLow + (blocksCount - (allLayers - dualReinfCountUp * 2 - dualReinfCountLow))
         End If
 
-        Dim geotextileName As String = "Геотекстиль"
-        Dim soilName As String = "Дренирующий грунт"
-        Dim drenageName As String = "Щебень дренажной призмы"
-        Dim gridNameRE520 As String = "Георешетка RE520"
-        Dim gridNameRE540 As String = "Георешетка RE540"
-        Dim gridNameRE560 As String = "Георешетка RE560"
-        Dim gridNameRE570 As String = "Георешетка RE570"
-        Dim gridNameRE580 As String = "Георешетка RE580"
+        Dim geotextileName As String = SaLoc.T("Геотекстиль")
+        Dim soilName As String = SaLoc.T("Дренирующий грунт")
+        Dim drenageName As String = SaLoc.T("Щебень дренажной призмы")
+        Dim gridNameRE520 As String = SaLoc.T("Георешетка RE520")
+        Dim gridNameRE540 As String = SaLoc.T("Георешетка RE540")
+        Dim gridNameRE560 As String = SaLoc.T("Георешетка RE560")
+        Dim gridNameRE570 As String = SaLoc.T("Георешетка RE570")
+        Dim gridNameRE580 As String = SaLoc.T("Георешетка RE580")
 
         Dim isLast As Boolean = False
         Dim isDrenLayers As Boolean = False
@@ -943,10 +945,10 @@ Public Class MB1_Typical
         Dim gridPoint2 As Point
         Dim gridLink As Link
 
-        Dim gridF As String = linkName + "_лицевая"
+        Dim gridF As String = linkName + SaLoc.T("_лицевая")
 
         gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen(gridF, level))
-        gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth * flipValue, pointToInsert.Elevation, linkName + "_тыльная")
+        gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth * flipValue, pointToInsert.Elevation, linkName + SaLoc.T("_тыльная"))
         gridLink = geogridLinks.Add(gridPoint1, gridPoint2, Qty(linkName, level))
 
     End Sub
@@ -1042,7 +1044,7 @@ Public Class MB1_Typical
         sandLink1 = sandLinks.Add(sandPoint1, sandPoint2, soilName)
         sandLink2 = sandLinks.Add(sandPoint2, sandPoint3, "")
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
-        sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "Низ дренирующего грунта")
+        sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, SaLoc.T("Низ дренирующего грунта"))
         ' создание заполнения контура песка
         sandShape1 = sandShapes.Add(sandLink1, sandLink2, sandLink3, sandLink4, Qty(soilName, 1))
     End Sub
@@ -1322,9 +1324,9 @@ Public Class MB1_Typical
         Dim drenageShapes As ShapeCollection = corridorState.Shapes
         'имена точек щебня
         Dim drPointName1 As String = "" ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 1
-        Dim drPointName2 As String = "Пристеночный дренаж верх по лицевой грани" ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 2
-        Dim drPointName3 As String = "Пристеночный дренаж верх по засыпке" ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 3
-        Dim drPointName4 As String = "Пристеночный дренаж низ по засыпке" ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 4
+        Dim drPointName2 As String = SaLoc.T("Пристеночный дренаж верх по лицевой грани") ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 2
+        Dim drPointName3 As String = SaLoc.T("Пристеночный дренаж верх по засыпке") ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 3
+        Dim drPointName4 As String = SaLoc.T("Пристеночный дренаж низ по засыпке") ' subAsName & "_" & CStr(layerCounter) & "_" & "gravel" & 4
         'строим слой по точкам
         Dim drPoint1 = drenagePoints.Add(pointToInsert.Offset, pointToInsert.Elevation, drPointName1)
         Dim drPoint2 = drenagePoints.Add(drPoint1.Offset, drPoint1.Elevation + lastHeight, drPointName2)
@@ -1335,7 +1337,7 @@ Public Class MB1_Typical
         'Dim drLinkName2 As String = subAsName & "_" & CStr(layerCounter) & "_" & "Drenagelayer"
         'create links of gravel layer
         Dim drLink1 = drenageLinks.Add(drPoint1, drPoint2, drenageName)
-        Dim drLink2 = drenageLinks.Add(drPoint2, drPoint3, "Верх дренажа")
+        Dim drLink2 = drenageLinks.Add(drPoint2, drPoint3, SaLoc.T("Верх дренажа"))
         Dim drLink3 = drenageLinks.Add(drPoint3, drPoint4, drenageName)
         Dim drLink4 = drenageLinks.Add(drPoint1, drPoint4, drenageName)
         'create shape for gravel layer
@@ -1362,8 +1364,8 @@ Public Class MB1_Typical
         Dim sandShape As Shape
         'имена точек при построении сечения
         Dim sandPointName1 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 1
-        Dim sandPointName2 As String = "Засыпка по лицевой стороне" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 2
-        Dim sandPointName3 As String = "Засыпка по тыльной стороне" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 3
+        Dim sandPointName2 As String = SaLoc.T("Засыпка по лицевой стороне") 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 2
+        Dim sandPointName3 As String = SaLoc.T("Засыпка по тыльной стороне") 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 3
         Dim sandPointName4 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 4
         'имена связей при построении сечения
         ' Dim sandLinkName1 As String = subAsName & "_" & CStr(layerCounter) & "_" & "sandUpBase"
@@ -1388,7 +1390,7 @@ Public Class MB1_Typical
         End If
         'создание линий контура песка
         sandLink1 = sandLinks.Add(sandPoint1, sandPoint2, "")
-        sandLink2 = sandLinks.Add(sandPoint2, sandPoint3, "Верх дренирующего грунта")
+        sandLink2 = sandLinks.Add(sandPoint2, sandPoint3, SaLoc.T("Верх дренирующего грунта"))
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
@@ -1475,8 +1477,8 @@ Public Class MB1_Typical
         Dim sandShape1 As Shape
         'имена точек при построении сечения
         Dim sandPointName1 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 1
-        Dim sandPointName2 As String = "Засыпка по лицевой стороне" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 2
-        Dim sandPointName3 As String = "Засыпка по тыльной стороне" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 3
+        Dim sandPointName2 As String = SaLoc.T("Засыпка по лицевой стороне") 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 2
+        Dim sandPointName3 As String = SaLoc.T("Засыпка по тыльной стороне") 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 3
         Dim sandPointName4 As String = "" 'subAsName & "_" & CStr(layerCounter) & "_" & "sandBase" & 4
         'создание точек контура песка
         sandPoint1 = sandPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, sandPointName1)
@@ -1499,7 +1501,7 @@ Public Class MB1_Typical
         End If
         'создание линий контура песка
         sandLink1 = sandLinks.Add(sandPoint1, sandPoint2, soilName)
-        sandLink2 = sandLinks.Add(sandPoint2, sandPoint3, "Верх дренирующего грунта")
+        sandLink2 = sandLinks.Add(sandPoint2, sandPoint3, SaLoc.T("Верх дренирующего грунта"))
         sandLink3 = sandLinks.Add(sandPoint3, sandPoint4, soilName)
         sandLink4 = sandLinks.Add(sandPoint4, sandPoint1, "")
         ' создание заполнения контура песка
@@ -1552,7 +1554,7 @@ Public Class MB1_Typical
         Dim oPipeElev As Double
         oPipeElev = Math.Abs(tH - dH) + pipeDiam / 2
 
-        axisPoint = dPointCollection.Add(insertPoint.Offset + (pipeDiam / 2 + 0.05) * flip, insertPoint.Elevation + oPipeElev, Qty("Ось дренажной трубы", level))
+        axisPoint = dPointCollection.Add(insertPoint.Offset + (pipeDiam / 2 + 0.05) * flip, insertPoint.Elevation + oPipeElev, Qty(SaLoc.T("Ось дренажной трубы"), level))
 
     End Sub
     Private Sub createPipe(ByVal corridorState As CorridorState, cPoint As Point, pDiam As Double)
@@ -1576,14 +1578,14 @@ Public Class MB1_Typical
                 P2 = pipePoints.Add(cPoint.Offset + Math.Cos(i + circleStep) * pDiam / 2, cPoint.Elevation + Math.Sin(i + circleStep) * pDiam / 2, "")
                 L1 = pipeLinks.Add(P1, P2, "")
             Else
-                P1 = pipePoints.Add(cPoint.Offset + Math.Cos(i) * pDiam / 2, cPoint.Elevation + Math.Sin(i) * pDiam / 2, "Низ дренажной трубы")
+                P1 = pipePoints.Add(cPoint.Offset + Math.Cos(i) * pDiam / 2, cPoint.Elevation + Math.Sin(i) * pDiam / 2, SaLoc.T("Низ дренажной трубы"))
                 P2 = pipePoints.Add(cPoint.Offset + Math.Cos(i + circleStep) * pDiam / 2, cPoint.Elevation + Math.Sin(i + circleStep) * pDiam / 2, "")
                 L1 = pipeLinks.Add(P1, P2, "")
             End If
             links.Add(L1)
             i += circleStep
         Loop
-        S1 = pipeShapes.Add(links.ToArray(), "Дренажная труба")
+        S1 = pipeShapes.Add(links.ToArray(), SaLoc.T("Дренажная труба"))
     End Sub
     Private Sub createGeomembrane(corridorState As CorridorState, ByVal insertPoint As PointInMem, pDiam As Double, drenageOffset As Double, layerHeight As Double, layerSlope As Double, flip As Double, Optional ByVal level As Integer = 0)
 
@@ -1592,7 +1594,7 @@ Public Class MB1_Typical
         Dim membraneLinks As LinkCollection
         membraneLinks = corridorState.Links
 
-        Dim membraneName As String = "Геомембрана"
+        Dim membraneName As String = SaLoc.T("Геомембрана")
 
         Dim P1 As Point
         Dim P2 As Point
@@ -1653,8 +1655,8 @@ Public Class MB1_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "доп.сечения дренажной трубы " + baseline.Name
-                            If info.Description = description Then
+                            Dim description = SaLoc.T("доп.сечения дренажной трубы ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -1665,7 +1667,7 @@ Public Class MB1_Typical
                         Dim diff = sectionsToAdd.Except(assemblyStations)
                         For Each station In diff
                             Try
-                                reg.AddStation(station, "доп.сечения дренажной трубы " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("доп.сечения дренажной трубы ") + baseline.Name)
                             Catch
 
                             End Try
@@ -1779,7 +1781,7 @@ Public Class MB1_Typical
 
         ' --- 3. Запись в коридор с защитой от эха ---
         Dim corridor As Corridor = tm.GetObject(corridorState.CurrentCorridorId, OpenMode.ForWrite)
-        Dim descSoil As String = "скачок засыпки "
+        Dim descSoil As String = SaLoc.T("скачок засыпки ")
 
         For Each b As Baseline In corridor.Baselines
             If corridorState.CurrentProfileId <> b.ProfileId Then Continue For
@@ -1793,7 +1795,7 @@ Public Class MB1_Typical
 
                 Dim existingSoil As New List(Of Double)
                 For Each info In infos
-                    If info.Description = descSoil & b.Name Then existingSoil.Add(Math.Round(info.Station, 4))
+                    If SaLoc.Cur(info.Description) = descSoil & b.Name Then existingSoil.Add(Math.Round(info.Station, 4))
                 Next
                 existingSoil.Sort()
 
@@ -1808,7 +1810,7 @@ Public Class MB1_Typical
                 If identical Then Continue For
 
                 For Each info In infos
-                    If info.Description = descSoil & b.Name Then reg.DeleteStation(info.Station)
+                    If SaLoc.Cur(info.Description) = descSoil & b.Name Then reg.DeleteStation(info.Station)
                 Next
 
                 Dim existingAll As New HashSet(Of Double)(reg.AppliedAssemblies.Stations)
@@ -1877,9 +1879,9 @@ Public Class MB1_Typical
         Dim blockLinks As LinkCollection = corridorState.Links
         Dim blockShapes As ShapeCollection = corridorState.Shapes
 
-        Dim blockName As String = "Облицовочный блок МБ1"
-        Dim blockF As String = "Лицевая грань облицовочного блока"
-        Dim blockT As String = "Верхняя грань облицовочного блока"
+        Dim blockName As String = SaLoc.T("Облицовочный блок МБ1")
+        Dim blockF As String = SaLoc.T("Лицевая грань облицовочного блока")
+        Dim blockT As String = SaLoc.T("Верхняя грань облицовочного блока")
 
         Dim blockPoint1 As Point
         Dim blockPoint2 As Point
@@ -1905,7 +1907,7 @@ Public Class MB1_Typical
 
         Dim blockShape1 As Autodesk.Civil.DatabaseServices.Shape
 
-        blockPoint1 = blockPoints.Add(addPoint.Offset + (cutL1 + baseL2) * flip, addPoint.Elevation, "Точка раскладки облицовочных блоков")
+        blockPoint1 = blockPoints.Add(addPoint.Offset + (cutL1 + baseL2) * flip, addPoint.Elevation, SaLoc.T("Точка раскладки облицовочных блоков"))
         blockPoint2 = blockPoints.Add(blockPoint1.Offset - baseL2 * flip, blockPoint1.Elevation, "")
         blockPoint3 = blockPoints.Add(blockPoint2.Offset - cutL1 * flip, blockPoint2.Elevation + cutL1, "")
         blockPoint4 = blockPoints.Add(blockPoint3.Offset, blockPoint3.Elevation + faceHeight, "")
@@ -1946,14 +1948,14 @@ Public Class MB1_Typical
         Dim levelLinks As LinkCollection = corridorState.Links
         Dim levelShapes As ShapeCollection = corridorState.Shapes
 
-        Dim levTopName As String = "Выравнивающая лента"
+        Dim levTopName As String = SaLoc.T("Выравнивающая лента")
 
         If topPoint.Elevation < lowPoint.Elevation Then
             topPoint.Elevation = lowPoint.Elevation
         End If
 
-        Dim levPoint1 = levelPoints.Add(lowPoint.Offset, lowPoint.Elevation, "Низ выравнивающего слоя")
-        Dim levPoint2 = levelPoints.Add(topPoint.Offset, topPoint.Elevation, "Верх выравнивающего слоя")
+        Dim levPoint1 = levelPoints.Add(lowPoint.Offset, lowPoint.Elevation, SaLoc.T("Низ выравнивающего слоя"))
+        Dim levPoint2 = levelPoints.Add(topPoint.Offset, topPoint.Elevation, SaLoc.T("Верх выравнивающего слоя"))
         Dim levPoint3 = levelPoints.Add(levPoint2.Offset + (baseL1 + baseL2 + toothL1) * flip, levPoint2.Elevation, "")
         Dim levPoint4 = levelPoints.Add(levPoint1.Offset + baseL2 * flip, levPoint1.Elevation, "")
         Dim levPoint5 = levelPoints.Add(levPoint4.Offset + toothL1 * flip, levPoint4.Elevation - toothH1, "")
@@ -2075,9 +2077,9 @@ Public Class MB1_Typical
                         ' Очищаем старые сечения облицовки
                         Dim settings = reg.AppliedAssemblySetting
                         For Each info In settings.AdditionalAppliedAssemblies
-                            Dim d1 = "доп.сечения облицовочных блоков " & b.Name
-                            Dim d2 = "скачок облицовки " & b.Name
-                            If info.Description = d1 OrElse info.Description = d2 Then
+                            Dim d1 = SaLoc.T("доп.сечения облицовочных блоков ") & b.Name
+                            Dim d2 = SaLoc.T("скачок облицовки ") & b.Name
+                            If SaLoc.Cur(info.Description) = d1 OrElse SaLoc.Cur(info.Description) = d2 Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -2086,13 +2088,13 @@ Public Class MB1_Typical
                         Dim existingStations As Double() = reg.AppliedAssemblies.Stations
                         For Each st As Double In sectionsToAdd.Except(existingStations)
                             Try
-                                reg.AddStation(st, "доп.сечения облицовочных блоков " & b.Name)
+                                reg.AddStation(st, SaLoc.T("доп.сечения облицовочных блоков ") & b.Name)
                             Catch
                             End Try
                         Next
                         For Each st As Double In sectionsToAddStep.Except(existingStations)
                             Try
-                                reg.AddStation(st, "скачок облицовки " & b.Name)
+                                reg.AddStation(st, SaLoc.T("скачок облицовки ") & b.Name)
                             Catch
                             End Try
                         Next
@@ -2123,8 +2125,8 @@ Public Class MB1_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "скачок облицовки " + baseline.Name
-                            If info.Description = description And stationCurr = info.Station Then
+                            Dim description = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description And stationCurr = info.Station Then
                                 result = True
                             End If
                         Next
@@ -2192,8 +2194,8 @@ Public Class MB1_Typical
 
         ' --- Записываем в коридор только при реальном изменении (защита от эха) ---
         Dim corridor As Corridor = tm.GetObject(corridorState.CurrentCorridorId, OpenMode.ForWrite)
-        Dim descMain As String = "доп.сечения облицовочных блоков "
-        Dim descStep As String = "скачок облицовки "
+        Dim descMain As String = SaLoc.T("доп.сечения облицовочных блоков ")
+        Dim descStep As String = SaLoc.T("скачок облицовки ")
 
         For Each b As Baseline In corridor.Baselines
             If corridorState.CurrentProfileId <> b.ProfileId Then Continue For
@@ -2208,8 +2210,8 @@ Public Class MB1_Typical
                 ' Собираем уже существующие пикеты наших описаний
                 Dim existingProfile As New List(Of Double)
                 For Each info In infos
-                    If info.Description = descMain & b.Name OrElse
-                   info.Description = descStep & b.Name Then
+                    If SaLoc.Cur(info.Description) = descMain & b.Name OrElse
+                   SaLoc.Cur(info.Description) = descStep & b.Name Then
                         existingProfile.Add(Math.Round(info.Station, 4))
                     End If
                 Next
@@ -2229,8 +2231,8 @@ Public Class MB1_Typical
 
                 ' --- Удаляем устаревшие сечения ---
                 For Each info In infos
-                    If info.Description = descMain & b.Name OrElse
-                   info.Description = descStep & b.Name Then
+                    If SaLoc.Cur(info.Description) = descMain & b.Name OrElse
+                   SaLoc.Cur(info.Description) = descStep & b.Name Then
                         reg.DeleteStation(info.Station)
                     End If
                 Next
@@ -2273,8 +2275,8 @@ Public Class MB1_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "скачок облицовки " + baseline.Name
-                            If info.Description = description Then
+                            Dim description = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description Then
                                 firstStat = info.Station
                                 Exit For
                             End If
@@ -2300,12 +2302,12 @@ Public Class MB1_Typical
                                  hasGeotextileLower As Boolean,
                                  insertPoint As PointInMem,
                                  ByRef outputPoint As PointInMem)
-        Dim soilName As String = "Дренирующий грунт"
-        Dim concLeveling As String = "Цементная подготовка"
-        Dim foundationConcrete As String = "Бетон фундамента"
-        Dim gidro As String = "Гидроизоляция фундамента"
-        Dim geotextileName As String = "Геотекстиль"
-        Dim plenka As String = "Полиэтиленовая пленка"
+        Dim soilName As String = SaLoc.T("Дренирующий грунт")
+        Dim concLeveling As String = SaLoc.T("Цементная подготовка")
+        Dim foundationConcrete As String = SaLoc.T("Бетон фундамента")
+        Dim gidro As String = SaLoc.T("Гидроизоляция фундамента")
+        Dim geotextileName As String = SaLoc.T("Геотекстиль")
+        Dim plenka As String = SaLoc.T("Полиэтиленовая пленка")
         Dim a As Double = Math.Atan(toothL1 / toothH1)
 
         '---------------------------------------------------------
@@ -2382,7 +2384,7 @@ Public Class MB1_Typical
         foundatP5 = foundPoints.Add(foundatP4.Offset, foundatP4.Elevation + fHeight, "")
         foundatP6 = foundPoints.Add(foundatP1.Offset + toothL1 * flip, foundatP5.Elevation, "")
 
-        foundatP7 = foundPoints.Add(foundatP3.Offset + fWidth / 2 * flip, foundatP3.Elevation, QtyLen("Ось фундамента"))
+        foundatP7 = foundPoints.Add(foundatP3.Offset + fWidth / 2 * flip, foundatP3.Elevation, QtyLen(SaLoc.T("Ось фундамента")))
 
         Dim foundGidro As String() = {foundationConcrete, gidro}
 
@@ -2606,10 +2608,10 @@ Public Class MB1_Typical
         Dim currRegStart = corridorState.CurrentRegionStartStation
         Dim currRegEnd = corridorState.CurrentRegionEndStation
         Dim currStat = corridorState.CurrentStation
-        Dim gridName As String = "Триакс"
-        Dim solidName As String = "Щебень основания"
-        Dim pitName As String = "Котлован"
-        Dim slopeName As String = "Откосы"
+        Dim gridName As String = SaLoc.T("Триакс")
+        Dim solidName As String = SaLoc.T("Щебень основания")
+        Dim pitName As String = SaLoc.T("Котлован")
+        Dim slopeName As String = SaLoc.T("Откосы")
         If currStat >= currRegStart And currStat <= currRegStart + offset And startStep Then 'блок для первого варианта конструкции (в начале участка)
             Dim H = subHeight + fStep
             MaxSubBase(corridorState,
@@ -3109,8 +3111,8 @@ Public Class MB1_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "доп.сечения для ступеней матраса " + baseline.Name
-                            If info.Description = description Then
+                            Dim description = SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -3140,7 +3142,7 @@ Public Class MB1_Typical
                             Dim diff = startMidSt.Except(assemblyStations)
                             For Each station In diff
                                 Try
-                                    reg.AddStation(station, "доп.сечения для ступеней матраса " + baseline.Name)
+                                    reg.AddStation(station, SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name)
                                 Catch
 
                                 End Try
@@ -3171,7 +3173,7 @@ Public Class MB1_Typical
                             Dim diff = endMidSt.Except(assemblyStations)
                             For Each station In diff
                                 Try
-                                    reg.AddStation(station, "доп.сечения для ступеней матраса " + baseline.Name)
+                                    reg.AddStation(station, SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name)
                                 Catch
 
                                 End Try

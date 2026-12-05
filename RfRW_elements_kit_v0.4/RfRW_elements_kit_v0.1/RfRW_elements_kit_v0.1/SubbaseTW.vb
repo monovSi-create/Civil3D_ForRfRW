@@ -63,11 +63,12 @@ Public Class SubbaseTW
         'paramsDouble.Add("Ширина Фундамента", WidthDefaultF)
         'paramsDouble.Add("Высота Фундамента", HeightDefaultF)
         paramsDouble.Add("Наклон лицевой грани", dFaceAngleDefault)
-        paramsString.Add("Имя участка", dSubAsNameDefault)
+        paramsString.Add("Имя участка", SaLoc.T(dSubAsNameDefault))
         paramsDouble.Add("Перехлест геотекстиля", dGeotextileOverlapDefault)
         paramsDouble.Add("Шаг До Решетки", dGeogridElevDefault)
         'paramsDouble.Add("Толщина Облицовки", dFaceWidthDefault)
         paramsDouble.Add("Толщина Подготовки", dPrepHeight)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         'paramsDouble.Add("Толщина слоя", HeightDefault)
         'paramsDouble.Add("Шаг фундаментов", dFoundatStep)
         'paramsDouble.Add("Отступ от оси", dSlopeOffset)
@@ -84,7 +85,7 @@ Public Class SubbaseTW
         Dim ParamLong As ParamLong
 
         ParamLong = paramsLong.Add("Граница засыпки", ParamLogicalNameType.OffsetTarget)
-        ParamLong.DisplayName = "Граница щебеночной подготовки"
+        ParamLong.DisplayName = SaLoc.T("Граница щебеночной подготовки")
 
     End Sub
     Protected Overrides Sub DrawImplement(ByVal corridorState As CorridorState)
@@ -172,7 +173,7 @@ Public Class SubbaseTW
         Try
             oSubAsName = paramsString.Value("Имя участка")
         Catch
-            oSubAsName = dSubAsNameDefault
+            oSubAsName = SaLoc.T(dSubAsNameDefault)
         End Try
         '----------------------------------------
         Dim geotextileOverlap As Double
@@ -182,15 +183,15 @@ Public Class SubbaseTW
             geotextileOverlap = dGeotextileOverlapDefault
         End Try
 #End Region
-        Dim concLeveling As String = "Цементная подготовка"
-        Dim foundationConcrete As String = "Фундамент"
-        Dim soil As String = "Дренирующий грунт"
+        Dim concLeveling As String = SaLoc.T("Цементная подготовка")
+        Dim foundationConcrete As String = SaLoc.T("Фундамент")
+        Dim soil As String = SaLoc.T("Дренирующий грунт")
         Dim geotextile As String = "geotextile"
         Dim gidro As String = "gidroizolUp"
-        Dim gridName As String = "Триакс"
-        Dim solidName As String = "Щебень основания"
-        Dim pitName As String = "Котлован"
-        Dim slopeName As String = "Откосы"
+        Dim gridName As String = SaLoc.T("Триакс")
+        Dim solidName As String = SaLoc.T("Щебень основания")
+        Dim pitName As String = SaLoc.T("Котлован")
+        Dim slopeName As String = SaLoc.T("Откосы")
 
         Dim oOrigin As New PointInMem
         Dim oCurrentAlignmentId As ObjectId
@@ -218,7 +219,7 @@ Public Class SubbaseTW
                     hasWallOffsetTarget = True
                     dWallWidthOffset = soilOffset - oOrigin.Offset
                 Catch
-                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Граница засыпки", "RetainWallHorizontal")
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, SaLoc.T("Граница засыпки"), "RetainWallHorizontal")
                 End Try
             End If
 
@@ -240,6 +241,7 @@ Public Class SubbaseTW
         'param = paramsDouble.Add("Толщина Облицовки", faceWidth)
         param = paramsDouble.Add("Толщина Подготовки", prepHeight)
         param = paramsDouble.Add("Длина георешеток", oGridWidth)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
 
     'метод для создания фундаментного блока
@@ -315,7 +317,7 @@ Public Class SubbaseTW
         foundatP3 = foundPoints.Add(foundatP2.Offset, foundatP2.Elevation - fHeight, "")
         foundatP4 = foundPoints.Add(foundatP3.Offset - fWidth * flip, foundatP3.Elevation, "")
         foundatP5 = foundPoints.Add(foundatP4.Offset, foundatP4.Elevation + fHeight, "")
-        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - fHeight - prepHeight, QtyLen("Ось фундамента"))
+        foundatP6 = foundPoints.Add(foundatP1.Offset, foundatP1.Elevation - fHeight - prepHeight, QtyLen(SaLoc.T("Ось фундамента")))
 
         foundatLink1 = foundLinks.Add(foundatP2, foundatP3, "")
         foundatLink2 = foundLinks.Add(foundatP3, foundatP4, "")

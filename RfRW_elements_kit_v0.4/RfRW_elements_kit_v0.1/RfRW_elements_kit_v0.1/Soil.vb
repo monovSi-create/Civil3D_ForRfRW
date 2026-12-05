@@ -85,10 +85,10 @@ Public Class Soil
         Dim ParamLong As ParamLong
 
         ParamLong = paramsLong.Add("Проектный профиль", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Проектный профиль"
+        ParamLong.DisplayName = SaLoc.T("Проектный профиль")
 
         ParamLong = paramsLong.Add("Граница засыпки", ParamLogicalNameType.OffsetTarget)
-        ParamLong.DisplayName = "Граница засыпки"
+        ParamLong.DisplayName = SaLoc.T("Граница засыпки")
 
     End Sub
     Protected Overrides Sub GetInputParametersImplement(ByVal corridorState As CorridorState)
@@ -122,10 +122,11 @@ Public Class Soil
         paramsLong.Add("Кол-во RE560", dRE560_countDefault)
         paramsLong.Add("Кол-во RE540", dRE540_countDefault)
         paramsLong.Add("Кол-во RE520", dRE520_countDefault)
-        paramsString.Add("Имя участка", dSubAsNameDefault)
+        paramsString.Add("Имя участка", SaLoc.T(dSubAsNameDefault))
         paramsLong.Add("bCount", dBlocksCount)
         paramsDouble.Add("bHeight", dBlockH)
         paramsLong.Add("BlocksAboveGrid", blocksAboveGrid)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         'paramsDouble.Add("RE580_length", dRE580_lengthDefault)
         'paramsDouble.Add("RE570_length", dRE570_lengthDefault)
         'paramsDouble.Add("RE560_length", dRE560_lengthDefault)
@@ -282,7 +283,7 @@ Public Class Soil
         Try
             oSubAsName = paramsString.Value("Имя участка")
         Catch
-            oSubAsName = dSubAsNameDefault
+            oSubAsName = SaLoc.T(dSubAsNameDefault)
         End Try
         '----------------------------------------
         Dim bAboveGrid As Integer
@@ -308,12 +309,12 @@ Public Class Soil
 #End Region
         ' Check user input
         If oGridWidth < 3 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, "Длина георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, SaLoc.T("Длина георешеток"), "Geogrid")
             oGridWidth = dGridWidthDefault
         End If
 
         If gStep <= 0 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Шаг георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, SaLoc.T("Шаг георешеток"), "Geogrid")
             gStep = dLayerStepDefault
         End If
 
@@ -349,7 +350,7 @@ Public Class Soil
                     dWallHeightElevation = elevationTarget.GetElevation(oCurrentAlignmentId, corridorState.CurrentStation, side) - (oOrigin.Elevation)
                     hasWallHeightProfile = True
                 Catch
-                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Проектный профиль", "RetainWallVertical")
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, SaLoc.T("Проектный профиль"), "RetainWallVertical")
                 End Try
             End If
             'On Error GoTo ErrorHandler
@@ -374,7 +375,7 @@ Public Class Soil
                     hasWallOffsetTarget = True
                     dWallWidthOffset = soilOffset - oOrigin.Offset
                 Catch
-                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Граница засыпки", "RetainWallHorizontal")
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, SaLoc.T("Граница засыпки"), "RetainWallHorizontal")
                 End Try
             End If
             '--------------------------------
@@ -411,6 +412,7 @@ Public Class Soil
         param = paramsLong.Add("BlocksAboveGrid", bAboveGrid)
         param = paramsLong.Add("bCount", blockCount)
         param = paramsDouble.Add("bHeight", blockHeight)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
 
 
@@ -464,8 +466,8 @@ Public Class Soil
         End If
 
 
-        Dim soilName As String = " Дренирующий грунт"
-        Dim drenageName As String = " Щебень дренажной призмы"
+        Dim soilName As String = " " & SaLoc.T("Дренирующий грунт")
+        Dim drenageName As String = " " & SaLoc.T("Щебень дренажной призмы")
         Dim isLast As Boolean = False
         Dim isDrenLayers As Boolean = False
         Dim isFirst As Boolean = True
@@ -586,7 +588,7 @@ Public Class Soil
             End Try
             createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, wallWidth, verticalStep, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, isFirst, reminder)
         Else
-            Throw New Exception("какая-то лажа с верхними слоями армогрунта")
+            Throw New Exception(SaLoc.T("какая-то лажа с верхними слоями армогрунта"))
         End If
 
     End Sub

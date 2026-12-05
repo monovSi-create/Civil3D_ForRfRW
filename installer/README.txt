@@ -32,6 +32,17 @@ INSTALLATION (single user, no administrator rights needed)
   3. Start Civil 3D. The "MSE Wall" ribbon tab appears.
      If the tab is missing, type MSE_RIBBON on the command line.
 
+  The installer also sets up the wall SUBASSEMBLIES (Civil 3D 2024 only) for
+  every language of Civil 3D on the computer:
+     C:\ProgramData\Autodesk\C3D 2024\<language>\Imported Tools\
+         ReinforcementSoilRetainWalls
+  The assembly is the same everywhere: its parameter names, codes and messages
+  follow the language of the running Civil 3D. The catalog and the tool palette
+  are per language: "Стены MSE" in Russian Civil 3D, "MSE Walls" in the others.
+  A palette is added only for a language that has been started at least once;
+  otherwise start it and run Install.cmd again. If access to ProgramData is
+  denied, run Install.cmd as administrator.
+
   Manually: copy the MSE_Civil3D_Tools.bundle folder to
      %APPDATA%\Autodesk\ApplicationPlugins
   NETLOAD is not needed: Civil 3D loads the bundle by itself at startup.
@@ -41,7 +52,9 @@ UPDATING
 
 UNINSTALLING
   Uninstall.cmd (or delete the bundle folder). Data in drawings (markers, links,
-  facing) stays: without the plugin it is simply not processed.
+  facing) stays: without the plugin it is simply not processed. The subassembly
+  palette is removed, the subassemblies themselves stay in ProgramData: corridors
+  in drawings refer to them.
 
 IF SOMETHING DOES NOT WORK
   * Install.cmd says "bundle not found": it lists the folders it searched.

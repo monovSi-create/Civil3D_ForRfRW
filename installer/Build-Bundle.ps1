@@ -155,6 +155,35 @@ foreach ($t in $targets) {
         Copy-Item (Join-Path $sb "MseSa.Editor\bin\Release\$edTfm\*") $edDir -Recurse -Force
         Get-ChildItem $edDir -Filter *.pdb | Remove-Item -Force
     }
+
+    # Элементы конструкции (VB-подсборки): одна DLL на все языки - язык подписей и кодов она
+    # выбирает сама по запущенной Civil 3D (SaLoc). Языковые только каталоги: Catalog\ru и
+    # Catalog\en. Install-MseTools раскладывает их по папкам языков Civil 3D. Проект под .NET
+    # Framework 4.8, поэтому только для 2024; для 2025-2026 нужна отдельная сборка под .NET 8.
+    if ($t.Kind -eq 'net48') {
+        $kitDir = Join-Path $root 'RfRW_elements_kit_v0.4\RfRW_elements_kit_v0.1'
+        $kitProj = Join-Path $kitDir 'RfRW_elements_kit_v0.1\RfRW_elements_kit_v0.1.vbproj'
+        if (Test-Path $kitProj) {
+            Step "build subassemblies for $($t.Year)"
+            $env:AcadDir = $dir
+            try {
+                & (Find-MSBuild) $kitProj /t:Rebuild /p:Configuration=Release /nologo /v:minimal /clp:ErrorsOnly | Out-Host
+                if ($LASTEXITCODE -ne 0) { throw "Subassembly build for $($t.Year) failed." }
+            }
+            finally { Remove-Item Env:\AcadDir -ErrorAction SilentlyContinue }
+            $saRoot = Join-Path $bundle 'Contents\Subassemblies'
+            $saDir = Join-Path $saRoot $t.Year
+            New-Item -ItemType Directory -Force $saDir | Out-Null
+            Copy-Item (Join-Path $kitDir 'RfRW_elements_kit_v0.1\bin\Release\RfRW_elements_kit_v0.1.dll') $saDir
+            foreach ($lang in 'ru', 'en') {
+                $catDst = Join-Path $saRoot "Catalog\$lang"
+                New-Item -ItemType Directory -Force $catDst | Out-Null
+                $catSrc = Join-Path $kitDir "Catalog\$lang\ReinforcementSoilRetainWalls.atc"
+                [xml](Get-Content $catSrc -Raw -Encoding UTF8) | Out-Null   # каталог обязан быть корректным XML
+                Copy-Item $catSrc $catDst
+            }
+        }
+    }
     $built += $t
 }
 

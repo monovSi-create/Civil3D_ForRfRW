@@ -77,6 +77,7 @@ Public Class SubBaseElement
         paramsDouble.Add("Шаг фундаментов", dFoundatStep)
         paramsDouble.Add("Отступ ступени вдоль оси", dStepOffset)
         paramsDouble.Add("Заложение откоса", dStepSlope)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     Protected Overrides Sub GetLogicalNamesImplement(ByVal corridorState As CorridorState)
         MyBase.GetLogicalNamesImplement(corridorState)
@@ -87,7 +88,7 @@ Public Class SubBaseElement
         Dim paramLong As ParamLong
         'paramLong = paramsLong.Add("Профиль дна котлована", ParamLogicalNameType.ElevationTarget)
         paramLong = paramsLong.Add("offsetTarget", ParamLogicalNameType.OffsetTarget)
-        paramLong.DisplayName = "Тыльная граница щебеночной подготовки"
+        paramLong.DisplayName = SaLoc.T("Тыльная граница щебеночной подготовки")
 
     End Sub
 
@@ -199,10 +200,10 @@ Public Class SubBaseElement
         Dim oCurrentAlignmentId As Autodesk.AutoCAD.DatabaseServices.ObjectId
         Utilities.GetAlignmentAndOrigin(corridorState, oCurrentAlignmentId, oOrigin)
 
-        Dim gridName As String = "Триакс"
-        Dim solidName As String = "Щебень основания"
-        Dim pitName As String = "Котлован"
-        Dim slopeName As String = "Откосы"
+        Dim gridName As String = SaLoc.T("Триакс")
+        Dim solidName As String = SaLoc.T("Щебень основания")
+        Dim pitName As String = SaLoc.T("Котлован")
+        Dim slopeName As String = SaLoc.T("Откосы")
         'Dim maxH = oGCount * oHeight + oFStep
         'Dim stepToLower = oHeight - (oGCount * oHeight - oFStep)
         Dim startStep As Boolean
@@ -299,6 +300,7 @@ Public Class SubBaseElement
         If Not param Is Nothing Then param.Access = ParamAccessType.InputAndOutput
 
         param = paramsDouble.Add("Заложение откоса", dStepSlope)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         If Not param Is Nothing Then param.Access = ParamAccessType.InputAndOutput
     End Sub
     Sub BaseSteps(corridorState As CorridorState, deltaHeight As Double, ByRef startStep As Boolean, ByRef endStep As Boolean, ByRef beforeRegName As String, ByRef afterRegName As String) 'метод для анализа необходимости ступеней
@@ -671,8 +673,8 @@ Public Class SubBaseElement
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "доп.сечения для ступеней матраса " + baseline.Name
-                            If info.Description = description Then
+                            Dim description = SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -702,7 +704,7 @@ Public Class SubBaseElement
                             Dim diff = startMidSt.Except(assemblyStations)
                             For Each station In diff
                                 Try
-                                    reg.AddStation(station, "доп.сечения для ступеней матраса " + baseline.Name)
+                                    reg.AddStation(station, SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name)
                                 Catch
 
                                 End Try
@@ -733,7 +735,7 @@ Public Class SubBaseElement
                             Dim diff = endMidSt.Except(assemblyStations)
                             For Each station In diff
                                 Try
-                                    reg.AddStation(station, "доп.сечения для ступеней матраса " + baseline.Name)
+                                    reg.AddStation(station, SaLoc.T("доп.сечения для ступеней матраса ") + baseline.Name)
                                 Catch
 
                                 End Try

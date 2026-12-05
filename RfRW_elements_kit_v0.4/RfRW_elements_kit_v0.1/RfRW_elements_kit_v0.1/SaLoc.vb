@@ -3,7 +3,7 @@ Imports System.Globalization
 Imports Autodesk.Civil.Runtime
 
 ''' <summary>
-''' Язык элементов конструкции TW1 (TW1_Typical, TW1_Soil, TW1_Typical_DownToUp): русский в русской
+''' Язык элементов конструкции из каталога (TW1, MB1, геопанель, облицовка, основание): русский в русской
 ''' Civil 3D, английский во всех остальных — по тем же правилам, что и интерфейс плагина (MseLoc).
 '''
 ''' Исходные строки в коде — русские, они же ключи таблицы. Переводятся только видимые тексты:
@@ -12,7 +12,9 @@ Imports Autodesk.Civil.Runtime
 ''' значения, а плагин — «Имя участка» и «Длина георешеток».
 '''
 ''' Определение языка: переменная окружения MSE_LANG (ru / en), затем язык самой программы
-''' (код языка в конце ключа реестра продукта — то же, что LOCALE), затем язык интерфейса Windows.
+''' (код языка в конце ключа реестра продукта: 419 — русская, 409 — английская), затем язык
+''' интерфейса Windows. Не LOCALE: та отдаёт региональные настройки Windows, а не язык программы.
+''' Одна и та же DLL ставится в папки обоих языков; различаются только каталоги (Catalog\*.atc).
 ''' </summary>
 Public NotInheritable Class SaLoc
 
@@ -88,22 +90,34 @@ Public NotInheritable Class SaLoc
     Public Shared Sub NameParams(corridorState As CorridorState)
         If corridorState Is Nothing Then Return
         For Each p As ParamDouble In corridorState.ParamsDouble
-            If En_.ContainsKey(p.Key) Then p.DisplayName = T(p.Key)
+            If Renamable(p.Key, p.DisplayName) Then p.DisplayName = T(p.Key)
         Next
         For Each p As ParamLong In corridorState.ParamsLong
-            If En_.ContainsKey(p.Key) Then p.DisplayName = T(p.Key)
+            If Renamable(p.Key, p.DisplayName) Then p.DisplayName = T(p.Key)
         Next
         For Each p As ParamString In corridorState.ParamsString
-            If En_.ContainsKey(p.Key) Then p.DisplayName = T(p.Key)
+            If Renamable(p.Key, p.DisplayName) Then p.DisplayName = T(p.Key)
+        Next
+        For Each p As ParamBool In corridorState.ParamsBool
+            If Renamable(p.Key, p.DisplayName) Then p.DisplayName = T(p.Key)
         Next
     End Sub
+
+    ' Подпись, заданную в коде отдельно от ключа (цель «Граница засыпки» с подписью «Граница
+    ' щебеночной подготовки»), не трогаем: меняем только пустую или совпадающую с ключом
+    ' на любом из двух языков.
+    Private Shared Function Renamable(key As String, displayName As String) As Boolean
+        If String.IsNullOrEmpty(key) OrElse Not En_.ContainsKey(key) Then Return False
+        Return String.IsNullOrEmpty(displayName) OrElse displayName = key OrElse displayName = En_(key)
+    End Function
 
     ''' <summary>Начала описаний дополнительных пикетов (за ними идёт имя базовой линии).</summary>
     Private Shared ReadOnly StationPrefixes As String() = {
         "доп.сечения дренажной трубы ",
         "доп.сечения облицовочных блоков ",
         "скачок облицовки ",
-        "скачок засыпки "
+        "скачок засыпки ",
+        "доп.сечения для ступеней матраса "
     }
 
     Private Shared ReadOnly En_ As New Dictionary(Of String, String) From {
@@ -178,7 +192,57 @@ Public NotInheritable Class SaLoc
         {"Не приняты доп. сечения засыпки: ", "Backfill extra stations rejected by the corridor: "},
         {" из ", " of "},
         {"что-то неладное", "Unexpected wall geometry"},
-        {"какая-то лажа с верхними слоями армогрунта", "Invalid geometry of the upper reinforced soil layers"}
+        {"какая-то лажа с верхними слоями армогрунта", "Invalid geometry of the upper reinforced soil layers"},
+        {"Блоков в шаблоне конструкции", "Blocks shown in the assembly"},
+        {"Облицовочный блок МБ1", "Facing block MB1"},
+        {"Лицевая грань облицовочного блока", "Facing block face"},
+        {"Верхняя грань облицовочного блока", "Facing block top"},
+        {"Точка раскладки облицовочных блоков", "Facing block layout point"},
+        {"лицевая_грань_облицовки", "Facing_face"},
+        {"ось_раскладки_блоков", "Block_layout_line"},
+        {"Профиль лицевой стороны", "Front face profile"},
+        {"Профиль облицовочных панелей", "Facing panel top profile"},
+        {"Облицовочная геопанель", "Facing geopanel"},
+        {"Верх облицовки", "Facing top"},
+        {"Выравнивающая лента", "Leveling pad strip"},
+        {"Верх дренажа", "Drainage top"},
+        {"Верх дренирующего грунта", "Free-draining backfill top"},
+        {"Дренирующий грунт верхний слой", "Free-draining backfill top layer"},
+        {"Засыпка по лицевой стороне", "Backfill at face side"},
+        {"Засыпка по тыльной стороне", "Backfill at back side"},
+        {"Пристеночный дренаж верх по лицевой грани", "Wall drainage top at face"},
+        {"Пристеночный дренаж верх по засыпке", "Wall drainage top at backfill"},
+        {"Пристеночный дренаж низ по засыпке", "Wall drainage bottom at backfill"},
+        {"Щебень выравнивающей призмы", "Leveling prism aggregate"},
+        {"Верх бермы", "Berm top"},
+        {"Низ бермы", "Berm bottom"},
+        {"Ширина дренажа минимальная", "Minimum drainage width"},
+        {"Ширина дренажа верхнего слоя", "Top layer drainage width"},
+        {"Отскок слоя", "Layer setback"},
+        {"Двойное геоармирование", "Double reinforcement"},
+        {"Двойное армирование", "Double reinforcement"},
+        {"Кол-во нижних рядов блоков двойного армирования", "Double reinforcement: bottom block courses"},
+        {"Кол-во верхних рядов блоков двойного армирования", "Double reinforcement: top block courses"},
+        {"Выпуск герешетки из середины блока (выше двойного геоармирования)", "Geogrid from block mid-height (above double reinforcement)"},
+        {"Граница щебеночной подготовки", "Crushed stone base limit"},
+        {"Тыльная граница щебеночной подготовки", "Crushed stone base back limit"},
+        {"Профиль дна котлована", "Excavation bottom profile"},
+        {"Геотекстиль в основании", "Geotextile under base"},
+        {"Высота щебеночного основания", "Crushed stone base thickness"},
+        {"Шаг До Решетки", "Height to geogrid"},
+        {"Толщина Облицовки", "Facing thickness"},
+        {"Перехлест Геотекстиля", "Geotextile overlap"},
+        {"Фундамент", "Foundation"},
+        {"Триакс", "Triax"},
+        {"Ширина призмы", "Prism width"},
+        {"Толщина слоя", "Layer thickness"},
+        {"Отступ от оси", "Offset from baseline"},
+        {"Насыпь/Выемка", "Fill/Cut"},
+        {"Количество слоев", "Number of layers"},
+        {"Шаг фундаментов", "Foundation step length"},
+        {"Отступ ступени вдоль оси", "Step offset along baseline"},
+        {"Заложение откоса", "Side slope ratio"},
+        {"доп.сечения для ступеней матраса ", "Mattress step extra stations "}
     }
 
 End Class

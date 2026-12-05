@@ -220,6 +220,7 @@ namespace Civil3D_commands
                 "geotextile",
                 "RE",
                 "Триакс",
+                "Triax",   // тот же код в английской Civil 3D (SaLoc в подсборках)
                 "gidroizol",
                 "geomembrane"
             };
@@ -304,7 +305,7 @@ namespace Civil3D_commands
                     }
                 }
                 //для триакс
-                else if(linkMaterial == "Триакс")
+                else if(linkMaterial == "Триакс" || linkMaterial == "Triax")
                 {
                     string lastPoint1 = "1";
                     string lastPoint2 = "2";

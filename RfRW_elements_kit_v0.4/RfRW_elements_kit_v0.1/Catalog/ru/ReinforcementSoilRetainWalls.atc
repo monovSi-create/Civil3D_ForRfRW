@@ -1,0 +1,307 @@
+
+<Category>
+  <ItemID idValue="{fe11476e-7332-437e-a212-aac2aa448796}" />
+  <Properties>
+    <ItemName>ReinforcementSoilRetainWalls</ItemName>
+    	<Images>
+      		<Image cx="93" cy="123" />
+    	</Images>
+  </Properties>
+  <CustomData />
+  <Source />
+  <Palettes />
+  <Packages />
+  <Tools>
+    <Tool>
+      <ItemID idValue="{431edda8-f4d2-4b94-9f19-39067240bc0e}" />
+      <Properties>
+        <ItemName>Облицовочный_блок_TW1</ItemName>
+        <Images>
+          <Image cx="64" cy="64" />
+        </Images>
+        <Help>
+          <HelpFile />
+          <HelpCommand />
+          <HelpData />
+        </Help>
+      </Properties>
+      <Source />
+      <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+      <Data>
+        <AeccDbSubassembly>
+          <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+          <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.FacingElementTW1</DotNetClass>
+          <Params>
+            <Side DataType="Long" DisplayName="Сторона" Description="Side of element">0<Enum><Left DisplayName="Left">1</Left><Right DisplayName="Right">0</Right></Enum></Side>
+            <AssemblyName DataType="String" DisplayName="Имя участка" Description=" ">"Участок"</AssemblyName>
+            <BlocksInLayout DataType="Long" DisplayName="Кол-во блоков в представлении" Description=" ">3</BlocksInLayout>
+            <BlocksDeltaH DataType="Double" DisplayName="Вертикальный зазор между блоками" Description=" ">0.002</BlocksDeltaH>
+            <BlockLength DataType="Double" DisplayName="Длина блока" Description=" ">0.4</BlockLength>
+          </Params>
+        </AeccDbSubassembly>
+        <Units>m</Units>
+      </Data>
+    </Tool>
+    <Tool>
+	<ItemID idValue="{c67313ce-c92a-44c8-bfb6-c7018869e320}" />
+      	<Properties>
+        	<ItemName>Облицовочный_блок_МБ1</ItemName>
+        	<Images>
+          		<Image cx="64" cy="64" />
+        	</Images>
+        	<Help>
+          	<HelpFile />
+          	<HelpCommand />
+          	<HelpData />
+        	</Help>
+        </Properties>
+        <Source />
+        <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+        <Data>
+          <AeccDbSubassembly>
+          	<GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+          	<DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.FacingElementMB</DotNetClass>
+          	<Params>
+            		
+          	</Params>
+          </AeccDbSubassembly>
+        <Units>m</Units>
+      </Data>
+    </Tool>
+    <Tool>
+    <ItemID idValue="{327b636e-c6cc-4117-887d-a9489a66f57d}" />
+      <Properties>
+        	<ItemName>Армогрунт</ItemName>
+        	<Images>
+          		<Image cx="64" cy="64" />
+        	</Images>
+        	<Help>
+          	<HelpFile />
+          	<HelpCommand />
+          	<HelpData />
+        	</Help>
+      </Properties>
+      <Source />
+      <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+      <Data>
+        <AeccDbSubassembly>
+          <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+          <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.Soil</DotNetClass>
+          <Params>
+            
+          </Params>
+        </AeccDbSubassembly>
+        <Units>m</Units>
+      </Data>
+    </Tool>
+	  <Tool>
+		  <ItemID idValue="{84ed8a3d-16b9-45fd-b715-88e364c61d6d}" />
+		  <Properties>
+			  <ItemName>Основание_под_TW1</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.SubbaseTW</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	   </Tool>
+		<Tool>
+		  <ItemID idValue="{f6ed9447-da70-4bcc-b902-b6631599c54a}" />
+		  <Properties>
+			  <ItemName>АГС_TW1_Армогрунт</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.TW1_Soil</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	   	</Tool>
+		<Tool>
+		  <ItemID idValue="{3d2899b0-812c-4ed3-a361-06519dab6a9f}" />
+		  <Properties>
+			  <ItemName>АГС_TW1_Типовая</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.TW1_Typical</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	   	</Tool>
+	  <Tool>
+		  <ItemID idValue="{05316f0e-002d-4fcc-8967-3a68b8b7f0f0}" />
+		  <Properties>
+			  <ItemName>АГС_МБ1_Армогрунт</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.MB1_Soil</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	  </Tool>
+	  <Tool>
+		  <ItemID idValue="{9f2aa64d-2de8-412a-89aa-52fe6ad3b4d9}" />
+		  <Properties>
+			  <ItemName>АГС_МБ1_Типовая</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.MB1_Typical</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	  </Tool>
+	  <Tool>
+		  <ItemID idValue="{d83f41f4-5b47-49c0-8b1f-6de253c88278}" />
+		  <Properties>
+			  <ItemName>Геоматрас_Плоский</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.SubBaseElement</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	  </Tool>
+	  <Tool>
+		  <ItemID idValue="{dec068b0-82ee-42b0-a4a8-99a02d06fbaf}" />
+		  <Properties>
+			  <ItemName>Геопанель_Типовая</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.GeoPanel_Typical</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	  </Tool>
+	  <Tool>
+		  <ItemID idValue="{9f6197c3-5bc0-41cf-a7a8-b8639fe07af7}" />
+		  <Properties>
+			  <ItemName>АГС_TW1_Типовая_построениеСнизуВверх</ItemName>
+			  <Images>
+				  <Image cx="64" cy="64" />
+			  </Images>
+			  <Help>
+				  <HelpFile />
+				  <HelpCommand />
+				  <HelpData />
+			  </Help>
+		  </Properties>
+		  <Source />
+		  <StockToolRef idValue="{7F55AAC0-0256-48D7-BFA5-914702663FDE}" />
+		  <Data>
+			  <AeccDbSubassembly>
+				  <GeometryGenerateMode>UseDotNet</GeometryGenerateMode>
+				  <DotNetClass Assembly=".\RfRW_elements_kit_v0.1.dll">RfRW_elements_kit_v0._1.TW1_Typical_DownToUp</DotNetClass>
+				  <Params>
+
+				  </Params>
+			  </AeccDbSubassembly>
+			  <Units>m</Units>
+		  </Data>
+	  </Tool>
+  </Tools>
+  <StockTools />
+</Category>

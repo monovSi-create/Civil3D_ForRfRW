@@ -42,11 +42,12 @@ Public Class FacingElementMB
         Dim oParam As IParam
         ' Add input parameters we used in this script
         oParam = paramsLong.Add(Utilities.Side, SideDefault)
-        oParam = paramsString.Add("Имя участка", dAssemblyNameDefault)
+        oParam = paramsString.Add("Имя участка", SaLoc.T(dAssemblyNameDefault))
         oParam = paramsLong.Add("BlocksInLayout", dBlocksInLayout)
-        If oParam IsNot Nothing Then oParam.DisplayName = "Блоков в шаблоне конструкции"
+        If oParam IsNot Nothing Then oParam.DisplayName = SaLoc.T("Блоков в шаблоне конструкции")
         oParam = paramsDouble.Add("BlocksDeltaH", deltaH)
         oParam = paramsDouble.Add("BlockLength", dBlockLength)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     Protected Overrides Sub GetLogicalNamesImplement(corridorState As CorridorState)
         MyBase.GetLogicalNamesImplement(corridorState)
@@ -57,10 +58,10 @@ Public Class FacingElementMB
         Dim ParamLong As ParamLong
 
         ParamLong = paramsLong.Add("Проектный профиль", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Проектный профиль"
+        ParamLong.DisplayName = SaLoc.T("Проектный профиль")
 
         ParamLong = paramsLong.Add("blocksTop", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Профиль облицовочных блоков"
+        ParamLong.DisplayName = SaLoc.T("Профиль облицовочных блоков")
     End Sub
     Protected Overrides Sub GetOutputParametersImplement(corridorState As CorridorState)
         MyBase.GetOutputParametersImplement(corridorState)
@@ -72,6 +73,7 @@ Public Class FacingElementMB
         oParam = paramsLong.Add("BlocksCount", _blocksCount)
         If oParam IsNot Nothing Then oParam.Access = ParamAccessType.Output
         oParam = paramsDouble.Add("BlockHeight", dBlockHeight)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         If oParam IsNot Nothing Then oParam.Access = ParamAccessType.Output
     End Sub
     Protected Overrides Sub DrawImplement(corridorState As CorridorState)
@@ -132,7 +134,7 @@ Public Class FacingElementMB
         Try
             oRegName = paramsString.Value("Имя участка")
         Catch
-            oRegName = dAssemblyNameDefault
+            oRegName = SaLoc.T(dAssemblyNameDefault)
         End Try
 #End Region
         'create block collection
@@ -180,7 +182,7 @@ Public Class FacingElementMB
                     dWallHeight = elevationTarget.GetElevation(oCurrentAlignmentId, corridorState.CurrentStation) - oOrigin.Elevation
                     hasWallHeightProfile = True
                 Catch
-                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Проектный профиль", "RetainWallVertical")
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, SaLoc.T("Проектный профиль"), "RetainWallVertical")
                 End Try
             End If
             'определяем профиль облицовочных блоков (если имеется)
@@ -238,7 +240,7 @@ Public Class FacingElementMB
                     ElseIf beforeStep > afterStep Then
                         _blocksCount -= 1
                     Else
-                        Throw New Exception("что-то неладное")
+                        Throw New Exception(SaLoc.T("что-то неладное"))
                     End If
                 End If
                 rows = _blocksCount
@@ -279,6 +281,7 @@ Public Class FacingElementMB
         paramsLong.Add("BlocksInLayout", blockLayers)
         paramsDouble.Add("BlocksDeltaH", dH)
         paramsDouble.Add("BlockLength", dL)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     'создание конструкции
     Public Sub createCladdingMB(ByVal corridorState As CorridorState, ByVal dWallHeight As Double, ByVal flipValue As Double, ByVal blockRows As Integer, ByVal blockVerticalStep As Double, ByVal delHeight As Double, ByVal levelingWidth As Double, ByVal origin As PointInMem, ByRef outputPoint As PointInMem)
@@ -372,12 +375,12 @@ Public Class FacingElementMB
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description1 = "доп.сечения облицовочных блоков " + baseline.Name
-                            If info.Description = description1 Then
+                            Dim description1 = SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description1 Then
                                 reg.DeleteStation(info.Station)
                             End If
-                            Dim description2 = "скачок облицовки " + baseline.Name
-                            If info.Description = description2 Then
+                            Dim description2 = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description2 Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -389,14 +392,14 @@ Public Class FacingElementMB
                         Dim diff2 = sectionsToAddStep.Except(assemblyStations)
                         For Each station In diff1
                             Try
-                                reg.AddStation(station, "доп.сечения облицовочных блоков " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name)
                             Catch
 
                             End Try
                         Next
                         For Each station In diff2
                             Try
-                                reg.AddStation(station, "скачок облицовки " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("скачок облицовки ") + baseline.Name)
                             Catch
 
                             End Try
@@ -412,9 +415,9 @@ Public Class FacingElementMB
         Dim blockLinks As LinkCollection = corridorState.Links
         Dim blockShapes As ShapeCollection = corridorState.Shapes
 
-        Dim blockName As String = "Облицовочный блок МБ1"
-        Dim blockF As String = "Лицевая грань облицовочного блока"
-        Dim blockT As String = "Верхняя грань облицовочного блока"
+        Dim blockName As String = SaLoc.T("Облицовочный блок МБ1")
+        Dim blockF As String = SaLoc.T("Лицевая грань облицовочного блока")
+        Dim blockT As String = SaLoc.T("Верхняя грань облицовочного блока")
 
         Dim blockPoint1 As Point
         Dim blockPoint2 As Point
@@ -440,7 +443,7 @@ Public Class FacingElementMB
 
         Dim blockShape1 As Autodesk.Civil.DatabaseServices.Shape
 
-        blockPoint1 = blockPoints.Add(addPoint.Offset + (cutL1 + baseL2) * flip, addPoint.Elevation, "Точка раскладки облицовочных блоков")
+        blockPoint1 = blockPoints.Add(addPoint.Offset + (cutL1 + baseL2) * flip, addPoint.Elevation, SaLoc.T("Точка раскладки облицовочных блоков"))
         blockPoint2 = blockPoints.Add(blockPoint1.Offset - baseL2 * flip, blockPoint1.Elevation, "")
         blockPoint3 = blockPoints.Add(blockPoint2.Offset - cutL1 * flip, blockPoint2.Elevation + cutL1, "")
         blockPoint4 = blockPoints.Add(blockPoint3.Offset, blockPoint3.Elevation + faceHeight, "")
@@ -482,14 +485,14 @@ Public Class FacingElementMB
         Dim levelLinks As LinkCollection = corridorState.Links
         Dim levelShapes As ShapeCollection = corridorState.Shapes
 
-        Dim levTopName As String = "Выравнивающая лента"
+        Dim levTopName As String = SaLoc.T("Выравнивающая лента")
 
         If topPoint.Elevation < lowPoint.Elevation Then
             topPoint.Elevation = lowPoint.Elevation
         End If
 
-        Dim levPoint1 = levelPoints.Add(lowPoint.Offset, lowPoint.Elevation, "Низ выравнивающего слоя")
-        Dim levPoint2 = levelPoints.Add(topPoint.Offset, topPoint.Elevation, "Верх выравнивающего слоя")
+        Dim levPoint1 = levelPoints.Add(lowPoint.Offset, lowPoint.Elevation, SaLoc.T("Низ выравнивающего слоя"))
+        Dim levPoint2 = levelPoints.Add(topPoint.Offset, topPoint.Elevation, SaLoc.T("Верх выравнивающего слоя"))
         Dim levPoint3 = levelPoints.Add(levPoint2.Offset + (baseL1 + baseL2 + toothL1) * flip, levPoint2.Elevation, "")
         Dim levPoint4 = levelPoints.Add(levPoint1.Offset + baseL2 * flip, levPoint1.Elevation, "")
         Dim levPoint5 = levelPoints.Add(levPoint4.Offset + toothL1 * flip, levPoint4.Elevation - toothH1, "")
@@ -524,8 +527,8 @@ Public Class FacingElementMB
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "скачок облицовки " + baseline.Name
-                            If info.Description = description And stationCurr = info.Station Then
+                            Dim description = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description And stationCurr = info.Station Then
                                 result = True
                             End If
                         Next
@@ -587,12 +590,12 @@ Public Class FacingElementMB
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description1 = "доп.сечения облицовочных блоков " + baseline.Name
-                            If info.Description = description1 Then
+                            Dim description1 = SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description1 Then
                                 reg.DeleteStation(info.Station)
                             End If
-                            Dim description2 = "скачок облицовки " + baseline.Name
-                            If info.Description = description2 Then
+                            Dim description2 = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description2 Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -612,14 +615,14 @@ Public Class FacingElementMB
                         Dim diff2 = sectionsToAddStep.Except(assemblyStations)
                         For Each station In diff1
                             Try
-                                reg.AddStation(station, "доп.сечения облицовочных блоков " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name)
                             Catch
 
                             End Try
                         Next
                         For Each station In diff2
                             Try
-                                reg.AddStation(station, "скачок облицовки " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("скачок облицовки ") + baseline.Name)
                             Catch
 
                             End Try

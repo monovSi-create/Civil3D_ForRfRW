@@ -83,11 +83,12 @@ Public Class GeoPanel_Typical
         paramsLong.Add("Кол-во RE560", dRE560_countDefault)
         paramsLong.Add("Кол-во RE540", dRE540_countDefault)
         paramsLong.Add("Кол-во RE520", dRE520_countDefault)
-        paramsString.Add("Имя участка", dSubAsNameDefault)
+        paramsString.Add("Имя участка", SaLoc.T(dSubAsNameDefault))
         paramsDouble.Add("BlockLength", dBlockLength)
         paramsDouble.Add("Ширина дренажа минимальная", dDrenWidth)
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
         ReinfZones.AddInputParams(corridorState, WidthDefault) ' разная глубина армирования
     End Sub
     'при необходимости добавляем выходные параметры
@@ -104,13 +105,13 @@ Public Class GeoPanel_Typical
         Dim ParamLong As ParamLong
 
         ParamLong = paramsLong.Add("Design_Prof", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Проектный профиль"
+        ParamLong.DisplayName = SaLoc.T("Проектный профиль")
 
         ParamLong = paramsLong.Add("Design_Axis", ParamLogicalNameType.OffsetTarget)
-        ParamLong.DisplayName = "Граница засыпки"
+        ParamLong.DisplayName = SaLoc.T("Граница засыпки")
 
         ParamLong = paramsLong.Add("Panels_Top", ParamLogicalNameType.ElevationTarget)
-        ParamLong.DisplayName = "Профиль облицовочных панелей"
+        ParamLong.DisplayName = SaLoc.T("Профиль облицовочных панелей")
     End Sub
     'создание логики построения и отрисовки элемента конструкции
     Protected Overrides Sub DrawImplement(corridorState As CorridorState)
@@ -224,7 +225,7 @@ Public Class GeoPanel_Typical
         Try
             oSubAsName = paramsString.Value("Имя участка")
         Catch
-            oSubAsName = dSubAsNameDefault
+            oSubAsName = SaLoc.T(dSubAsNameDefault)
         End Try
         '----------------------------------------
         Dim wDren As Double
@@ -265,13 +266,13 @@ Public Class GeoPanel_Typical
         ' проверка введенных пользователем значений и создание их ограничений
         ' например минимум по длине 
         If gridWidth < 3 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, "Длина георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueTooSmall, SaLoc.T("Длина георешеток"), "Geogrid")
             gridWidth = WidthDefault
         End If
         _zones = ReinfZones.Read(corridorState, gridWidth, 3) ' разная глубина армирования
         ' или ограничение шага геоармирования
         If gStep <= 0 Then
-            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, "Шаг георешеток", "Geogrid")
+            Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, SaLoc.T("Шаг георешеток"), "Geogrid")
             gStep = vStepDefault
         End If
 #Region "находим трассу и ориджин для рассматриваемого сечения"
@@ -377,7 +378,7 @@ Public Class GeoPanel_Typical
                         Dim dif As Integer = (_blocksCount * gStep - afterStep - oOrigin.Elevation) * 1000 \ (gStep * 1000)
                         _blocksCount -= (dif + 1)
                     Else
-                        Throw New Exception("что-то неладное")
+                        Throw New Exception(SaLoc.T("что-то неладное"))
                     End If
 
                 End If
@@ -420,13 +421,14 @@ Public Class GeoPanel_Typical
         paramsLong.Add("Кол-во RE560", dRE560_countDefault)
         paramsLong.Add("Кол-во RE540", dRE540_countDefault)
         paramsLong.Add("Кол-во RE520", dRE520_countDefault)
-        paramsString.Add("Имя участка", dSubAsNameDefault)
+        paramsString.Add("Имя участка", SaLoc.T(dSubAsNameDefault))
         paramsDouble.Add("Перехлест геотекстиля", dGeotextileOverlapDefault)
         paramsDouble.Add("BlockLength", dBlockLength)
         paramsDouble.Add("Ширина дренажа минимальная", dDrenWidth)
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
         paramsDouble.Add("Заложение дренажных призм", dGravelSlopeDefault)
+        SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
     'метод для создания точек вставки слоев
     Private Sub wallCreate(ByVal corridorState As CorridorState,
@@ -473,18 +475,18 @@ Public Class GeoPanel_Typical
         Dim isFirstlayer As Boolean = True
         Dim isLastlayer As Boolean = False
 
-        Dim geotextileName As String = "Геотекстиль"
-        Dim soilName As String = "Дренирующий грунт"
-        Dim drenageName As String = "Щебень дренажной призмы"
-        Dim gridNameRE520 As String = "Георешетка RE520"
-        Dim gridNameRE540 As String = "Георешетка RE540"
-        Dim gridNameRE560 As String = "Георешетка RE560"
-        Dim gridNameRE570 As String = "Георешетка RE570"
-        Dim gridNameRE580 As String = "Георешетка RE580"
-        Dim soilNameLast As String = "Дренирующий грунт верхний слой"
-        Dim drenageNameLast As String = "Щебень выравнивающей призмы"
-        Dim baseName As String = "Щебень основания"
-        Dim baseGrid As String = "Георешетка TX"
+        Dim geotextileName As String = SaLoc.T("Геотекстиль")
+        Dim soilName As String = SaLoc.T("Дренирующий грунт")
+        Dim drenageName As String = SaLoc.T("Щебень дренажной призмы")
+        Dim gridNameRE520 As String = SaLoc.T("Георешетка RE520")
+        Dim gridNameRE540 As String = SaLoc.T("Георешетка RE540")
+        Dim gridNameRE560 As String = SaLoc.T("Георешетка RE560")
+        Dim gridNameRE570 As String = SaLoc.T("Георешетка RE570")
+        Dim gridNameRE580 As String = SaLoc.T("Георешетка RE580")
+        Dim soilNameLast As String = SaLoc.T("Дренирующий грунт верхний слой")
+        Dim drenageNameLast As String = SaLoc.T("Щебень выравнивающей призмы")
+        Dim baseName As String = SaLoc.T("Щебень основания")
+        Dim baseGrid As String = SaLoc.T("Георешетка TX")
 
         createSubbase(corridorState, flipValue, wallWidth, baseHeight, baseName, baseGrid, insertPoint)
         'ЦИКЛ СОЗДАЮЩИЙ СЛОИ АРМОГРУНТА И ГЕОРЕШЕТКИ (без верхнего слоя)
@@ -612,7 +614,7 @@ Public Class GeoPanel_Typical
         Dim Point1 As Point = Points.Add(pointToInsert.Offset, pointToInsert.Elevation, "")
         Dim Point2 As Point
         If isLastlayer Then
-            Point2 = Points.Add(Point1.Offset + dOffset, Point1.Elevation + layerHeight, "Верх облицовки")
+            Point2 = Points.Add(Point1.Offset + dOffset, Point1.Elevation + layerHeight, SaLoc.T("Верх облицовки"))
         Else
             Point2 = Points.Add(Point1.Offset + dOffset, Point1.Elevation + layerHeight, "")
         End If
@@ -692,8 +694,8 @@ Public Class GeoPanel_Typical
         'вычисляем вспомогательные параметры
         Dim stoneSlope = 1 / 1.5
         Dim fOffset As Double = layerHeight / stoneSlope 'gravel offset
-        Dim stoneUp As String = "Верх бермы"
-        Dim stoneDown As String = "Низ бермы"
+        Dim stoneUp As String = SaLoc.T("Верх бермы")
+        Dim stoneDown As String = SaLoc.T("Низ бермы")
         '----------------------
         'Строим слой по точкам
         '----------------------
@@ -747,7 +749,7 @@ Public Class GeoPanel_Typical
         Dim Point2 As Point = Points.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen("", level))
         Dim Point3 As Point = Points.Add(pointToInsert.Offset + layerHeight * flipValue, pointToInsert.Elevation, "")
 
-        Dim Link1 As Link = Links.Add(Point1, Point2, Qty("Облицовочная геопанель", level))
+        Dim Link1 As Link = Links.Add(Point1, Point2, Qty(SaLoc.T("Облицовочная геопанель"), level))
         Dim Link2 As Link = Links.Add(Point2, Point3, "")
         Dim Link3 As Link = Links.Add(Point1, Point3, "")
 
@@ -764,7 +766,7 @@ Public Class GeoPanel_Typical
         Dim Points As PointCollection = corridorState.Points
         Dim Links As LinkCollection = corridorState.Links
         Dim Shapes As ShapeCollection = corridorState.Shapes
-        Dim pitName As String() = {baseName, "Котлован"}
+        Dim pitName As String() = {baseName, SaLoc.T("Котлован")}
         'Dim gridN As String() = {baseName, gridName}
         Dim fOffset = 0.3 'отступ от лицевой грани нижней панели (оси стенки)
 
@@ -835,12 +837,12 @@ Public Class GeoPanel_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description1 = "доп.сечения облицовочных блоков " + baseline.Name
-                            If info.Description = description1 Then
+                            Dim description1 = SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description1 Then
                                 reg.DeleteStation(info.Station)
                             End If
-                            Dim description2 = "скачок облицовки " + baseline.Name
-                            If info.Description = description2 Then
+                            Dim description2 = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description2 Then
                                 reg.DeleteStation(info.Station)
                             End If
                         Next
@@ -852,14 +854,14 @@ Public Class GeoPanel_Typical
                         Dim diff2 = sectionsToAddStep.Except(assemblyStations)
                         For Each station In diff1
                             Try
-                                reg.AddStation(station, "доп.сечения облицовочных блоков " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("доп.сечения облицовочных блоков ") + baseline.Name)
                             Catch
 
                             End Try
                         Next
                         For Each station In diff2
                             Try
-                                reg.AddStation(station, "скачок облицовки " + baseline.Name)
+                                reg.AddStation(station, SaLoc.T("скачок облицовки ") + baseline.Name)
                             Catch
 
                             End Try
@@ -888,8 +890,8 @@ Public Class GeoPanel_Typical
                         Dim settings = reg.AppliedAssemblySetting
                         Dim infos = settings.AdditionalAppliedAssemblies
                         For Each info In infos
-                            Dim description = "скачок облицовки " + baseline.Name
-                            If info.Description = description And stationCurr = info.Station Then
+                            Dim description = SaLoc.T("скачок облицовки ") + baseline.Name
+                            If SaLoc.Cur(info.Description) = description And stationCurr = info.Station Then
                                 result = True
                             End If
                         Next
