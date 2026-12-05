@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
+using Autodesk.AutoCAD.DatabaseServices;
 
 namespace Civil3D_commands
 {
@@ -15,8 +15,8 @@ namespace Civil3D_commands
     /// команда <c>MSE_LANG</c>.
     ///
     /// Определение языка: переменная окружения <c>MSE_LANG</c> (<c>ru</c> / <c>en</c>, для отладки),
-    /// затем системная переменная <c>LOCALE</c> (язык самой программы, а не Windows),
-    /// затем язык интерфейса Windows.
+    /// затем код языка в ключе профиля программы в реестре (<c>ACAD-xxxx:409</c> / <c>:419</c>),
+    /// затем язык интерфейса Windows. Не <c>LOCALE</c>: та отдаёт региональные настройки Windows.
     ///
     /// Ключи данных чертежа (имена слоёв, XData, наборы характеристик, словари) не переводятся:
     /// от них зависят уже размеченные чертежи.
@@ -44,15 +44,22 @@ namespace Civil3D_commands
             if (!string.IsNullOrEmpty(env))
                 return env.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
 
+            // Язык программы — код языка в ключе профиля реестра: «...\R24.3\ACAD-7100:409»
+            // (409 — английская, 419 — русская). Системная переменная LOCALE для этого
+            // не годится: она отдаёт региональные настройки Windows, и английская Civil 3D
+            // в Windows с русскими форматами давала «RUS» — плагин говорил по-русски.
             try
             {
-                string locale = AcAp.GetSystemVariable("LOCALE") as string;
-                if (!string.IsNullOrEmpty(locale))
-                    return locale.StartsWith("ru", StringComparison.OrdinalIgnoreCase);
+                string key = HostApplicationServices.Current.UserRegistryProductRootKey;
+                int colon = key == null ? -1 : key.LastIndexOf(':');
+                int lcid;
+                if (colon >= 0 && int.TryParse(key.Substring(colon + 1).TrimEnd('\\'),
+                        NumberStyles.HexNumber, CultureInfo.InvariantCulture, out lcid))
+                    return new CultureInfo(lcid).TwoLetterISOLanguageName == "ru";
             }
             catch (System.Exception)
             {
-                // до полной загрузки программы переменная может быть недоступна
+                // ключа нет или код не распознан — ниже язык интерфейса
             }
 
             return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
