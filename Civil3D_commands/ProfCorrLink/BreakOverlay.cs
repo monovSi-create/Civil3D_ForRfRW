@@ -156,9 +156,10 @@ namespace Civil3D_commands.AssociativeBreaks
 
             // --- Участки: заливка + запоминание конструкции на каждой границе ---
             var regions = CollectRegions(tr, baseline);
+            Dictionary<string, short> colors = AssemblyColors(regions);
 
             foreach (RegionInfo r in regions)
-                AddFill(tr, db, space, link, pv, r, yLo, yHi);
+                AddFill(tr, db, space, link, pv, r, yLo, yHi, colors[r.AssemblyName]);
 
             // --- Границы ---
             // Все они, включая начало и конец коридора, — прокси маркеров:
@@ -312,14 +313,56 @@ namespace Civil3D_commands.AssociativeBreaks
         }
 
         /// <summary>
-        /// Заливка участка: полоса во всю высоту вида от начала до конца области.
-        /// Цвет выводится из GUID области, а не бросается заново при каждой
-        /// перестройке: <c>Guid.GetHashCode</c> считается по байтам, поэтому
-        /// участок сохраняет свой цвет и после перезапуска Civil 3D.
+        /// Цвет заливки по типу конструкции (имени сборки): у всех участков одной конструкции
+        /// один цвет, у разных конструкций на одном виде — разные (с 6 декабря 2026; прежде цвет
+        /// шёл от GUID области, и соседние участки одной конструкции были разноцветными).
+        ///
+        /// Цвет — устойчивый хэш имени (FNV-1a по символам, а не <c>string.GetHashCode</c>:
+        /// под .NET 8 тот меняется от запуска к запуску), поэтому конструкция сохраняет цвет
+        /// после перестройки и перезапуска и совпадает на разных видах. Если двум конструкциям
+        /// одного вида выпал один цвет, следующая по алфавиту берёт ближайший свободный цвет
+        /// палитры — тогда на другом виде с другим набором конструкций цвет может отличаться.
+        /// </summary>
+        private static Dictionary<string, short> AssemblyColors(List<RegionInfo> regions)
+        {
+            var colors = new Dictionary<string, short>(StringComparer.Ordinal);
+            var used = new HashSet<short>();
+            var names = regions.Select(r => r.AssemblyName).Distinct(StringComparer.Ordinal)
+                               .OrderBy(n => n, StringComparer.Ordinal).ToList();
+
+            foreach (string name in names)
+            {
+                int start = (int)(StableHash(name) % (uint)Palette.Length);
+                short color = Palette[start];
+                for (int i = 0; i < Palette.Length; i++)
+                {
+                    short candidate = Palette[(start + i) % Palette.Length];
+                    if (!used.Contains(candidate)) { color = candidate; break; }
+                }
+                used.Add(color);
+                colors[name] = color;
+            }
+            return colors;
+        }
+
+        private static uint StableHash(string s)
+        {
+            uint hash = 2166136261;
+            foreach (char c in s ?? string.Empty)
+            {
+                hash ^= c;
+                hash *= 16777619;
+            }
+            return hash;
+        }
+
+        /// <summary>
+        /// Заливка участка: полоса во всю высоту вида от начала до конца области,
+        /// цвет — по конструкции (<see cref="AssemblyColors"/>).
         /// </summary>
         private static void AddFill(Transaction tr, Database db, BlockTableRecord space,
                                     BreakLink link, ProfileView pv, RegionInfo region,
-                                    double yLo, double yHi)
+                                    double yLo, double yHi, short color)
         {
             Point3d a, b;
             if (!MseGeometry.TryPointInProfileView(pv, region.Start, MidElevation(pv), out a)) return;
@@ -385,7 +428,7 @@ namespace Civil3D_commands.AssociativeBreaks
                 link.OverlayHandles.Add(boundary.Handle);
 
                 hatch.LayerId = EnsureLayer(tr, db, FillLayer, 8);
-                hatch.Color = AcColor.FromColorIndex(ColorMethod.ByAci, RandomColor(region.Id));
+                hatch.Color = AcColor.FromColorIndex(ColorMethod.ByAci, color);
                 hatch.Transparency = new Transparency(
                     (byte)(255 * (100 - FillTransparencyPercent) / 100));
 
