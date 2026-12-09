@@ -175,27 +175,14 @@ namespace Civil3D_commands.AssociativeBreaks
                 boundaries.Add(m.Station);
             }
 
-            // --- Надписи вдоль каждой границы ---
-            // На границе смены отметки участок СПРАВА лежит в другой базовой линии —
-            // той, что у правого профиля. Для подписей конструкции берём и его
-            // участки: подбор идёт по пикету, и чужие участки далеко от других
-            // границ в подбор не попадают. Заливки по-прежнему только свои.
-            var labelRegions = new List<RegionInfo>(regions);
-
-            var splits = session.Store.ForProfile(link.ProfileHandle).Where(x => x.IsSplit).ToList();
-            if (splits.Count > 0)
-            {
-                var corridor = MseHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForRead);
-                foreach (StationMarker split in splits)
-                {
-                    Baseline rightBaseline = session.GetBaselineByProfile(tr, corridor, split.NextProfileHandle);
-                    if (rightBaseline != null) labelRegions.AddRange(CollectRegions(tr, rightBaseline));
-                }
-            }
+            // --- Надписи ---
+            // Названия конструкций ставятся от самого участка (внутри его полосы), а пикет
+            // и коридор — от маркеров границ.
+            foreach (RegionInfo r in regions)
+                AddAssemblyLabels(tr, db, space, link, pv, r, yHi, height, linkColor);
 
             foreach (double station in boundaries.OrderBy(s => s))
-                AddBoundaryLabels(tr, db, space, link, pv, labelRegions,
-                                  station, yLo, yHi, height, linkColor);
+                AddBoundaryLabels(tr, db, space, link, pv, station, yLo, height, linkColor);
         }
 
         /// <summary>
@@ -542,26 +529,51 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
 
         /// <summary>
-        /// Четыре надписи у одной границы, все повёрнуты на 90° против часовой
-        /// стрелки (текст читается снизу вверх):
+        /// Название конструкции участка: у обоих его краёв, ВНУТРИ полосы участка, повёрнуто на
+        /// 90° (читается снизу вверх) и прижато к верху вида. У границы, таким образом, слева стоит
+        /// конструкция левого участка, справа — правого.
         ///
-        /// <code>
-        ///   верх вида │ конструкция    │ конструкция
-        ///             │ предыдущего    │ следующего
-        ///             │ участка        │ участка
-        ///             │                │
-        ///             │      ГРАНИЦА   │
-        ///             │                │
-        ///   низ вида  │ Пикет …        │ имя коридора
-        ///             слева            справа
-        /// </code>
-        ///
-        /// Верхние надписи прижаты к верху вида (правое выравнивание при повороте
-        /// на 90° уводит текст вниз от точки), нижние — к низу.
+        /// Прежде надписи ставились от маркеров границ с подбором участка по пикету («кончается
+        /// здесь» / «начинается здесь»): без маркера у начала участка название оставалось только у
+        /// дальнего края, а на виде с пикетажем справа налево стороны менялись местами. От
+        /// прямоугольника самого участка название не может оказаться по чужую сторону границы.
+        /// Участок уже двух надписей получает одну, посередине.
+        /// </summary>
+        private static void AddAssemblyLabels(Transaction tr, Database db, BlockTableRecord space,
+                                              BreakLink link, ProfileView pv, RegionInfo region,
+                                              double yHi, double height, short color)
+        {
+            Point3d a, b;
+            if (!MseGeometry.TryPointInProfileView(pv, region.Start, MidElevation(pv), out a)) return;
+            if (!MseGeometry.TryPointInProfileView(pv, region.End, MidElevation(pv), out b)) return;
+
+            double left = Math.Min(a.X, b.X);
+            double right = Math.Max(a.X, b.X);
+
+            double gap = height * LabelGap;
+            double y = yHi - height * LabelMargin;
+
+            // При повороте на 90° тело букв уходит от базовой линии в −X.
+            if (right - left < 2.0 * (height + 2.0 * gap))
+            {
+                AddLabel(tr, db, space, link, region.AssemblyName,
+                         new Point3d((left + right + height) / 2.0, y, 0.0), true, height, AssemblyLayer, color);
+                return;
+            }
+
+            AddLabel(tr, db, space, link, region.AssemblyName,
+                     new Point3d(left + gap + height, y, 0.0), true, height, AssemblyLayer, color);
+            AddLabel(tr, db, space, link, region.AssemblyName,
+                     new Point3d(right - gap, y, 0.0), true, height, AssemblyLayer, color);
+        }
+
+        /// <summary>
+        /// Нижние надписи у одной границы: слева пикет, справа имя коридора — справочное,
+        /// прячется вместе с режимом редактирования.
         /// </summary>
         private static void AddBoundaryLabels(Transaction tr, Database db, BlockTableRecord space,
-                                              BreakLink link, ProfileView pv, List<RegionInfo> regions,
-                                              double station, double yLo, double yHi,
+                                              BreakLink link, ProfileView pv,
+                                              double station, double yLo,
                                               double height, short color)
         {
             Point3d anchor;
@@ -573,79 +585,12 @@ namespace Civil3D_commands.AssociativeBreaks
             // Слева текст стоит СВОЕЙ ПРАВОЙ стороной к границе, справа — левой.
             // При повороте на 90° тело букв уходит от базовой линии в −X,
             // поэтому правая колонка отодвигается ещё на высоту текста.
-            double xLeft = anchor.X - gap;
-            double xRight = anchor.X + gap + height;
-
-            string prevAssembly = RegionEndingAt(regions, station);
-            string nextAssembly = RegionStartingAt(regions, station);
-
-            // Низ: пикет и коридор — справочное, прячется вместе с режимом.
             AddLabel(tr, db, space, link, MseLoc.F("Station {0}", FormatStation(station)),
-                     new Point3d(xLeft, yLo + margin, 0.0), false, height, InfoLayer, color);
+                     new Point3d(anchor.X - gap, yLo + margin, 0.0), false, height, InfoLayer, color);
 
             AddLabel(tr, db, space, link, link.CorridorName,
-                     new Point3d(xRight, yLo + margin, 0.0), false, height, InfoLayer, color);
-
-            // Верх: конструкции участков — остаются видны и без режима редактирования.
-            AddLabel(tr, db, space, link, prevAssembly,
-                     new Point3d(xLeft, yHi - margin, 0.0), true, height, AssemblyLayer, color);
-
-            AddLabel(tr, db, space, link, nextAssembly,
-                     new Point3d(xRight, yHi - margin, 0.0), true, height, AssemblyLayer, color);
+                     new Point3d(anchor.X + gap + height, yLo + margin, 0.0), false, height, InfoLayer, color);
         }
-
-        /// <summary>
-        /// Конструкция участка, который кончается на этом пикете (пусто — такого нет).
-        ///
-        /// Участок разведён с соседом микроразрывом, поэтому кончается он не на
-        /// самом пикете границы, а на <c>S − полузазор</c>. Отсюда условие
-        /// «не правее границы и не дальше допуска», а из подходящих берётся
-        /// БЛИЖАЙШИЙ: искать «самый правый в пределах допуска» нельзя — при
-        /// коротком участке туда попадал бы и следующий за границей.
-        /// </summary>
-        private static string RegionEndingAt(List<RegionInfo> regions, double station)
-        {
-            return Nearest(regions, r => station - r.End);
-        }
-
-        /// <summary>Конструкция участка, который начинается на этом пикете (или пусто).</summary>
-        private static string RegionStartingAt(List<RegionInfo> regions, double station)
-        {
-            return Nearest(regions, r => r.Start - station);
-        }
-
-        /// <summary>
-        /// Ближайший участок с нужной стороны. <paramref name="distance"/> обязана
-        /// быть неотрицательной у правильной стороны границы и отрицательной
-        /// у неправильной.
-        /// </summary>
-        private static string Nearest(List<RegionInfo> regions, Func<RegionInfo, double> distance)
-        {
-            RegionInfo best = null;
-            double bestDistance = double.MaxValue;
-
-            foreach (RegionInfo candidate in regions)
-            {
-                double d = distance(candidate);
-                if (d < -RegionEpsilon || d > RegionTol) continue;
-                if (d >= bestDistance) continue;
-
-                bestDistance = d;
-                best = candidate;
-            }
-
-            return best == null ? string.Empty : best.AssemblyName;
-        }
-
-        /// <summary>
-        /// Допуск сопоставления «граница ↔ участок»: наибольший возможный
-        /// полузазор (<see cref="ProfileGeometryOps.MaxGap"/> — предел
-        /// микроразрыва, а расходятся стороны на половину каждая).
-        /// </summary>
-        private const double RegionTol = ProfileGeometryOps.MaxGap / 2.0 + 1e-6;
-
-        /// <summary>Запас на округление: граница коридора стоит ровно на пикете участка.</summary>
-        private const double RegionEpsilon = 1e-6;
 
         private static void AddLabel(Transaction tr, Database db, BlockTableRecord space,
                                      BreakLink link, string text, Point3d point, bool topAnchored,

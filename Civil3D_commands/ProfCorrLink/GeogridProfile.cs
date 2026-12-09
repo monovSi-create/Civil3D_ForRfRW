@@ -28,9 +28,10 @@ namespace Civil3D_commands.AssociativeBreaks
     /// (так же, как в <c>CorridorPolylineExtractor</c>: <c>ExportAsPolyline3dCollection</c>), читаются
     /// по вершинам, выгруженное стирается. Дальше каждая линия режется по участкам коридора
     /// (<see cref="BaselineRegion"/>) и по скачкам отметки на одном пикете, и из каждого куска строятся:
-    ///  • в виде профиля — 2D-полилиния (пикет, отметка → точка вида); подряд идущие вершины на одной
-    ///    прямой убираются, поэтому у горизонтальной георешётки получается один прямой отрезок
-    ///    на участок, и пользователь может измерить его длину;
+    ///  • в виде профиля — только горизонтальные отрезки, как у <c>MSE_ExtractCorridorPolylines</c>:
+    ///    берутся звенья с одной отметкой на концах и склеиваются по отметке в пределах участка.
+    ///    Наклонные перемычки (линия с тем же кодом переходит на другой ряд) не рисуются, лицевая
+    ///    и тыльная линии одной решётки дают один прямой отрезок, длину которого можно измерить;
     ///  • в модели — 2D-полилиния с <c>Elevation</c> = отметке (как у экстрактора) для горизонтальных кусков
     ///    и Polyline3d для наклонных; из них потом собираются объёмы.
     /// Слой, цвет, тип и вес линии берутся из стиля линии коридора (его вид «в модели»),
@@ -46,6 +47,11 @@ namespace Civil3D_commands.AssociativeBreaks
         private const double Eps = 1e-4;          // допуск по пикету/отметке, м
         private const double RegionEps = 0.005;   // допуск попадания пикета в участок, м
         private const double MinLength = 0.01;    // короче — не рисуем, как у экстрактора
+        private const double JoinTolerance = 0.01; // разрыв по пикету, который ещё склеивается (допуск экстрактора)
+        private const int ZDigits = 4;             // точность отметки, как у экстрактора
+
+        // Хвосты кодов точек одной решётки (лицевая / тыльная): в виде профиля это одна линия.
+        private static readonly string[] SideSuffixes = { "_лицевая", "_тыльная", "_face", "_tail", "_back", "_1", "_2", "1", "2" };
 
         private static readonly string[] CodeMarks = { "георешет", "geogrid" };
 
@@ -253,6 +259,9 @@ namespace Civil3D_commands.AssociativeBreaks
                 }
             }
 
+            // Горизонтальные отрезки всех линий собраны — склеиваем и рисуем в виде профиля.
+            builder.DrawProfile();
+
             if (res.FeatureLines == 0)
                 res.Notes.Add(MseLoc.T(
                     "No feature lines with a code containing \"Георешетка\" or \"Geogrid\" were found in the corridor."));
@@ -269,7 +278,18 @@ namespace Civil3D_commands.AssociativeBreaks
             private readonly GeogridResult _res;
             private readonly BlockTableRecord _ms;
             private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.OrdinalIgnoreCase);
-            private readonly HashSet<string> _seen = new HashSet<string>();
+
+            /// <summary>Горизонтальные отрезки одной решётки на одной отметке в пределах участка.</summary>
+            private sealed class Level
+            {
+                public string Code;
+                public GeoStyle Style;
+                public GeoRegion Region;
+                public double Z;
+                public readonly List<Tuple<double, double>> Spans = new List<Tuple<double, double>>(); // пикеты
+            }
+
+            private readonly Dictionary<string, Level> _levels = new Dictionary<string, Level>();
 
             public Builder(Transaction tr, Database db, ProfileView view, Alignment alignment, string key, GeogridResult res)
             {
@@ -301,8 +321,88 @@ namespace Civil3D_commands.AssociativeBreaks
                     p3d.Erase();   // выгрузка нужна только ради вершин
 
                     foreach (GeoRegion region in regions)
+                    {
+                        CollectHorizontal(cfl.CodeName, style, region, vertices);
                         SplitByRegion(cfl.CodeName, style, region, vertices);
+                    }
                 }
+            }
+
+            // --------------------------------------------------------------
+            //  ВИД ПРОФИЛЯ: только горизонтальные отрезки
+            // --------------------------------------------------------------
+            private static string BaseCode(string code)
+            {
+                foreach (string suffix in SideSuffixes)
+                    if (code.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                        return code.Substring(0, code.Length - suffix.Length);
+                return code;
+            }
+
+            private void CollectHorizontal(string code, GeoStyle style, GeoRegion region, List<GeoVertex> vertices)
+            {
+                for (int i = 0; i + 1 < vertices.Count; i++)
+                {
+                    GeoVertex a = vertices[i], b = vertices[i + 1];
+
+                    double z = Math.Round(a.P.Z, ZDigits);
+                    if (z != Math.Round(b.P.Z, ZDigits)) continue;   // наклонное звено — не рисуем
+
+                    // Звено, переходящее через границу участка, обрезается по ней.
+                    double from = Math.Max(Math.Min(a.St, b.St), region.Start);
+                    double to = Math.Min(Math.Max(a.St, b.St), region.End);
+                    if (to - from <= Eps) continue;
+
+                    string key = BaseCode(code ?? string.Empty) + "|" + region.Start.ToString("F3") + "|" + z.ToString("F4");
+
+                    Level level;
+                    if (!_levels.TryGetValue(key, out level))
+                        _levels[key] = level = new Level { Code = code, Style = style, Region = region, Z = z };
+
+                    level.Spans.Add(Tuple.Create(from, to));
+                }
+            }
+
+            /// <summary>Склеить отрезки каждой отметки по пикету и нарисовать их в виде профиля.</summary>
+            public void DrawProfile()
+            {
+                foreach (Level level in _levels.Values)
+                {
+                    var spans = level.Spans.OrderBy(s => s.Item1).ToList();
+                    double from = spans[0].Item1, to = spans[0].Item2;
+
+                    for (int i = 1; i < spans.Count; i++)
+                    {
+                        if (spans[i].Item1 <= to + JoinTolerance)
+                        {
+                            to = Math.Max(to, spans[i].Item2);
+                            continue;
+                        }
+
+                        EmitProfile(level, from, to);
+                        from = spans[i].Item1;
+                        to = spans[i].Item2;
+                    }
+
+                    EmitProfile(level, from, to);
+                }
+            }
+
+            private void EmitProfile(Level level, double from, double to)
+            {
+                if (to - from <= MinLength) return;
+
+                Point3d a, b;
+                if (!MseGeometry.TryPointInProfileView(_view, from, level.Z, out a)) return;
+                if (!MseGeometry.TryPointInProfileView(_view, to, level.Z, out b)) return;
+
+                var pl = new AcPolyline();
+                pl.SetDatabaseDefaults();
+                pl.AddVertexAt(0, new Point2d(a.X, a.Y), 0, 0, 0);
+                pl.AddVertexAt(1, new Point2d(b.X, b.Y), 0, 0, 0);
+
+                Append(pl, level.Style, "PV", level.Region, level.Code);
+                _res.ProfileLines++;
             }
 
             private List<GeoVertex> ReadVertices(Polyline3d p3d)
@@ -359,52 +459,7 @@ namespace Civil3D_commands.AssociativeBreaks
             private void Emit(string code, GeoStyle style, GeoRegion region, List<GeoVertex> run)
             {
                 if (run.Count < 2) return;
-
-                List<GeoVertex> simple = Simplify(run);
-
-                // Две линии георешётки (у лица и у конца) совпадают в виде профиля: рисуем одну.
-                string sig = style.Layer + "|" + region.Name + "|" + string.Join(";",
-                    simple.Select(v => v.St.ToString("F3") + "," + v.P.Z.ToString("F3")));
-                if (_seen.Add(sig)) EmitProfile(code, style, region, simple);
-
                 EmitModel(code, style, region, run);
-            }
-
-            // --------------------------------------------------------------
-            //  ВИД ПРОФИЛЯ
-            // --------------------------------------------------------------
-            private void EmitProfile(string code, GeoStyle style, GeoRegion region, List<GeoVertex> simple)
-            {
-                var chain = new List<Point3d>();
-
-                foreach (GeoVertex v in simple)
-                {
-                    Point3d p;
-                    if (MseGeometry.TryPointInProfileView(_view, v.St, v.P.Z, out p))
-                    {
-                        chain.Add(p);
-                        continue;
-                    }
-
-                    // Точка вне вида: линию рвём, остальное рисуем.
-                    FlushChain(code, style, region, chain);
-                    chain = new List<Point3d>();
-                }
-
-                FlushChain(code, style, region, chain);
-            }
-
-            private void FlushChain(string code, GeoStyle style, GeoRegion region, List<Point3d> chain)
-            {
-                if (chain.Count < 2) return;
-
-                var pl = new AcPolyline();
-                pl.SetDatabaseDefaults();
-                for (int i = 0; i < chain.Count; i++)
-                    pl.AddVertexAt(i, new Point2d(chain[i].X, chain[i].Y), 0, 0, 0);
-
-                Append(pl, style, "PV", region, code);
-                _res.ProfileLines++;
             }
 
             // --------------------------------------------------------------
@@ -455,31 +510,6 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 Append(ent, style, "MODEL", region, code);
                 _res.ModelPolylines++;
-            }
-
-            // Подряд идущие вершины на одной прямой в плоскости (пикет, отметка) не нужны.
-            private static List<GeoVertex> Simplify(List<GeoVertex> v)
-            {
-                if (v.Count < 3) return new List<GeoVertex>(v);
-
-                var kept = new List<GeoVertex> { v[0] };
-                for (int i = 1; i < v.Count - 1; i++)
-                {
-                    GeoVertex a = kept[kept.Count - 1], b = v[i], c = v[i + 1];
-
-                    double dx = c.St - a.St, dz = c.P.Z - a.P.Z;
-                    double len = Math.Sqrt(dx * dx + dz * dz);
-                    double bx = b.St - a.St, bz = b.P.Z - a.P.Z;
-
-                    double dist = len < 1e-12
-                        ? Math.Sqrt(bx * bx + bz * bz)
-                        : Math.Abs(dx * bz - dz * bx) / len;
-
-                    if (dist > Eps) kept.Add(b);
-                }
-
-                kept.Add(v[v.Count - 1]);
-                return kept;
             }
 
             // --------------------------------------------------------------
