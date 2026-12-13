@@ -342,6 +342,7 @@ namespace Civil3D_commands
             { "No boundary picked: click a proxy arrow in edit mode.", "Граница не выбрана: щёлкните стрелку прокси в режиме правки." },
             { "No corridors available.", "Нет доступных коридоров." },
             { "No corridors in the drawing.", "В чертеже нет коридоров." },
+            { "No horizontal geogrid rows inside the profile view - nothing was drawn there.", "Горизонтальных рядов георешётки в пределах вида профиля нет - на нём ничего не нарисовано." },
             { "No feature lines with a code containing \"Георешетка\" or \"Geogrid\" were found in the corridor.", "В коридоре не найдено линий с кодом, содержащим \"Георешетка\" или \"Geogrid\"." },
             { "No foreign proxy lines.", "Чужих линий-прокси нет." },
             { "No half block is set for the array - halves are not placed (set with the MSE_FacingEdit command).", "Для массива не задан половинный блок - половинки не ставятся (задаётся командой MSE_FacingEdit)." },

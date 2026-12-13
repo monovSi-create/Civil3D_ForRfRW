@@ -81,6 +81,10 @@ namespace Civil3D_commands.AssociativeBreaks
         {
             if (link == null || session == null) return;
 
+            // Оформление перестраивают после каждой правки разрывов и участков самим плагином, а реактор
+            // свои правки пропускает — георешётки ставятся в очередь отсюда.
+            session.Reactor.MarkGrids(link);
+
             try
             {
                 Unlock(tr, db);

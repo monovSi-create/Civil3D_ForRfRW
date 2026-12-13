@@ -28,14 +28,17 @@ namespace Civil3D_commands.AssociativeBreaks
     /// (так же, как в <c>CorridorPolylineExtractor</c>: <c>ExportAsPolyline3dCollection</c>), читаются
     /// по вершинам, выгруженное стирается. Дальше каждая линия режется по участкам коридора
     /// (<see cref="BaselineRegion"/>) и по скачкам отметки на одном пикете, и из каждого куска строятся:
-    ///  • в виде профиля — только горизонтальные отрезки, как у <c>MSE_ExtractCorridorPolylines</c>:
-    ///    берутся звенья с одной отметкой на концах и склеиваются по отметке в пределах участка.
-    ///    Наклонные перемычки (линия с тем же кодом переходит на другой ряд) не рисуются, лицевая
-    ///    и тыльная линии одной решётки дают один прямой отрезок, длину которого можно измерить;
+    ///  • в виде профиля — на каждый ряд решётки в участке ОДНА прямая из двух точек: начальный и конечный
+    ///    пикет, общая отметка. Пикеты берутся по горизонтальным звеньям (как у
+    ///    <c>MSE_ExtractCorridorPolylines</c>); лицевая и тыльная линии одной решётки — один ряд.
+    ///    Слой — <c>MSE_profile.geogrid_&lt;код&gt;</c>, вид берётся из слоя;
     ///  • в модели — 2D-полилиния с <c>Elevation</c> = отметке (как у экстрактора) для горизонтальных кусков
     ///    и Polyline3d для наклонных; из них потом собираются объёмы.
-    /// Слой, цвет, тип и вес линии берутся из стиля линии коридора (его вид «в модели»),
-    /// то есть георешётки выглядят в виде профиля так же, как на модели коридора.
+    /// Цвет, тип и вес берутся из стиля линии коридора (его вид «в модели»): в виде профиля они
+    /// задаются новому слою, в модели слой и цвет — как у стиля.
+    ///
+    /// Связь с коридором и видом профиля держит <see cref="BreakReactor"/>: после перестроения коридора
+    /// или переноса вида георешётки перерисовываются сами.
     ///
     /// Всё нарисованное помечено XData <c>RW_GEOGRID</c> (ключ связи, вид «PV»/«MODEL», участок, код) и при
     /// перестроении стирается целиком, а затем создаётся заново.
@@ -49,9 +52,12 @@ namespace Civil3D_commands.AssociativeBreaks
         private const double MinLength = 0.01;    // короче — не рисуем, как у экстрактора
         private const double JoinTolerance = 0.01; // разрыв по пикету, который ещё склеивается (допуск экстрактора)
         private const int ZDigits = 4;             // точность отметки, как у экстрактора
+        private const double LevelTolerance = 0.001; // отметки ближе — один ряд решётки
 
-        // Хвосты кодов точек одной решётки (лицевая / тыльная): в виде профиля это одна линия.
-        private static readonly string[] SideSuffixes = { "_лицевая", "_тыльная", "_face", "_tail", "_back", "_1", "_2", "1", "2" };
+        private const string ProfileLayerPrefix = "MSE_profile.geogrid_";
+
+        // Хвосты кодов точек одной решётки (лицевая / тыльная): в виде профиля это один ряд.
+        private static readonly string[] SideSuffixes = { "_лицевая", "_тыльная", "_face", "_tail", "_back" };
 
         private static readonly string[] CodeMarks = { "георешет", "geogrid" };
 
@@ -248,15 +254,17 @@ namespace Civil3D_commands.AssociativeBreaks
 
             var builder = new Builder(tr, db, view, alignment, link.Id.ToString("N"), res);
 
+            var lines = new List<CorridorFeatureLine>();
             foreach (FeatureLineCollection collection in baseline.MainBaselineFeatureLines.FeatureLineCollectionMap)
-            {
                 foreach (CorridorFeatureLine cfl in collection)
-                {
-                    if (!IsGeogridCode(cfl.CodeName)) continue;
+                    if (IsGeogridCode(cfl.CodeName)) lines.Add(cfl);
 
-                    res.FeatureLines++;
-                    builder.Process(cfl, regions);
-                }
+            builder.KnownCodes(lines.Select(l => l.CodeName));
+
+            foreach (CorridorFeatureLine cfl in lines)
+            {
+                res.FeatureLines++;
+                builder.Process(cfl, regions);
             }
 
             // Горизонтальные отрезки всех линий собраны — склеиваем и рисуем в виде профиля.
@@ -265,6 +273,9 @@ namespace Civil3D_commands.AssociativeBreaks
             if (res.FeatureLines == 0)
                 res.Notes.Add(MseLoc.T(
                     "No feature lines with a code containing \"Георешетка\" or \"Geogrid\" were found in the corridor."));
+            else if (res.ProfileLines == 0)
+                res.Notes.Add(MseLoc.T(
+                    "No horizontal geogrid rows inside the profile view - nothing was drawn there."));
         }
 
         /// <summary>Рисует георешётки одной связи; хранит то, что нужно между линиями.</summary>
@@ -279,17 +290,19 @@ namespace Civil3D_commands.AssociativeBreaks
             private readonly BlockTableRecord _ms;
             private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.OrdinalIgnoreCase);
 
-            /// <summary>Горизонтальные отрезки одной решётки на одной отметке в пределах участка.</summary>
-            private sealed class Level
+            /// <summary>Горизонтальное звено одной решётки в пределах участка.</summary>
+            private sealed class Span
             {
-                public string Code;
+                public string Code;          // код решётки без хвоста стороны
                 public GeoStyle Style;
                 public GeoRegion Region;
                 public double Z;
-                public readonly List<Tuple<double, double>> Spans = new List<Tuple<double, double>>(); // пикеты
+                public double From;          // пикеты
+                public double To;
             }
 
-            private readonly Dictionary<string, Level> _levels = new Dictionary<string, Level>();
+            private readonly List<Span> _spans = new List<Span>();
+            private readonly HashSet<string> _codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             public Builder(Transaction tr, Database db, ProfileView view, Alignment alignment, string key, GeogridResult res)
             {
@@ -331,11 +344,26 @@ namespace Civil3D_commands.AssociativeBreaks
             // --------------------------------------------------------------
             //  ВИД ПРОФИЛЯ: только горизонтальные отрезки
             // --------------------------------------------------------------
-            private static string BaseCode(string code)
+            /// <summary>Все коды георешёток коридора: по ним опознаются пары «…1» / «…2».</summary>
+            public void KnownCodes(IEnumerable<string> codes)
+            {
+                foreach (string code in codes) _codes.Add(code);
+            }
+
+            // Код решётки без хвоста стороны. Цифры 1/2 отрезаются, только если есть оба кода пары:
+            // иначе решётка с именем, кончающимся на цифру, потеряла бы её.
+            private string BaseCode(string code)
             {
                 foreach (string suffix in SideSuffixes)
                     if (code.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                         return code.Substring(0, code.Length - suffix.Length);
+
+                if (code.EndsWith("1", StringComparison.Ordinal) || code.EndsWith("2", StringComparison.Ordinal))
+                {
+                    string stem = code.Substring(0, code.Length - 1);
+                    if (_codes.Contains(stem + "1") && _codes.Contains(stem + "2")) return stem.TrimEnd('_');
+                }
+
                 return code;
             }
 
@@ -353,55 +381,81 @@ namespace Civil3D_commands.AssociativeBreaks
                     double to = Math.Min(Math.Max(a.St, b.St), region.End);
                     if (to - from <= Eps) continue;
 
-                    string key = BaseCode(code ?? string.Empty) + "|" + region.Start.ToString("F3") + "|" + z.ToString("F4");
-
-                    Level level;
-                    if (!_levels.TryGetValue(key, out level))
-                        _levels[key] = level = new Level { Code = code, Style = style, Region = region, Z = z };
-
-                    level.Spans.Add(Tuple.Create(from, to));
+                    _spans.Add(new Span
+                    {
+                        Code = BaseCode(code ?? string.Empty),
+                        Style = style, Region = region, Z = z, From = from, To = to
+                    });
                 }
             }
 
-            /// <summary>Склеить отрезки каждой отметки по пикету и нарисовать их в виде профиля.</summary>
+            /// <summary>
+            /// Виде профиля: на каждый ряд (решётка, участок, отметка) — прямая из двух точек от начального
+            /// пикета до конечного. Линия делится только там, где ряда на этой отметке действительно нет.
+            /// </summary>
             public void DrawProfile()
             {
-                foreach (Level level in _levels.Values)
+                foreach (var grid in _spans.GroupBy(s => new { s.Code, s.Region }))
                 {
-                    var spans = level.Spans.OrderBy(s => s.Item1).ToList();
-                    double from = spans[0].Item1, to = spans[0].Item2;
-
-                    for (int i = 1; i < spans.Count; i++)
+                    var row = new List<Span>();
+                    foreach (Span s in grid.OrderBy(s => s.Z))
                     {
-                        if (spans[i].Item1 <= to + JoinTolerance)
+                        if (row.Count > 0 && s.Z - row[row.Count - 1].Z > LevelTolerance)
                         {
-                            to = Math.Max(to, spans[i].Item2);
-                            continue;
+                            DrawRow(row);
+                            row.Clear();
                         }
-
-                        EmitProfile(level, from, to);
-                        from = spans[i].Item1;
-                        to = spans[i].Item2;
+                        row.Add(s);
                     }
-
-                    EmitProfile(level, from, to);
+                    DrawRow(row);
                 }
             }
 
-            private void EmitProfile(Level level, double from, double to)
+            private void DrawRow(List<Span> row)
+            {
+                if (row.Count == 0) return;
+
+                var ordered = row.OrderBy(s => s.From).ToList();
+                double from = ordered[0].From, to = ordered[0].To;
+
+                for (int i = 1; i < ordered.Count; i++)
+                {
+                    if (ordered[i].From <= to + JoinTolerance)
+                    {
+                        to = Math.Max(to, ordered[i].To);
+                        continue;
+                    }
+
+                    EmitProfile(ordered[0], from, to);
+                    from = ordered[i].From;
+                    to = ordered[i].To;
+                }
+
+                EmitProfile(ordered[0], from, to);
+            }
+
+            private void EmitProfile(Span row, double from, double to)
             {
                 if (to - from <= MinLength) return;
 
                 Point3d a, b;
-                if (!MseGeometry.TryPointInProfileView(_view, from, level.Z, out a)) return;
-                if (!MseGeometry.TryPointInProfileView(_view, to, level.Z, out b)) return;
+                if (!MseGeometry.TryPointInProfileView(_view, from, row.Z, out a)) return;
+                if (!MseGeometry.TryPointInProfileView(_view, to, row.Z, out b)) return;
 
                 var pl = new AcPolyline();
                 pl.SetDatabaseDefaults();
                 pl.AddVertexAt(0, new Point2d(a.X, a.Y), 0, 0, 0);
-                pl.AddVertexAt(1, new Point2d(b.X, b.Y), 0, 0, 0);
+                pl.AddVertexAt(1, new Point2d(b.X, a.Y), 0, 0, 0);
 
-                Append(pl, level.Style, "PV", level.Region, level.Code);
+                var style = new GeoStyle
+                {
+                    Layer = SafeName(ProfileLayerPrefix + row.Code),
+                    Color = row.Style.Color,
+                    Linetype = row.Style.Linetype,
+                    Weight = row.Style.Weight
+                };
+
+                Append(pl, style, "PV", row.Region, row.Code, true);
                 _res.ProfileLines++;
             }
 
@@ -582,6 +636,8 @@ namespace Civil3D_commands.AssociativeBreaks
 
                     var ltt = (LinetypeTable)_tr.GetObject(_db.LinetypeTableId, OpenMode.ForRead);
                     if (HasLinetype(ltt, style.Linetype)) rec.LinetypeObjectId = ltt[style.Linetype];
+                    try { rec.LineWeight = style.Weight; }
+                    catch (System.Exception) { /* у слоя такого веса быть не может */ }
 
                     id = lt.Add(rec);
                     _tr.AddNewlyCreatedDBObject(rec, true);
@@ -599,9 +655,18 @@ namespace Civil3D_commands.AssociativeBreaks
                     && table.Has(name);
             }
 
-            private void Append(AcEntity ent, GeoStyle style, string kind, GeoRegion region, string code)
+            private void Append(AcEntity ent, GeoStyle style, string kind, GeoRegion region, string code,
+                                bool byLayer = false)
             {
                 ent.LayerId = LayerFor(style);
+
+                if (!byLayer) Dress(ent, style);
+                Mark(ent, kind, region, code);
+            }
+
+            // Цвет, тип и вес — на самом объекте (модель). В виде профиля они берутся из слоя.
+            private void Dress(AcEntity ent, GeoStyle style)
+            {
 
                 if (style.Color != null && !style.Color.IsByLayer && !style.Color.IsByBlock)
                     ent.Color = style.Color;
@@ -611,7 +676,10 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 try { ent.LineWeight = style.Weight; }
                 catch (System.Exception) { /* недопустимый вес — остаётся по слою */ }
+            }
 
+            private void Mark(AcEntity ent, string kind, GeoRegion region, string code)
+            {
                 ent.XData = new ResultBuffer(
                     new TypedValue((int)DxfCode.ExtendedDataRegAppName, XAppName),
                     new TypedValue((int)DxfCode.ExtendedDataAsciiString, _key),

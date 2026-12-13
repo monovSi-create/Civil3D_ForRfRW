@@ -31,6 +31,9 @@ namespace Civil3D_commands.AssociativeBreaks
         public static int PropApplied;      // из них привело к перестроению
         public static int PropEditMatched;  // правок набора «Режим редактирования» на профиле
         public static int PropEditApplied;  // из них изменивших режим
+        // Связи, чьи георешётки устарели: коридор перестроен, вид перенесён или изменён.
+        private readonly HashSet<Guid> _dirtyGrids = new HashSet<Guid>();
+        private readonly Dictionary<Guid, DateTime> _gridsDrawn = new Dictionary<Guid, DateTime>();
         private bool _idleHooked;
         private int _commandDepth; // счётчик вложенных команд; Idle не дренирует пока > 0
 
@@ -74,10 +77,48 @@ namespace Civil3D_commands.AssociativeBreaks
                 return;
             }
 
+            // Коридор перестроен (кем угодно) или вид профиля перенесён/изменён — георешётки
+            // на виде профиля должны пойти следом.
+            if (e.DBObject is Corridor || e.DBObject is ProfileView
+                || e.DBObject is Autodesk.Civil.DatabaseServices.Styles.ProfileViewStyle)
+            {
+                MarkGridsBy(e.DBObject);
+                return;
+            }
+
             if (!(e.DBObject is Line ln)) return;      // нас интересуют только прокси-линии
             var m = OwnerOf(ln);
             if (m == null) return;
             _dirtyStation[m.Id] = ln.Handle;         // запоминаем, какой именно прокси двигали
+            HookIdle();
+        }
+
+        private void MarkGridsBy(Autodesk.AutoCAD.DatabaseServices.DBObject obj)
+        {
+            if (obj.ObjectId.IsNull) return;
+            Handle handle = obj.ObjectId.Handle;
+
+            foreach (BreakLink link in _session.Links)
+            {
+                bool hit = obj is Corridor ? link.CorridorHandle == handle
+                         : obj is ProfileView ? link.ProfileViewHandle == handle
+                         : true;                        // стиль вида: масштабы могли поменяться у любого
+                if (!hit) continue;
+
+                // Отклик коридора на нашу же выгрузку линий не должен запускать её по кругу.
+                DateTime drawn;
+                if (_commandDepth == 0 && _gridsDrawn.TryGetValue(link.Id, out drawn)
+                    && (DateTime.UtcNow - drawn).TotalMilliseconds < 500) continue;
+
+                MarkGrids(link);
+            }
+        }
+
+        /// <summary>Перерисовать георешётки связи, когда закончится текущая команда.</summary>
+        public void MarkGrids(BreakLink link)
+        {
+            if (link == null) return;
+            _dirtyGrids.Add(link.Id);
             HookIdle();
         }
 
@@ -110,6 +151,12 @@ namespace Civil3D_commands.AssociativeBreaks
         private void OnCommandEnded(object sender, CommandEventArgs e)
         {
             if (_commandDepth > 0) _commandDepth--;
+
+            // Отмена и повтор сами возвращают линии; перерисовка поверх сломала бы цепочку отмены.
+            string command = (e.GlobalCommandName ?? string.Empty).ToUpperInvariant();
+            if (command == "U" || command == "UNDO" || command == "REDO" || command == "MREDO")
+                _dirtyGrids.Clear();
+
             Drain();
         }
 
@@ -131,7 +178,8 @@ namespace Civil3D_commands.AssociativeBreaks
         private void Drain()
         {
             if (_session.Suspended) return;
-            if (_dirtyStation.Count == 0 && _pendingDelete.Count == 0 && _dirtyProps.Count == 0)
+            if (_dirtyStation.Count == 0 && _pendingDelete.Count == 0 && _dirtyProps.Count == 0
+                && _dirtyGrids.Count == 0)
             {
                 if (_idleHooked) { Application.Idle -= OnIdle; _idleHooked = false; }
                 return;
@@ -166,7 +214,38 @@ namespace Civil3D_commands.AssociativeBreaks
                 }
             }
 
+            DrawDirtyGrids();
+
             if (_idleHooked) { Application.Idle -= OnIdle; _idleHooked = false; }
+        }
+
+        private void DrawDirtyGrids()
+        {
+            if (_dirtyGrids.Count == 0) return;
+
+            var ids = new List<Guid>(_dirtyGrids);
+            _dirtyGrids.Clear();
+
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null || BreakSession.Current != _session) return;
+
+            foreach (Guid id in ids)
+            {
+                BreakLink link = _session.FindLink(id);
+                if (link == null) continue;
+
+                try
+                {
+                    GeogridProfile.Rebuild(doc, link, _session);
+                }
+                catch (System.Exception ex)
+                {
+                    doc.Editor.WriteMessage(
+                        MseLoc.F("\nGeogrids of link \"{0}\" were not drawn: {1}", link.Label, ex.Message));
+                }
+
+                _gridsDrawn[id] = DateTime.UtcNow;
+            }
         }
 
         /// <summary>
