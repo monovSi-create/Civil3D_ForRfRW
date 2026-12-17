@@ -134,7 +134,7 @@ namespace Civil3D_commands.Ui
                 MseLoc.T("Rebuild the corridors once, after all link, break and elevation edits (automatic rebuild is off while editing)."),
                 MseGlyph.Corridor, MseBadge.Refresh, MseIcons.Breaks)));
             breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_GEOGRIDS", MseLoc.T("Geogrids"),
-                MseLoc.T("Redraw the geogrids of all links: straight lines by region in the profile view and polylines in the model (they are also redrawn when a link is created and after Rebuild corridor)."),
+                MseLoc.T("Show, update or delete the geogrids of all links: polylines in the model (face line only) and two-point lines in the profile view. Once drawn, they follow the corridor and the profile view."),
                 MseGlyph.Layers, MseBadge.Refresh, MseIcons.Breaks)));
             breaks.Columns.Add(MseColumn.Big(new MseButton("MSE_TARGETS", MseLoc.T("Region targets"),
                 MseLoc.T("Set one target slot of one applied element (profile, alignment, surface or drawing object) for all regions of a corridor."),

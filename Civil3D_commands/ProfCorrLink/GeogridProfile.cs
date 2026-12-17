@@ -11,55 +11,42 @@ using AcPolyline = Autodesk.AutoCAD.DatabaseServices.Polyline;
 
 namespace Civil3D_commands.AssociativeBreaks
 {
-    /// <summary>Итог одного перестроения георешёток связи.</summary>
+    /// <summary>Итог одного построения георешёток связи.</summary>
     internal sealed class GeogridResult
     {
-        public int FeatureLines;     // линий коридора с кодом георешётки
+        public int FeatureLines;     // линий коридора с кодом георешётки (лицевой стороны)
         public int ProfileLines;     // линий нарисовано в виде профиля
-        public int ModelPolylines;   // полилиний в модели (плане/3D)
+        public int ModelPolylines;   // полилиний в модели
         public int Erased;           // прежних объектов стёрто
         public readonly List<string> Notes = new List<string>();
     }
 
     /// <summary>
-    /// Георешётки коридора: прямые линии в виде профиля по участкам и полилинии в модели.
+    /// Георешётки коридора: полилинии в модели и по одной прямой из двух точек в виде профиля.
     ///
-    /// Линии коридора с кодом, содержащим «Георешетка» или «Geogrid», выгружаются в Polyline3d
-    /// (так же, как в <c>CorridorPolylineExtractor</c>: <c>ExportAsPolyline3dCollection</c>), читаются
-    /// по вершинам, выгруженное стирается. Дальше каждая линия режется по участкам коридора
-    /// (<see cref="BaselineRegion"/>) и по скачкам отметки на одном пикете, и из каждого куска строятся:
-    ///  • в виде профиля — на каждый ряд решётки в участке ОДНА прямая из двух точек: начальный и конечный
-    ///    пикет, общая отметка. Пикеты берутся по горизонтальным звеньям (как у
-    ///    <c>MSE_ExtractCorridorPolylines</c>); лицевая и тыльная линии одной решётки — один ряд.
-    ///    Слой — <c>MSE_profile.geogrid_&lt;код&gt;</c>, вид берётся из слоя;
-    ///  • в модели — 2D-полилиния с <c>Elevation</c> = отметке (как у экстрактора) для горизонтальных кусков
-    ///    и Polyline3d для наклонных; из них потом собираются объёмы.
-    /// Цвет, тип и вес берутся из стиля линии коридора (его вид «в модели»): в виде профиля они
-    /// задаются новому слою, в модели слой и цвет — как у стиля.
+    /// Модель — в точности как в <c>MSE_ExtractCorridorPolylines</c>: линии коридора с кодом георешётки
+    /// выгружаются в Polyline3d, взрываются, остаются горизонтальные звенья, они склеиваются по отметке
+    /// (допуск 0.01) в 2D-полилинии с <c>Elevation</c>. Слой — имя кода. Берётся только ЛИЦЕВАЯ линия
+    /// решётки (один код): тыльная (<c>…_тыльная</c>, <c>…2</c>) и служебные коды <c>quantity</c> пропускаются.
     ///
-    /// Связь с коридором и видом профиля держит <see cref="BreakReactor"/>: после перестроения коридора
-    /// или переноса вида георешётки перерисовываются сами.
+    /// Вид профиля — на каждую полилинию линия из двух точек: пикет и отметка начала и конца.
+    /// Слой — <c>MSE_profile.geogrid_&lt;код&gt;</c>.
     ///
-    /// Всё нарисованное помечено XData <c>RW_GEOGRID</c> (ключ связи, вид «PV»/«MODEL», участок, код) и при
-    /// перестроении стирается целиком, а затем создаётся заново.
+    /// Всё нарисованное помечено XData <c>RW_GEOGRID</c> (ключ связи, вид «PV»/«MODEL», пусто, код) и стирается
+    /// целиком при обновлении и удалении — и в модели, и в виде профиля. Пока что-то нарисовано,
+    /// реактор перерисовывает георешётки при перестроении коридора и правке вида профиля.
     /// </summary>
     internal static class GeogridProfile
     {
         public const string XAppName = "RW_GEOGRID";
 
-        private const double Eps = 1e-4;          // допуск по пикету/отметке, м
-        private const double RegionEps = 0.005;   // допуск попадания пикета в участок, м
-        private const double MinLength = 0.01;    // короче — не рисуем, как у экстрактора
-        private const double JoinTolerance = 0.01; // разрыв по пикету, который ещё склеивается (допуск экстрактора)
-        private const int ZDigits = 4;             // точность отметки, как у экстрактора
-        private const double LevelTolerance = 0.001; // отметки ближе — один ряд решётки
-
+        private const double JoinTolerance = 0.01;   // допуск склейки, как по умолчанию у экстрактора
+        private const double MinLength = 0.01;       // короче — не берём, как у экстрактора
         private const string ProfileLayerPrefix = "MSE_profile.geogrid_";
 
-        // Хвосты кодов точек одной решётки (лицевая / тыльная): в виде профиля это один ряд.
-        private static readonly string[] SideSuffixes = { "_лицевая", "_тыльная", "_face", "_tail", "_back" };
-
         private static readonly string[] CodeMarks = { "георешет", "geogrid" };
+        private static readonly string[] BackSuffixes = { "_тыльная", "_tail", "_back" };
+        private static readonly string[] FaceSuffixes = { "_лицевая", "_face" };
 
         /// <summary>Код точки относится к георешётке: содержит «Георешет…» или «Geogrid» (без учёта регистра).</summary>
         public static bool IsGeogridCode(string code)
@@ -74,7 +61,7 @@ namespace Civil3D_commands.AssociativeBreaks
         //  ТОЧКИ ВХОДА
         // ------------------------------------------------------------------
 
-        /// <summary>Перестроить георешётки всех связей и вывести итог в командную строку.</summary>
+        /// <summary>Нарисовать заново георешётки связей и вывести итог в командную строку.</summary>
         public static void RebuildAll(Document doc, BreakSession session, IEnumerable<BreakLink> links)
         {
             if (doc == null || links == null) return;
@@ -98,6 +85,57 @@ namespace Civil3D_commands.AssociativeBreaks
                     ed.WriteMessage(MseLoc.F("\nGeogrids of link \"{0}\" were not drawn: {1}", link.Label, ex.Message));
                 }
             }
+        }
+
+        /// <summary>Удалить георешётки связей (модель и вид профиля); возвращает число стёртых объектов.</summary>
+        public static int RemoveAll(Document doc, BreakSession session, IEnumerable<BreakLink> links)
+        {
+            int total = 0;
+            foreach (BreakLink link in links.ToList()) total += Remove(doc, link, session);
+            return total;
+        }
+
+        /// <summary>Стереть георешётки одной связи — и в модели, и в виде профиля.</summary>
+        public static int Remove(Document doc, BreakLink link, BreakSession session)
+        {
+            int erased;
+            IDisposable guard = session != null ? session.Suspend() : null;
+            try
+            {
+                using (doc.LockDocument())
+                using (Transaction tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    EnsureRegApp(tr, doc.Database);
+                    erased = EraseOld(tr, doc.Database, link.Id.ToString("N"));
+                    tr.Commit();
+                }
+            }
+            finally
+            {
+                if (guard != null) guard.Dispose();
+            }
+            return erased;
+        }
+
+        /// <summary>Есть ли у связи нарисованные георешётки.</summary>
+        public static bool Exists(Document doc, BreakLink link)
+        {
+            Database db = doc.Database;
+            using (Transaction tr = db.TransactionManager.StartTransaction())
+            {
+                var rat = (RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead);
+                if (!rat.Has(XAppName)) return false;
+
+                bool found = FindOwned(tr, db, link.Id.ToString("N")).Count > 0;
+                tr.Commit();
+                return found;
+            }
+        }
+
+        /// <summary>Перерисовать георешётки, если они были нарисованы (реактор, перестроение коридора).</summary>
+        public static void RefreshIfPresent(Document doc, BreakLink link, BreakSession session)
+        {
+            if (Exists(doc, link)) Rebuild(doc, link, session);
         }
 
         /// <summary>Стереть прежние георешётки связи и нарисовать заново, одной транзакцией.</summary>
@@ -156,10 +194,10 @@ namespace Civil3D_commands.AssociativeBreaks
             }
         }
 
-        private static int EraseOld(Transaction tr, Database db, string key)
+        private static List<ObjectId> FindOwned(Transaction tr, Database db, string key)
         {
             var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
-            var doomed = new List<ObjectId>();
+            var found = new List<ObjectId>();
 
             foreach (ObjectId id in ms)
             {
@@ -167,8 +205,15 @@ namespace Civil3D_commands.AssociativeBreaks
                 if (dxf != "LWPOLYLINE" && dxf != "POLYLINE") continue;
 
                 var ent = tr.GetObject(id, OpenMode.ForRead) as AcEntity;
-                if (ent != null && BelongsTo(ent, key)) doomed.Add(id);
+                if (ent != null && BelongsTo(ent, key)) found.Add(id);
             }
+
+            return found;
+        }
+
+        private static int EraseOld(Transaction tr, Database db, string key)
+        {
+            List<ObjectId> doomed = FindOwned(tr, db, key);
 
             foreach (ObjectId id in doomed)
             {
@@ -183,19 +228,6 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  ПОСТРОЕНИЕ
         // ------------------------------------------------------------------
-        private sealed class GeoRegion
-        {
-            public string Name;
-            public double Start;
-            public double End;
-        }
-
-        private sealed class GeoVertex
-        {
-            public double St;       // пикет по оси
-            public Point3d P;       // координаты в модели
-        }
-
         private sealed class GeoStyle
         {
             public string Layer;
@@ -223,6 +255,41 @@ namespace Civil3D_commands.AssociativeBreaks
             return n == 1 ? only : null;
         }
 
+        private static bool HasSuffix(string code, string[] suffixes)
+        {
+            foreach (string s in suffixes)
+                if (code.EndsWith(s, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        // Тыльная сторона: хвост «_тыльная»/«_tail»/«_back» либо «…2» при наличии парного «…1».
+        private static bool IsBackSide(string code, HashSet<string> all)
+        {
+            if (HasSuffix(code, BackSuffixes)) return true;
+            return code.EndsWith("2", StringComparison.Ordinal)
+                && all.Contains(code.Substring(0, code.Length - 1) + "1");
+        }
+
+        // Код решётки без указания стороны: по нему называется слой в виде профиля.
+        private static string BaseCode(string code, HashSet<string> all)
+        {
+            foreach (string s in FaceSuffixes.Concat(BackSuffixes))
+                if (code.EndsWith(s, StringComparison.OrdinalIgnoreCase))
+                    return code.Substring(0, code.Length - s.Length);
+
+            if (code.EndsWith("1", StringComparison.Ordinal)
+                && all.Contains(code.Substring(0, code.Length - 1) + "2"))
+                return code.Substring(0, code.Length - 1).TrimEnd('_');
+
+            return code;
+        }
+
+        private static bool IsServiceCode(string code)
+        {
+            return code.IndexOf("quantity", StringComparison.OrdinalIgnoreCase) >= 0
+                || code.StartsWith("level_", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static void BuildCore(Transaction tr, Database db, BreakLink link, GeogridResult res)
         {
             var corridor = MseHandles.Open<Corridor>(tr, db, link.CorridorHandle, OpenMode.ForRead);
@@ -246,39 +313,38 @@ namespace Civil3D_commands.AssociativeBreaks
                 res.Notes.Add(MseLoc.T(
                     "The corridor is out of date: geogrids are taken from its last build. MSE_REBUILD redraws them."));
 
-            var regions = new List<GeoRegion>();
-            foreach (BaselineRegion r in baseline.BaselineRegions)
-                regions.Add(new GeoRegion { Name = r.Name, Start = r.StartStation, End = r.EndStation });
-            if (regions.Count == 0)
-                regions.Add(new GeoRegion { Name = string.Empty, Start = double.MinValue, End = double.MaxValue });
-
-            var builder = new Builder(tr, db, view, alignment, link.Id.ToString("N"), res);
-
+            // Линии коридора с кодом георешётки.
             var lines = new List<CorridorFeatureLine>();
             foreach (FeatureLineCollection collection in baseline.MainBaselineFeatureLines.FeatureLineCollectionMap)
                 foreach (CorridorFeatureLine cfl in collection)
-                    if (IsGeogridCode(cfl.CodeName)) lines.Add(cfl);
+                    if (IsGeogridCode(cfl.CodeName) && !IsServiceCode(cfl.CodeName)) lines.Add(cfl);
 
-            builder.KnownCodes(lines.Select(l => l.CodeName));
+            var all = new HashSet<string>(lines.Select(l => l.CodeName), StringComparer.Ordinal);
 
-            foreach (CorridorFeatureLine cfl in lines)
+            // Лицевая сторона — по одному коду на решётку.
+            var faceLines = lines.Where(l => !IsBackSide(l.CodeName, all)).ToList();
+
+            if (faceLines.Count == 0)
             {
-                res.FeatureLines++;
-                builder.Process(cfl, regions);
-            }
-
-            // Горизонтальные отрезки всех линий собраны — склеиваем и рисуем в виде профиля.
-            builder.DrawProfile();
-
-            if (res.FeatureLines == 0)
                 res.Notes.Add(MseLoc.T(
                     "No feature lines with a code containing \"Георешетка\" or \"Geogrid\" were found in the corridor."));
-            else if (res.ProfileLines == 0)
+                return;
+            }
+
+            var builder = new Builder(tr, db, view, alignment, link.Id.ToString("N"), res);
+
+            foreach (var group in faceLines.GroupBy(l => l.CodeName, StringComparer.Ordinal))
+            {
+                res.FeatureLines += group.Count();
+                builder.Process(group.Key, BaseCode(group.Key, all), group.ToList());
+            }
+
+            if (res.ModelPolylines > 0 && res.ProfileLines == 0)
                 res.Notes.Add(MseLoc.T(
                     "No horizontal geogrid rows inside the profile view - nothing was drawn there."));
         }
 
-        /// <summary>Рисует георешётки одной связи; хранит то, что нужно между линиями.</summary>
+        /// <summary>Рисует георешётки одной связи.</summary>
         private sealed class Builder
         {
             private readonly Transaction _tr;
@@ -290,30 +356,46 @@ namespace Civil3D_commands.AssociativeBreaks
             private readonly BlockTableRecord _ms;
             private readonly Dictionary<string, ObjectId> _layers = new Dictionary<string, ObjectId>(StringComparer.OrdinalIgnoreCase);
 
-            /// <summary>Горизонтальное звено одной решётки в пределах участка.</summary>
-            private sealed class Span
-            {
-                public string Code;          // код решётки без хвоста стороны
-                public GeoStyle Style;
-                public GeoRegion Region;
-                public double Z;
-                public double From;          // пикеты
-                public double To;
-            }
-
-            private readonly List<Span> _spans = new List<Span>();
-            private readonly HashSet<string> _codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
             public Builder(Transaction tr, Database db, ProfileView view, Alignment alignment, string key, GeogridResult res)
             {
                 _tr = tr; _db = db; _view = view; _alignment = alignment; _key = key; _res = res;
                 _ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
             }
 
-            public void Process(CorridorFeatureLine cfl, List<GeoRegion> regions)
+            public void Process(string code, string baseCode, List<CorridorFeatureLine> lines)
             {
-                GeoStyle style = ResolveStyle(cfl);
+                GeoStyle style = ResolveStyle(lines[0]);
 
+                // 1. Горизонтальные звенья всех линий этого кода — как в экстракторе.
+                var segments = new List<Curve>();
+                foreach (CorridorFeatureLine cfl in lines)
+                    CollectSegments(cfl, segments);
+
+                // 2. Склейка по отметке в полилинии.
+                List<AcPolyline> polylines = CorridorPolylineExtractor.JoinSegmentsByElevation(segments, JoinTolerance);
+                foreach (Curve c in segments) c.Dispose();
+
+                // 3. В модель и — линией из двух точек — в вид профиля.
+                foreach (AcPolyline pl in polylines)
+                {
+                    GeoStyle modelStyle = new GeoStyle
+                    {
+                        Layer = SafeName(code), Color = style.Color, Linetype = style.Linetype, Weight = style.Weight
+                    };
+
+                    Point3d first = new Point3d(pl.GetPoint2dAt(0).X, pl.GetPoint2dAt(0).Y, pl.Elevation);
+                    Point3d last = new Point3d(pl.GetPoint2dAt(pl.NumberOfVertices - 1).X,
+                                               pl.GetPoint2dAt(pl.NumberOfVertices - 1).Y, pl.Elevation);
+
+                    Append(pl, modelStyle, "MODEL", code);
+                    _res.ModelPolylines++;
+
+                    EmitProfile(baseCode, code, style, first, last);
+                }
+            }
+
+            private void CollectSegments(CorridorFeatureLine cfl, List<Curve> segments)
+            {
                 ObjectIdCollection ids;
                 try
                 {
@@ -330,250 +412,56 @@ namespace Civil3D_commands.AssociativeBreaks
                     var p3d = _tr.GetObject(pid, OpenMode.ForWrite) as Polyline3d;
                     if (p3d == null) continue;
 
-                    List<GeoVertex> vertices = ReadVertices(p3d);
-                    p3d.Erase();   // выгрузка нужна только ради вершин
+                    var exploded = new DBObjectCollection();
+                    try { p3d.Explode(exploded); }
+                    catch (System.Exception) { continue; }
+                    finally { p3d.Erase(); }   // выгрузка нужна только ради звеньев
 
-                    foreach (GeoRegion region in regions)
+                    foreach (Autodesk.AutoCAD.DatabaseServices.DBObject obj in exploded)
                     {
-                        CollectHorizontal(cfl.CodeName, style, region, vertices);
-                        SplitByRegion(cfl.CodeName, style, region, vertices);
+                        var curve = obj as Curve;
+                        if (curve == null) { obj.Dispose(); continue; }
+
+                        bool horizontal = Math.Round(curve.StartPoint.Z, 4) == Math.Round(curve.EndPoint.Z, 4);
+                        bool longEnough = horizontal && curve.GetDistanceAtParameter(curve.EndParam) > MinLength;
+
+                        if (longEnough) segments.Add(curve);
+                        else curve.Dispose();
                     }
                 }
             }
 
-            // --------------------------------------------------------------
-            //  ВИД ПРОФИЛЯ: только горизонтальные отрезки
-            // --------------------------------------------------------------
-            /// <summary>Все коды георешёток коридора: по ним опознаются пары «…1» / «…2».</summary>
-            public void KnownCodes(IEnumerable<string> codes)
+            // Линия из двух точек: пикет и отметка начала и конца полилинии.
+            private void EmitProfile(string baseCode, string code, GeoStyle style, Point3d first, Point3d last)
             {
-                foreach (string code in codes) _codes.Add(code);
-            }
-
-            // Код решётки без хвоста стороны. Цифры 1/2 отрезаются, только если есть оба кода пары:
-            // иначе решётка с именем, кончающимся на цифру, потеряла бы её.
-            private string BaseCode(string code)
-            {
-                foreach (string suffix in SideSuffixes)
-                    if (code.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-                        return code.Substring(0, code.Length - suffix.Length);
-
-                if (code.EndsWith("1", StringComparison.Ordinal) || code.EndsWith("2", StringComparison.Ordinal))
-                {
-                    string stem = code.Substring(0, code.Length - 1);
-                    if (_codes.Contains(stem + "1") && _codes.Contains(stem + "2")) return stem.TrimEnd('_');
-                }
-
-                return code;
-            }
-
-            private void CollectHorizontal(string code, GeoStyle style, GeoRegion region, List<GeoVertex> vertices)
-            {
-                for (int i = 0; i + 1 < vertices.Count; i++)
-                {
-                    GeoVertex a = vertices[i], b = vertices[i + 1];
-
-                    double z = Math.Round(a.P.Z, ZDigits);
-                    if (z != Math.Round(b.P.Z, ZDigits)) continue;   // наклонное звено — не рисуем
-
-                    // Звено, переходящее через границу участка, обрезается по ней.
-                    double from = Math.Max(Math.Min(a.St, b.St), region.Start);
-                    double to = Math.Min(Math.Max(a.St, b.St), region.End);
-                    if (to - from <= Eps) continue;
-
-                    _spans.Add(new Span
-                    {
-                        Code = BaseCode(code ?? string.Empty),
-                        Style = style, Region = region, Z = z, From = from, To = to
-                    });
-                }
-            }
-
-            /// <summary>
-            /// Виде профиля: на каждый ряд (решётка, участок, отметка) — прямая из двух точек от начального
-            /// пикета до конечного. Линия делится только там, где ряда на этой отметке действительно нет.
-            /// </summary>
-            public void DrawProfile()
-            {
-                foreach (var grid in _spans.GroupBy(s => new { s.Code, s.Region }))
-                {
-                    var row = new List<Span>();
-                    foreach (Span s in grid.OrderBy(s => s.Z))
-                    {
-                        if (row.Count > 0 && s.Z - row[row.Count - 1].Z > LevelTolerance)
-                        {
-                            DrawRow(row);
-                            row.Clear();
-                        }
-                        row.Add(s);
-                    }
-                    DrawRow(row);
-                }
-            }
-
-            private void DrawRow(List<Span> row)
-            {
-                if (row.Count == 0) return;
-
-                var ordered = row.OrderBy(s => s.From).ToList();
-                double from = ordered[0].From, to = ordered[0].To;
-
-                for (int i = 1; i < ordered.Count; i++)
-                {
-                    if (ordered[i].From <= to + JoinTolerance)
-                    {
-                        to = Math.Max(to, ordered[i].To);
-                        continue;
-                    }
-
-                    EmitProfile(ordered[0], from, to);
-                    from = ordered[i].From;
-                    to = ordered[i].To;
-                }
-
-                EmitProfile(ordered[0], from, to);
-            }
-
-            private void EmitProfile(Span row, double from, double to)
-            {
-                if (to - from <= MinLength) return;
+                double s1, s2;
+                if (!MseGeometry.TryStationOnAlignment(_alignment, first, out s1)) return;
+                if (!MseGeometry.TryStationOnAlignment(_alignment, last, out s2)) return;
 
                 Point3d a, b;
-                if (!MseGeometry.TryPointInProfileView(_view, from, row.Z, out a)) return;
-                if (!MseGeometry.TryPointInProfileView(_view, to, row.Z, out b)) return;
+                if (!MseGeometry.TryPointInProfileView(_view, s1, first.Z, out a)) return;
+                if (!MseGeometry.TryPointInProfileView(_view, s2, last.Z, out b)) return;
 
-                var pl = new AcPolyline();
-                pl.SetDatabaseDefaults();
-                pl.AddVertexAt(0, new Point2d(a.X, a.Y), 0, 0, 0);
-                pl.AddVertexAt(1, new Point2d(b.X, a.Y), 0, 0, 0);
+                var line = new AcPolyline();
+                line.SetDatabaseDefaults();
+                line.AddVertexAt(0, new Point2d(a.X, a.Y), 0, 0, 0);
+                line.AddVertexAt(1, new Point2d(b.X, a.Y), 0, 0, 0);   // горизонтально по построению
 
-                var style = new GeoStyle
+                var pvStyle = new GeoStyle
                 {
-                    Layer = SafeName(ProfileLayerPrefix + row.Code),
-                    Color = row.Style.Color,
-                    Linetype = row.Style.Linetype,
-                    Weight = row.Style.Weight
+                    Layer = SafeName(ProfileLayerPrefix + baseCode),
+                    Color = style.Color, Linetype = style.Linetype, Weight = style.Weight
                 };
 
-                Append(pl, style, "PV", row.Region, row.Code, true);
+                Append(line, pvStyle, "PV", code);
                 _res.ProfileLines++;
-            }
-
-            private List<GeoVertex> ReadVertices(Polyline3d p3d)
-            {
-                var list = new List<GeoVertex>();
-                foreach (ObjectId vid in p3d)
-                {
-                    var v = _tr.GetObject(vid, OpenMode.ForRead) as PolylineVertex3d;
-                    if (v == null) continue;
-
-                    double station;
-                    if (!MseGeometry.TryStationOnAlignment(_alignment, v.Position, out station)) continue;
-
-                    list.Add(new GeoVertex { St = station, P = v.Position });
-                }
-                return list;
-            }
-
-            // Куски линии внутри участка. Вершина на границе участков входит в оба: участки рисуются
-            // отдельными полилиниями. Скачок отметки на одном пикете (смена конструкции) рвёт линию.
-            private void SplitByRegion(string code, GeoStyle style, GeoRegion region, List<GeoVertex> vertices)
-            {
-                var run = new List<GeoVertex>();
-
-                foreach (GeoVertex v in vertices)
-                {
-                    bool inside = v.St >= region.Start - RegionEps && v.St <= region.End + RegionEps;
-                    if (!inside)
-                    {
-                        Emit(code, style, region, run);
-                        run = new List<GeoVertex>();
-                        continue;
-                    }
-
-                    if (run.Count > 0)
-                    {
-                        GeoVertex last = run[run.Count - 1];
-                        if (Math.Abs(v.St - last.St) < Eps)
-                        {
-                            // Тот же пикет: повтор точки пропускаем, скачок отметки — разрыв.
-                            if (Math.Abs(v.P.Z - last.P.Z) < Eps) continue;
-
-                            Emit(code, style, region, run);
-                            run = new List<GeoVertex>();
-                        }
-                    }
-
-                    run.Add(v);
-                }
-
-                Emit(code, style, region, run);
-            }
-
-            private void Emit(string code, GeoStyle style, GeoRegion region, List<GeoVertex> run)
-            {
-                if (run.Count < 2) return;
-                EmitModel(code, style, region, run);
-            }
-
-            // --------------------------------------------------------------
-            //  МОДЕЛЬ
-            // --------------------------------------------------------------
-            private static bool IsHorizontal(GeoVertex a, GeoVertex b)
-            {
-                return Math.Abs(a.P.Z - b.P.Z) <= Eps;
-            }
-
-            private void EmitModel(string code, GeoStyle style, GeoRegion region, List<GeoVertex> run)
-            {
-                int start = 0;
-                while (start < run.Count - 1)
-                {
-                    bool horizontal = IsHorizontal(run[start], run[start + 1]);
-                    int end = start + 1;
-                    while (end < run.Count - 1 && IsHorizontal(run[end], run[end + 1]) == horizontal) end++;
-
-                    EmitModelPart(code, style, region, run, start, end, horizontal);
-                    start = end;
-                }
-            }
-
-            private void EmitModelPart(string code, GeoStyle style, GeoRegion region,
-                                       List<GeoVertex> run, int start, int end, bool horizontal)
-            {
-                double length = 0.0;
-                for (int i = start; i < end; i++) length += run[i].P.DistanceTo(run[i + 1].P);
-                if (length < MinLength) return;
-
-                AcEntity ent;
-                if (horizontal)
-                {
-                    var pl = new AcPolyline();
-                    pl.SetDatabaseDefaults();
-                    pl.Elevation = Math.Round(run[start].P.Z, 4);
-                    for (int i = start; i <= end; i++)
-                        pl.AddVertexAt(i - start, new Point2d(run[i].P.X, run[i].P.Y), 0, 0, 0);
-                    ent = pl;
-                }
-                else
-                {
-                    var pts = new Point3dCollection();
-                    for (int i = start; i <= end; i++) pts.Add(run[i].P);
-                    ent = new Polyline3d(Poly3dType.SimplePoly, pts, false);
-                }
-
-                Append(ent, style, "MODEL", region, code);
-                _res.ModelPolylines++;
             }
 
             // --------------------------------------------------------------
             //  ОФОРМЛЕНИЕ
             // --------------------------------------------------------------
 
-            /// <summary>
-            /// Стиль «как на модели коридора»: вид линии коридора в модели из её стиля. Нет стиля или слой
-            /// в нём «0» — слой по имени кода и цвет по слою.
-            /// </summary>
+            /// <summary>Стиль линии коридора (вид «в модели»): его цвет, тип и вес получает новый слой.</summary>
             private GeoStyle ResolveStyle(CorridorFeatureLine cfl)
             {
                 var style = new GeoStyle { Layer = SafeName(cfl.CodeName) };
@@ -588,14 +476,13 @@ namespace Civil3D_commands.AssociativeBreaks
                     var ds = fls != null ? fls.FeatureLineDisplayStyleModel : null;
                     if (ds == null) return style;
 
-                    if (!string.IsNullOrEmpty(ds.Layer) && ds.Layer != "0") style.Layer = SafeName(ds.Layer);
                     style.Color = ds.Color;
                     style.Linetype = ds.Linetype;
                     style.Weight = ds.Lineweight;
                 }
                 catch (System.Exception)
                 {
-                    // стиль не прочитался — остаётся слой по коду
+                    // стиль не прочитался — слой получит цвет по умолчанию
                 }
 
                 return style;
@@ -655,36 +542,15 @@ namespace Civil3D_commands.AssociativeBreaks
                     && table.Has(name);
             }
 
-            private void Append(AcEntity ent, GeoStyle style, string kind, GeoRegion region, string code,
-                                bool byLayer = false)
+            private void Append(AcEntity ent, GeoStyle style, string kind, string code)
             {
-                ent.LayerId = LayerFor(style);
+                ent.LayerId = LayerFor(style);   // цвет, тип и вес — по слою
 
-                if (!byLayer) Dress(ent, style);
-                Mark(ent, kind, region, code);
-            }
-
-            // Цвет, тип и вес — на самом объекте (модель). В виде профиля они берутся из слоя.
-            private void Dress(AcEntity ent, GeoStyle style)
-            {
-
-                if (style.Color != null && !style.Color.IsByLayer && !style.Color.IsByBlock)
-                    ent.Color = style.Color;
-
-                var ltt = (LinetypeTable)_tr.GetObject(_db.LinetypeTableId, OpenMode.ForRead);
-                if (HasLinetype(ltt, style.Linetype)) ent.Linetype = style.Linetype;
-
-                try { ent.LineWeight = style.Weight; }
-                catch (System.Exception) { /* недопустимый вес — остаётся по слою */ }
-            }
-
-            private void Mark(AcEntity ent, string kind, GeoRegion region, string code)
-            {
                 ent.XData = new ResultBuffer(
                     new TypedValue((int)DxfCode.ExtendedDataRegAppName, XAppName),
                     new TypedValue((int)DxfCode.ExtendedDataAsciiString, _key),
                     new TypedValue((int)DxfCode.ExtendedDataAsciiString, kind),
-                    new TypedValue((int)DxfCode.ExtendedDataAsciiString, region.Name ?? string.Empty),
+                    new TypedValue((int)DxfCode.ExtendedDataAsciiString, string.Empty),
                     new TypedValue((int)DxfCode.ExtendedDataAsciiString, code ?? string.Empty));
 
                 _ms.AppendEntity(ent);

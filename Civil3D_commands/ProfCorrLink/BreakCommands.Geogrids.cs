@@ -1,4 +1,5 @@
 using System.Linq;
+using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using Civil3D_commands.Shared;
 using AcAp = Autodesk.AutoCAD.ApplicationServices.Application;
@@ -8,11 +9,12 @@ namespace Civil3D_commands.AssociativeBreaks
     public partial class BreakCommands
     {
         // ------------------------------------------------------------------
-        //  ГЕОРЕШЁТКИ В ВИДЕ ПРОФИЛЯ И В МОДЕЛИ
+        //  ГЕОРЕШЁТКИ: ПОКАЗАТЬ / ОБНОВИТЬ / УДАЛИТЬ
         //
-        //  Рисуются сами при создании связи (MSE_LINKPROFILECORRIDOR) и после
-        //  MSE_REBUILD. Команда нужна, когда их надо обновить вручную: поменяли
-        //  стиль, слой или вид профиля, не трогая коридор.
+        //  Показать и Обновить строят одно и то же: полилинии в модели (как у
+        //  MSE_ExtractCorridorPolylines, только лицевая линия решётки) и линии
+        //  из двух точек в виде профиля. Удалить стирает и то и другое.
+        //  Пока георешётки нарисованы, они сами следуют за коридором и видом профиля.
         // ------------------------------------------------------------------
         [CommandMethod("MSE_GEOGRIDS")]
         public void Geogrids()
@@ -28,7 +30,29 @@ namespace Civil3D_commands.AssociativeBreaks
                 return;
             }
 
-            GeogridProfile.RebuildAll(doc, session, session.Links.ToList());
+            var pko = new PromptKeywordOptions(MseLoc.T("\nGeogrids"));
+            pko.Keywords.Add("Show", MseLoc.T("Show"), MseLoc.T("Show"));
+            pko.Keywords.Add("Update", MseLoc.T("Update"), MseLoc.T("Update"));
+            pko.Keywords.Add("Delete", MseLoc.T("Delete"), MseLoc.T("Delete"));
+            pko.Keywords.Default = "Show";
+            pko.AllowNone = true;
+
+            PromptResult pr = ed.GetKeywords(pko);
+            if (pr.Status != PromptStatus.OK && pr.Status != PromptStatus.None) return;
+
+            string action = pr.Status == PromptStatus.None ? "Show" : pr.StringResult;
+            var links = session.Links.ToList();
+
+            if (action == "Delete")
+            {
+                int erased = GeogridProfile.RemoveAll(doc, session, links);
+                ed.WriteMessage(MseLoc.F("\nGeogrids deleted (model and profile view): {0} objects.", erased));
+            }
+            else
+            {
+                GeogridProfile.RebuildAll(doc, session, links);
+            }
+
             ed.Regen();
         }
     }

@@ -59,10 +59,14 @@ namespace Civil3D_commands.AssociativeBreaks
 
             if (errors != null) ed.WriteMessage(MseLoc.F("\nErrors: {0}", errors));
 
-            // Коридор перестроен, области и отметки могли измениться — георешётки на виде профиля
-            // и в модели перерисовываются по новому коридору.
-            if (done > 0 && session != null && session.Links.Count > 0)
-                GeogridProfile.RebuildAll(doc, session, session.Links.ToList());
+            // Коридор перестроен, отметки могли измениться — уже нарисованные георешётки
+            // (в виде профиля и в модели) перерисовываются по новому коридору.
+            if (done > 0 && session != null)
+                foreach (BreakLink link in session.Links.ToList())
+                {
+                    try { GeogridProfile.RefreshIfPresent(doc, link, session); }
+                    catch (System.Exception) { }
+                }
 
             ed.Regen();
         }

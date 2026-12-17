@@ -236,7 +236,7 @@ namespace Civil3D_commands.AssociativeBreaks
 
                 try
                 {
-                    GeogridProfile.Rebuild(doc, link, _session);
+                    GeogridProfile.RefreshIfPresent(doc, link, _session);
                 }
                 catch (System.Exception ex)
                 {
