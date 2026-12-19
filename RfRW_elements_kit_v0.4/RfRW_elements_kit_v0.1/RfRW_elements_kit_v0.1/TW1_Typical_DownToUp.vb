@@ -112,6 +112,8 @@ Public Class TW1_Typical_DownToUp
 
         ParamLong = paramsLong.Add("BackProf", ParamLogicalNameType.ElevationTarget)
         ParamLong.DisplayName = SaLoc.T("Профиль тыльной стороны")
+        ParamLong = paramsLong.Add("FrontProf", ParamLogicalNameType.ElevationTarget)
+        ParamLong.DisplayName = SaLoc.T("Профиль лицевой стороны")
     End Sub
     Protected Overrides Sub GetInputParametersImplement(ByVal corridorState As CorridorState)
         MyBase.GetInputParametersImplement(corridorState)
@@ -513,6 +515,23 @@ Public Class TW1_Typical_DownToUp
                 End Try
             End If
 
+            'Профиль лицевой стороны засыпки: по нему строятся дренирующий грунт и щебень,
+            'а без него — по проектному профилю. Облицовка и георешётки идут по своим целям.
+            Dim frontTarget As SlopeElevationTarget
+            Try
+                frontTarget = oParamsElevationTarget.Value("FrontProf")
+            Catch
+                frontTarget = Nothing
+            End Try
+            Dim dWallFrontElevation As Double = dWallHeightElevation
+            If Not frontTarget Is Nothing Then
+                Try
+                    dWallFrontElevation = frontTarget.GetElevation(oCurrentAlignmentId, corridorState.CurrentStation, side) - (oOrigin.Elevation)
+                Catch
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "FrontProf", "RetainWallVertical")
+                End Try
+            End If
+
             Dim rows As Integer
             If hasWallBlocksProfile Then 'если есть верхний профиль облицовочных блоков
                 rows = CType(blocksHeight / blockStep, Integer)
@@ -594,7 +613,7 @@ Public Class TW1_Typical_DownToUp
                        geotextileOverlap, dFaceAngleDefault, flip, oSubAsName,
                        RE520_count, RE540_count, RE560_count, RE570_count, RE580_count,
                        rows, blockStep,
-                       hasWallOffsetTarget, hasWallBackProfile, oPipeStep, oPipeSlope, oPipeD, pointToSoil)
+                       hasWallOffsetTarget, hasWallBackProfile, oPipeStep, oPipeSlope, oPipeD, pointToSoil, dWallFrontElevation)
         Else 'для представления шаблона конструкции
             '----------------------------------
             'строим шаблон конструкции
@@ -629,7 +648,7 @@ Public Class TW1_Typical_DownToUp
                        geotextileOverlap, dFaceAngleDefault, flip, oSubAsName,
                        RE520_count, RE540_count, RE560_count, RE570_count, RE580_count,
                        blockLayers, blockStep,
-                       hasWallOffsetTarget, hasWallBackProfile, oPipeStep, oPipeSlope, oPipeD, pointToSoil)
+                       hasWallOffsetTarget, hasWallBackProfile, oPipeStep, oPipeSlope, oPipeD, pointToSoil, dWallHeightElevation)
 
         End If
         ' Обновляем входные параметры (если требуется)
@@ -693,7 +712,8 @@ Public Class TW1_Typical_DownToUp
                            ByVal pipeStep As Double,
                            ByVal pipeSlope As Double,
                            ByVal pipeDiameter As Double,
-                           ByVal startInputPoint As PointInMem
+                           ByVal startInputPoint As PointInMem,
+                           ByVal soilHeight As Double
                            )
         'далее в качестве точек вставки используем "точки из памяти"
         Dim insertPoint As New PointInMem
@@ -745,6 +765,7 @@ Public Class TW1_Typical_DownToUp
         i += 1
         'ЦИКЛ СОЗДАЮЩИЙ СЛОИ АРМОГРУНТА И ГЕОРЕШЕТКИ (без верхнего слоя)
         Do While layers >= i
+            Dim soilStepLoop As Double = Math.Min(verticalStep, soilHeight - elevatP)
             'testPoint = testPoints.Add(offsetP, elevatP, i.ToString())
             insertPoint.Offset = offsetP
             insertPoint.Elevation = elevatP
@@ -755,9 +776,9 @@ Public Class TW1_Typical_DownToUp
                         isDrenLayers = True
                     End If
                 End If
-                createNonDrenageLayer(corridorState, subAsName, soilName, wallWidth, verticalStep, faceAngle, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, i, hasTargetOffset, isLast, isDrenLayers)
+                If soilStepLoop > 0.001 Then createNonDrenageLayer(corridorState, subAsName, soilName, wallWidth, soilStepLoop, faceAngle, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, i, hasTargetOffset, isLast, isDrenLayers)
             Else 'If drenageElevLayer < i And i < layers Then 'слои с дренажной призмой
-                createDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter)
+                If soilStepLoop > 0.001 Then createDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, soilStepLoop, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter)
                 isFirst = False
             End If
             gridlayers(corridorState, i, insertPoint, flipValue, gridWidth, gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520, RE580Count, RE570Count, RE560Count, RE540Count, RE520Count) 'добавляем слой георешетки
@@ -772,20 +793,20 @@ Public Class TW1_Typical_DownToUp
         'проводим анализ оставшегося пространства
         Dim reminder As Double = wallHeight - elevatP 'остаток
         If i <= drenageElevLayer Then
-            createLastNonDrenageLayer(corridorState, soilName, wallWidth, reminder, wallBackHeight, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, hasTargetElevation, i + 1)
+            If soilHeight - elevatP > 0.001 Then createLastNonDrenageLayer(corridorState, soilName, wallWidth, Math.Min(reminder, soilHeight - elevatP), wallBackHeight, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, hasTargetElevation, i + 1)
         Else
             If blocksReminder < 3 And reminder <= verticalStep Then
-                createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, reminder)
+                If soilHeight - elevatP > 0.001 Then createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, Math.Min(reminder, soilHeight - elevatP))
             ElseIf blocksReminder < 3 And reminder > verticalStep Then
-                createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, verticalStep)
+                If soilHeight - elevatP > 0.001 Then createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, Math.Min(verticalStep, soilHeight - elevatP))
                 reminder -= verticalStep
                 elevatP += verticalStep
                 offsetP += dX
                 insertPoint.Offset = offsetP
                 insertPoint.Elevation = elevatP
-                createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, reminder)
+                If soilHeight - elevatP > 0.001 Then createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, Math.Min(reminder, soilHeight - elevatP))
             ElseIf blocksReminder >= 3 Then
-                createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, False, isFirst, blockHeight)
+                If soilHeight - elevatP > 0.001 Then createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, False, isFirst, Math.Min(blockHeight, soilHeight - elevatP))
                 reminder -= blockHeight
                 elevatP += blockHeight
                 offsetP += blockHeight * Math.Tan(faceAngle * Math.PI / 180) * flipValue
@@ -794,7 +815,7 @@ Public Class TW1_Typical_DownToUp
                 i += 1
                 'добавляем еще один слой решетки
                 gridlayers(corridorState, i, insertPoint, flipValue, gridWidth, gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520, RE580Count, RE570Count, RE560Count, RE540Count, RE520Count) 'добавляем слой георешетки
-                createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, reminder)
+                If soilHeight - elevatP > 0.001 Then createLastDrenageLayer(corridorState, subAsName, drenageName, soilName, geotextileName, wallWidth, verticalStep, wallBackHeight, faceAngle, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, i, hasTargetOffset, hasTargetElevation, isFirst, Math.Min(reminder, soilHeight - elevatP))
             Else
                 Throw New Exception(SaLoc.T("какая-то лажа с верхними слоями армогрунта"))
             End If

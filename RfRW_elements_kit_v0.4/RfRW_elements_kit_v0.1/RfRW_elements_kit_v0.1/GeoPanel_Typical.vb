@@ -112,6 +112,9 @@ Public Class GeoPanel_Typical
 
         ParamLong = paramsLong.Add("Panels_Top", ParamLogicalNameType.ElevationTarget)
         ParamLong.DisplayName = SaLoc.T("Профиль облицовочных панелей")
+
+        ParamLong = paramsLong.Add("FrontProf", ParamLogicalNameType.ElevationTarget)
+        ParamLong.DisplayName = SaLoc.T("Профиль лицевой стороны")
     End Sub
     'создание логики построения и отрисовки элемента конструкции
     Protected Overrides Sub DrawImplement(corridorState As CorridorState)
@@ -320,6 +323,22 @@ Public Class GeoPanel_Typical
                 End Try
                 'сечение по заданному профилю высоты блоков+проектному
             End If
+            'Профиль лицевой стороны засыпки: по нему строятся дренирующий грунт и щебень,
+            'а без него — по проектному профилю. Панели и георешётки идут по своим целям.
+            Dim frontTarget As SlopeElevationTarget
+            Try
+                frontTarget = oParamsElevationTarget.Value("FrontProf")
+            Catch
+                frontTarget = Nothing
+            End Try
+            Dim wallFront As Double = wallHeight
+            If Not frontTarget Is Nothing Then
+                Try
+                    wallFront = frontTarget.GetElevation(oCurrentAlignmentId, corridorState.CurrentStation) - oOrigin.Elevation
+                Catch
+                    Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "FrontProf", "RetainWallVertical")
+                End Try
+            End If
             ' и отступ грунта засыпки
             Dim offsetTarget As WidthOffsetTarget
             Try
@@ -394,7 +413,7 @@ Public Class GeoPanel_Typical
             '---------------------------
             'отсюда начинается обработка введеных значений и построение конструкции
             '---------------------------
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, zeroPoint)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, zeroPoint, wallFront)
         Else 'при построении элементов на виде конструкции
             Dim wallHeight As Double
             Dim soilOffset As Double = _zones.MaxLength(gridWidth) + 1.0 ' по самой длинной георешетке
@@ -407,7 +426,7 @@ Public Class GeoPanel_Typical
                 wallHeight = totalCount * gStep + lastHeight
             End If
             Dim rows As Integer = wallHeight * 1000 \ gStep * 1000
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, oOrigin)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, oOrigin, wallHeight)
         End If
 
         Dim param As IParam
@@ -454,7 +473,8 @@ Public Class GeoPanel_Typical
                            ByVal blockHeight As Double,
                            ByVal drenSlope As Double,
                            ByVal hasTargetOffset As Boolean,
-                           ByVal startInputPoint As PointInMem
+                           ByVal startInputPoint As PointInMem,
+                           ByVal soilHeight As Double
                            )
         'для первой отладки создадим видимые точки
         'Dim testPoints As PointCollection
@@ -503,11 +523,15 @@ Public Class GeoPanel_Typical
             gridLayer(corridorState, i, insertPoint, flipValue, gridWidth,
                       gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520,
                       RE580Count, RE570Count, RE560Count, RE540Count, RE520Count)
-            'создание слоя засыпки
-            createSoilLayer(corridorState, subAsName, drenageName, soilName,
-                            geotextileName, wallWidth, verticalStep, drenageWidth,
-                            faceAngle, flipValue, geotxtOverlap, hasTargetOffset,
-                            isFirstlayer, isLastlayer, drenSlope, insertPoint, i)
+            'создание слоя засыпки: не выше цели засыпки (профиль лицевой стороны, а без него проектный);
+            'панели и георешётки продолжаются по своим правилам
+            Dim soilStepLoop As Double = Math.Min(verticalStep, soilHeight - elevatP)
+            If soilStepLoop > 0.001 Then
+                createSoilLayer(corridorState, subAsName, drenageName, soilName,
+                                geotextileName, wallWidth, soilStepLoop, drenageWidth,
+                                faceAngle, flipValue, geotxtOverlap, hasTargetOffset,
+                                isFirstlayer, isLastlayer, drenSlope, insertPoint, i)
+            End If
             createPanel(corridorState, verticalStep, faceAngle, flipValue, insertPoint, i)
             isFirstlayer = False
             elevatP += verticalStep
@@ -516,7 +540,10 @@ Public Class GeoPanel_Typical
         Loop
         insertPoint.Offset = offsetP
         insertPoint.Elevation = elevatP
-        createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, verticalStep, reminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint, i)
+        Dim soilReminder As Double = Math.Min(reminder, soilHeight - elevatP)
+        If soilReminder > 0.001 Then
+            createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, verticalStep, soilReminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint, i)
+        End If
     End Sub
     'метод для подбора правильного наименования(кода) георешетки 
     Private Sub gridLayer(ByVal corridorstate As CorridorState,

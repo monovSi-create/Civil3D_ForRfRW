@@ -837,17 +837,23 @@ Public Class MB1_Typical
             'testPoint = testPoints.Add(offsetP, elevatP, i.ToString())
             insertPoint.Offset = offsetP
             insertPoint.Elevation = elevatP
-            If i <= drenageElevLayer Then 'слои ниже дренажной призмы
-                If i = drenageElevLayer Then
-                    isLast = True
-                    If layers > i Then
-                        isDrenLayers = True
-                    End If
+            'Засыпка и дренаж идут по цели засыпки (профиль лицевой стороны, а без него проектный):
+            'слой, выходящий выше цели, укорачивается, а целиком выше цели не строится. Георешётки
+            'и блоки это не касается — они продолжаются по своим правилам.
+            Dim soilStep As Double = Math.Min(reinfStep, wallHeight - elevatP)
+            If i = drenageElevLayer Then
+                isLast = True
+                If layers > i Then
+                    isDrenLayers = True
                 End If
-                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
-            Else 'If drenageElevLayer < i And i < layers Then 'слои с дренажной призмой
-                createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter, i)
-                isFirst = False
+            End If
+            If soilStep > 0.001 Then
+                If i <= drenageElevLayer Then 'слои ниже дренажной призмы
+                    createNonDrenageLayer(corridorState, soilName, wallWidth, soilStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
+                Else 'If drenageElevLayer < i And i < layers Then 'слои с дренажной призмой
+                    createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, soilStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter, i)
+                    isFirst = False
+                End If
             End If
             gridlayers(corridorState, i, insertPoint, flipValue, gridWidth, gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520, RE580Count, RE570Count, RE560Count, RE540Count, RE520Count) 'добавляем слой георешетки
             elevatP += reinfStep
@@ -861,49 +867,34 @@ Public Class MB1_Typical
         gridlayers(corridorState, i, insertPoint, flipValue, gridWidth, gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520, RE580Count, RE570Count, RE560Count, RE540Count, RE520Count) 'добавляем слой георешетки
         'проводим анализ оставшегося пространства
 
+        'остаток до цели засыпки: слои выше верхней георешётки строятся шагами, сколько их нужно цели
         Dim reminder As Double = wallHeight - elevatP
-
-        ' Защита: если reminder <= 0 — верхний слой не строим совсем
-        If reminder <= 0 Then
-            ' всё пространство уже закрыто слоями цикла или стена убывает
-            ' ничего не делаем
-        ElseIf i <= drenageElevLayer Then
-            If reminder > reinfStep Then
-                createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep,
-            drenageWidth, flipValue, insertPoint, geotxtOverlap,
-            geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
-                reminder -= reinfStep
-                elevatP += reinfStep
-                insertPoint.Offset = offsetP
-                insertPoint.Elevation = elevatP
-            End If
-            ' Дополнительная защита: reminder всё ещё может быть ≈0
-            If reminder > 0.001 Then
-                createLastNonDrenageLayer(corridorState, soilName, wallWidth, reminder,
-            wallBackHeight, flipValue, insertPoint, geotxtOverlap,
-            geotextileName, hasTargetOffset, hasTargetElevation, i + 1)
-            End If
-        Else
-            If reminder > reinfStep Then
-                createDrenageLayer(corridorState, drenageName, soilName, geotextileName,
-            wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue,
-            insertPoint, geotxtOverlap, hasTargetOffset, isFirst,
-            pipeStep, pipeSlope, pipeDiameter, i)
-                reminder -= reinfStep
-                elevatP += reinfStep
-                insertPoint.Offset = offsetP
-                insertPoint.Elevation = elevatP
-            End If
-            If reminder > 0.001 Then
-                createLastDrenageLayer(corridorState, drenageName, soilName, geotextileName,
-            wallWidth, reinfStep, wallBackHeight, drenageWidth, drenageSlope,
-            flipValue, insertPoint, geotxtOverlap, hasTargetOffset,
-            hasTargetElevation, isFirst, reminder, i)
+        If reminder > 0.001 Then
+            If i <= drenageElevLayer Then
+                Do While reminder > reinfStep
+                    createNonDrenageLayer(corridorState, soilName, wallWidth, reinfStep, drenageWidth, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, isLast, isDrenLayers, i)
+                    reminder -= reinfStep
+                    elevatP += reinfStep
+                    insertPoint.Offset = offsetP
+                    insertPoint.Elevation = elevatP
+                Loop
+                If reminder > 0.001 Then
+                    createLastNonDrenageLayer(corridorState, soilName, wallWidth, reminder, wallBackHeight, flipValue, insertPoint, geotxtOverlap, geotextileName, hasTargetOffset, hasTargetElevation, i + 1)
+                End If
+            Else
+                Do While reminder > reinfStep
+                    createDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, isFirst, pipeStep, pipeSlope, pipeDiameter, i)
+                    isFirst = False
+                    reminder -= reinfStep
+                    elevatP += reinfStep
+                    insertPoint.Offset = offsetP
+                    insertPoint.Elevation = elevatP
+                Loop
+                If reminder > 0.001 Then
+                    createLastDrenageLayer(corridorState, drenageName, soilName, geotextileName, wallWidth, reinfStep, wallBackHeight, drenageWidth, drenageSlope, flipValue, insertPoint, geotxtOverlap, hasTargetOffset, hasTargetElevation, isFirst, reminder, i)
+                End If
             End If
         End If
-
-
-
         'Dim reminder As Double = wallHeight - elevatP 'остаток
         'If i <= drenageElevLayer Then
         '    If reminder > reinfStep Then
