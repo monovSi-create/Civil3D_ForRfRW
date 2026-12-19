@@ -110,6 +110,33 @@ namespace Civil3D_commands.AssociativeBreaks
                 Rebuild(tr, db, session, link);
         }
 
+        /// <summary>
+        /// Стереть оформление связи, которого нет в её списке хэндлов (осталось от прежних перестроений
+        /// или сеансов): опознаётся по XData. Слои должны быть уже разблокированы.
+        /// </summary>
+        public static void EraseOrphans(Transaction tr, Database db, BreakLink link)
+        {
+            if (link == null) return;
+
+            var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            var doomed = new List<ObjectId>();
+
+            foreach (ObjectId id in ms)
+            {
+                var ent = tr.GetObject(id, OpenMode.ForRead) as Entity;
+                if (ent == null) continue;
+
+                Guid? owner = GetOverlayLinkId(ent);
+                if (owner.HasValue && owner.Value == link.Id) doomed.Add(id);
+            }
+
+            foreach (ObjectId id in doomed)
+            {
+                try { tr.GetObject(id, OpenMode.ForWrite, false, true).Erase(); }
+                catch (System.Exception) { }
+            }
+        }
+
         /// <summary>Стереть объекты оформления связи. Слои должны быть уже разблокированы.</summary>
         public static void Erase(Transaction tr, Database db, BreakLink link)
         {

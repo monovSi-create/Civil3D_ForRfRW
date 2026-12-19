@@ -645,10 +645,12 @@ namespace Civil3D_commands.AssociativeBreaks
         // ------------------------------------------------------------------
         //  УДАЛИТЬ СВЯЗЬ
         //
-        //  Снимает только ассоциацию: разрывы, их прокси, оформление и
-        //  контроллер. Сами коридор и профиль остаются как есть — ступени
-        //  в профиле и границы участков коридора уже сделаны, и откатывать
-        //  их молча значило бы менять проект без спроса.
+        //  Снимает всё, что сделала связь: разрывы (границы участков коридора
+        //  склеиваются обратно, ступени в профиле убираются), прокси, заливки,
+        //  подписи, георешётки и контроллер. Иначе при новой связи с тем же
+        //  коридором старые участки проявлялись бы снова. Исключение — смена
+        //  отметки: она режет профиль и коридор на две части, и склеивать их
+        //  из удаления одной связи нельзя (MSE_EDITMODE, ветка удаления смены).
         // ------------------------------------------------------------------
         private static bool DeleteLinkCore(Document doc, BreakSession session)
         {
@@ -660,7 +662,7 @@ namespace Civil3D_commands.AssociativeBreaks
             var markers = session.Store.All.Where(m => link.Covers(m)).ToList();
 
             var kw = new PromptKeywordOptions(
-                MseLoc.F("\nDelete the link \"{0}\"? Breaks in it: {1}. The corridor and profile stay as they are; only the markers, boundaries and controller are removed.", link.Label, markers.Count));
+                MseLoc.F("\nDelete the link \"{0}\"? Breaks in it: {1}. Everything the link made is removed: corridor regions are merged back, profile steps are removed, fills, labels, geogrids and the controller are erased.", link.Label, markers.Count));
             kw.Keywords.Add("Yes", MseLoc.T("Yes"), MseLoc.T("Yes"));
             kw.Keywords.Add("No", MseLoc.T("No"), MseLoc.T("No"));
             kw.Keywords.Default = "No";   // необратимо, поэтому «по Enter» — отказ
@@ -669,6 +671,26 @@ namespace Civil3D_commands.AssociativeBreaks
 
             try
             {
+                // Обычные разрывы снимаются штатно: области коридора склеиваются, ступени
+                // профиля убираются. Концевые границы и смена отметки уходят ниже как есть.
+                foreach (StationMarker m in markers.Where(x => !x.IsTerminal && !x.IsSplit).ToList())
+                {
+                    try { session.Manager.DeleteBreak(m.Id); }
+                    catch (System.Exception ex)
+                    {
+                        ed.WriteMessage(MseLoc.F("\nBreak at station {0:F3} was not removed from the corridor: {1}", m.Station, ex.Message));
+                    }
+                }
+
+                if (markers.Any(x => x.IsSplit))
+                    ed.WriteMessage(MseLoc.T("\nThe link has an elevation change: it is not undone here (the corridor stays split into two baselines)."));
+
+                markers = session.Store.All.Where(m => link.Covers(m)).ToList();
+
+                // Георешётки связи — и в модели, и в виде профиля.
+                try { GeogridProfile.Remove(doc, link, session); }
+                catch (System.Exception) { }
+
                 using (doc.LockDocument())
                 using (session.Suspend())
                 using (var tr = db.TransactionManager.StartTransaction())
@@ -687,6 +709,7 @@ namespace Civil3D_commands.AssociativeBreaks
                     }
 
                     BreakOverlay.Erase(tr, db, link);
+                    BreakOverlay.EraseOrphans(tr, db, link);
                     BreakController.Erase(tr, db, link);
                     tr.Commit();
                 }
@@ -712,7 +735,7 @@ namespace Civil3D_commands.AssociativeBreaks
             }
 
             ed.WriteMessage(
-                MseLoc.F("\nLink \"{0}\" deleted. The corridor and profile are untouched.\nThe remaining links are edited via MSE_EDITMODE.", link.Label));
+                MseLoc.F("\nLink \"{0}\" deleted together with everything it made.\nThe remaining links are edited via MSE_EDITMODE.", link.Label));
             ed.Regen();
             return true;
         }
