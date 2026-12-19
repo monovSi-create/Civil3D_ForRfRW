@@ -98,7 +98,6 @@
     <Import Include="System.Threading.Tasks" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="CrownedLane.vb" />
     <Compile Include="DrenagePipe.vb" />
     <Compile Include="FacingElementMB.vb" />
     <Compile Include="FoundationElement.vb" />
