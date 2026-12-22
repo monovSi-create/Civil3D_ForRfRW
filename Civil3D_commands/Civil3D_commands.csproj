@@ -128,6 +128,7 @@
     <Compile Include="FaceArr\FacingWallLayoutGrip.cs" />
     <Compile Include="FaceArr\FacingWallProjection.cs" />
     <Compile Include="FaceArr\FacingWallTables.cs" />
+    <Compile Include="FaceArr\FacingWallExport.cs" />
     <Compile Include="ProfCorrLink\AssociativeBreakManager.cs" />
     <Compile Include="ProfCorrLink\AssociativeBreakManager.Split.cs" />
     <Compile Include="ProfCorrLink\BreakCommands.cs" />

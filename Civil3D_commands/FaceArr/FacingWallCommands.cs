@@ -2830,7 +2830,7 @@ namespace Civil3D_commands.FaceArr
             return !id.IsNull && id.IsValid && !id.IsErased;
         }
 
-        private static ObjectId SelectController(Document doc)
+        internal static ObjectId SelectController(Document doc)
         {
             Editor ed = doc.Editor;
 
@@ -2934,7 +2934,7 @@ namespace Civil3D_commands.FaceArr
         /// Выбор имени из списка. preselect — что подсветить изначально;
         /// если его нет в списке, встаём на первую строку.
         /// </summary>
-        private static string SelectFromListUI(
+        internal static string SelectFromListUI(
             string title, List<string> names, string preselect)
         {
             if (names == null || names.Count == 0) return null;

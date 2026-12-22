@@ -105,6 +105,9 @@ namespace Civil3D_commands.Ui
             facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingTable", MseLoc.T("Tables"),
                 MseLoc.T("Tables to the left of the profile view."),
                 MseGlyph.Table, MseBadge.Plus, MseIcons.Facing)));
+            facing.Columns.Add(MseColumn.Big(new MseButton("MSE_FacingExport3d", MseLoc.T("Export 3D"),
+                MseLoc.T("Extract chosen views of the facing multi-view blocks into another drawing."),
+                MseGlyph.Wall, MseBadge.Arrows, MseIcons.Facing)));
             // Диагностические команды (MSE_FacingDiag, MSE_FacingAngle, MSE_BREAKDIAG, MSE_SECTIONMARKDIAG,
             // PTPDIAG) на ленте нет: они работают из командной строки.
             panels.Add(facing);
