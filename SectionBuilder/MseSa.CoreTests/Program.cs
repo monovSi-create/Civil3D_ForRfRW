@@ -40,6 +40,7 @@ namespace MseSa.CoreTests
             Run("Конструктор стены", () => WallTests.Run(Check, Near));
             Run("Точки и цикл слоёв", () => LayerTests.Run(Check, Near));
             Run("Пример: слои насыпи", () => LayerTests.Example(Check, Near));
+            Run("Эталон МБ1", () => Mb1Tests.Run(Check, Near));
 
             Console.WriteLine();
             Console.WriteLine("Прошло: " + _passed + ", упало: " + _failed);

@@ -557,6 +557,10 @@ namespace MseSa.Editor
             d["Блок-схема: выполняется сверху вниз"] = "Flowchart: runs top to bottom";
             d["Заготовки"] = "Templates";
             d["Пример: слои насыпи"] = "Example: embankment layers";
+            d["Эталон: стена МБ1"] = "Reference: MB1 wall";
+            d["Правило действует, пока условие истинно; пусто — всегда"] = "The rule applies while the condition is true; empty — always";
+            d["Привязка к сетке"] = "Snap to grid";
+            d["Пикет переносится на ближайший узел сетки от начала области (половина длины блока); пусто — точный"] = "The station moves to the nearest grid node from the region start (half a block length); empty — exact";
             d["Щелчок — добавить после выбранного (в рамку — внутрь). Или перетащите на «+» в нужном месте схемы."] = "Click to add after the selection (inside, for a frame). Or drag onto a “+” in the flowchart.";
             d["шаг "] = "step ";
             d[" до "] = " up to ";

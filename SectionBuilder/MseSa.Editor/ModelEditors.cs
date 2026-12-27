@@ -228,6 +228,8 @@ namespace MseSa.Editor
                     f.Row(Loc.T("Полузазор"), Ui.Field(Num(r.HalfGap), v => s.Edit(() => r.HalfGap = double.Parse(v, CultureInfo.InvariantCulture)),
                           v => { double d; return TryNumber(v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d) && d > 0 && d <= 0.1 ? null : Loc.T("от 0 до 0.1"); }),
                           Loc.T("Пары сечений «до» и «после» излома"));
+                    f.Row(Loc.T("Условие"), Ui.Field(r.When ?? "", v => s.Edit(() => r.When = string.IsNullOrWhiteSpace(v) ? null : v),
+                          v => string.IsNullOrWhiteSpace(v) ? null : MseSa.Expr.Expression.Validate(v)), Loc.T("Правило действует, пока условие истинно; пусто — всегда"));
 
                     var lv = r as LevelCrossingsRule;
                     if (lv != null)
@@ -236,6 +238,9 @@ namespace MseSa.Editor
                         f.Row(Loc.T("Нижний уровень"), Expr(s, lv.BaseHeight, v => lv.BaseHeight = v));
                         f.Row(Loc.T("Шаг уровней"), Expr(s, lv.StepHeight, v => lv.StepHeight = v));
                         f.Row(Loc.T("Число уровней"), Expr(s, lv.Count, v => lv.Count = v));
+                        f.Row(Loc.T("Привязка к сетке"), Ui.Field(lv.Snap ?? "", v => s.Edit(() => lv.Snap = string.IsNullOrWhiteSpace(v) ? null : v),
+                              v => string.IsNullOrWhiteSpace(v) ? null : MseSa.Expr.Expression.Validate(v)),
+                              Loc.T("Пикет переносится на ближайший узел сетки от начала области (половина длины блока); пусто — точный"));
                     }
 
                     var pr = r as PeriodicRule;

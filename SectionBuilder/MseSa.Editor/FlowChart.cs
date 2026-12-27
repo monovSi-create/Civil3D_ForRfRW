@@ -104,7 +104,20 @@ namespace MseSa.Editor
             ScrollToHorizontalOffset(x);
             ScrollToVerticalOffset(y);
             UpdateSelection();
+
+            // Другая модель: схема шире окна (вложенные решения) — показать её середину, а не левый край.
+            if (_centeredFor != _session.Model.Name)
+            {
+                _centeredFor = _session.Model.Name;
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    UpdateLayout();
+                    ScrollToHorizontalOffset(Math.Max(0, (ExtentWidth - ViewportWidth) / 2));
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
         }
+
+        private string _centeredFor;
 
         private static UIElement Terminal(string text)
         {

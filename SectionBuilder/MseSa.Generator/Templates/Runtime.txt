@@ -204,6 +204,19 @@ namespace MseSa
 
             var options = new RunOptions { Flip = flip, OriginElevation = originElevation };
             Scope scope = SectionEngine.CreateScope(m, values, targets, context, options);
+            if (!layout)
+            {
+                double regionEnd = state.CurrentRegionEndStation;
+                double regionStart = state.CurrentRegionStartStation;
+                scope.Set(TargetSampler.Name, new TargetSampler((name, at) =>
+                {
+                    TargetDef t = m.FindTarget(name);
+                    if (t == null) return double.NaN;
+                    double st = Math.Max(regionStart, Math.Min(regionEnd, at));
+                    return ReadTarget(state, t, alignmentId, st, originOffset, originElevation, flip, source);
+                }));
+            }
+
             SectionEngine.Run(m, scope, new CivilSink(state), options);
 
             // Как и штатные подсборки, возвращаем в коридор фактические значения входных параметров.

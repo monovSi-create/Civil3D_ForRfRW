@@ -220,6 +220,7 @@ namespace MseSa.Model
     {
         public string Description;
         public double HalfGap = 0.0005;        // пары сечений «до» и «после» излома
+        public string When;                    // правило действует, пока условие истинно; пусто — всегда
         public abstract string TypeName { get; }
     }
 
@@ -233,6 +234,7 @@ namespace MseSa.Model
         public string BaseHeight = "0";
         public string StepHeight = "0.5";
         public string Count = "1";
+        public string Snap;                    // шаг сетки от начала области: пикет пересечения притягивается к ней
         public override string TypeName { get { return "levels"; } }
     }
 
@@ -530,12 +532,14 @@ namespace MseSa.Model
             d["type"] = r.TypeName;
             d["description"] = r.Description;
             d["halfGap"] = r.HalfGap;
+            if (!string.IsNullOrWhiteSpace(r.When)) d["when"] = r.When;
 
             var lv = r as LevelCrossingsRule;
             if (lv != null)
             {
                 d["target"] = lv.Target; d["baseHeight"] = lv.BaseHeight;
                 d["stepHeight"] = lv.StepHeight; d["count"] = lv.Count;
+                if (!string.IsNullOrWhiteSpace(lv.Snap)) d["snap"] = lv.Snap;
                 return d;
             }
 
@@ -796,7 +800,8 @@ namespace MseSa.Model
                         Target = JsonText.GetString(d, "target", null),
                         BaseHeight = JsonText.GetString(d, "baseHeight", "0"),
                         StepHeight = JsonText.GetString(d, "stepHeight", "0.5"),
-                        Count = JsonText.GetString(d, "count", "1")
+                        Count = JsonText.GetString(d, "count", "1"),
+                        Snap = JsonText.GetString(d, "snap", null)
                     };
                     break;
 
@@ -830,6 +835,7 @@ namespace MseSa.Model
 
             r.Description = JsonText.GetString(d, "description", "доп.сечения");
             r.HalfGap = JsonText.GetDouble(d, "halfGap", 0.0005);
+            r.When = JsonText.GetString(d, "when", null);
             return r;
         }
     }

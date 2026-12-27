@@ -224,6 +224,7 @@ namespace MseSa.Editor
 
             var menu = new ContextMenu();
             AddItem(menu, Loc.T("Пример: слои насыпи"), () => LoadNew(LayerExample.Build()));
+            AddItem(menu, Loc.T("Эталон: стена МБ1"), () => LoadNew(Mb1Example.Build()));
             AddItem(menu, Loc.T("Стена: габариты (пустая основа)"), () => LoadNew(NewWall()));
             AddItem(menu, Loc.T("Стена TW1 целиком"), () => LoadNew(Tw1()));
             AddItem(menu, Loc.T("Щебёночный матрас со ступенью"), () => LoadNew(TemplateLibrary.SteppedCushion("MseSteppedCushion", Loc.T("Щебёночный матрас со ступенью"))));

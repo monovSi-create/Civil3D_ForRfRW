@@ -42,7 +42,7 @@ namespace MseSa.Validation
     {
         private static readonly string[] Reserved =
         {
-            "true", "false", "pi", "nan", "has", "and", "or", "not", "if"
+            "true", "false", "pi", "nan", "has", "and", "or", "not", "if", "at"
         };
 
         public static List<Issue> Validate(SectionModel m)
@@ -247,6 +247,22 @@ namespace MseSa.Validation
                 }
             }
 
+            private void CheckCodes(string path, List<string> codes)
+            {
+                foreach (string c in codes)
+                {
+                    if (c == null || c.IndexOf('{') < 0) continue;
+                    try
+                    {
+                        foreach (string e in MseSa.Engine.CodeTemplate.Expressions(c)) CheckExpr(path + " код «" + c + "»", e);
+                    }
+                    catch (ExprException ex)
+                    {
+                        Error(path, ex.Message);
+                    }
+                }
+            }
+
             private void CheckPointRef(string path, string name)
             {
                 if (string.IsNullOrEmpty(name)) Error(path, "не задана точка");
@@ -285,6 +301,7 @@ namespace MseSa.Validation
                         if (!string.IsNullOrEmpty(pt.From)) CheckPointRef(p + " от точки", pt.From);
                         CheckPointTarget(p, pt.OffsetTarget, true);
                         CheckPointTarget(p, pt.ElevationTarget, false);
+                        CheckCodes(p, pt.Codes);
 
                         if (IsIdentifier(pt.Name))
                         {
@@ -301,6 +318,7 @@ namespace MseSa.Validation
                     {
                         CheckPointRef(p + " link.from", lk.From);
                         CheckPointRef(p + " link.to", lk.To);
+                        CheckCodes(p, lk.Codes);
                         continue;
                     }
 
@@ -317,8 +335,12 @@ namespace MseSa.Validation
                             else anyShape[0] = true;
                         }
 
+                        CheckCodes(p, path2.LinkCodes);
+                        CheckCodes(p, path2.ShapeCodes);
+
                         foreach (EdgeCodes e in path2.Edges)
                         {
+                            CheckCodes(p, e.Codes);
                             int edges = path2.Closed ? path2.Points.Count : path2.Points.Count - 1;
                             if (e.Index < 0 || e.Index >= edges) Error(p, "ребро " + e.Index + " не существует");
                         }
@@ -350,13 +372,20 @@ namespace MseSa.Validation
                     {
                         p += " layers «" + ly.Name + "»";
                         if (!IsIdentifier(ly.Var)) Error(p, "имя номера слоя должно быть идентификатором");
-                        CheckExpr(p + ".height", ly.Height);
+
                         CheckExpr(p + ".total", ly.Total);
                         if (!string.IsNullOrWhiteSpace(ly.OriginO)) CheckExpr(p + ".originO", ly.OriginO);
                         if (!string.IsNullOrWhiteSpace(ly.OriginE)) CheckExpr(p + ".originE", ly.OriginE);
-                        if (!string.IsNullOrWhiteSpace(ly.FirstHeight)) CheckExpr(p + ".firstHeight", ly.FirstHeight);
+
                         if (!string.IsNullOrWhiteSpace(ly.Shift)) CheckExpr(p + ".shift", ly.Shift);
                         if (!string.IsNullOrWhiteSpace(ly.MaxLayers)) CheckExpr(p + ".maxLayers", ly.MaxLayers);
+
+                        Push();
+                        foreach (string n in new[] { ly.Var, "LayerZ" })
+                            if (IsIdentifier(n)) _scopes[_scopes.Count - 1].Add(n);
+                        CheckExpr(p + ".height", ly.Height);
+                        if (!string.IsNullOrWhiteSpace(ly.FirstHeight)) CheckExpr(p + ".firstHeight", ly.FirstHeight);
+                        Pop();
 
                         Push();
                         foreach (string n in new[] { ly.Var, "LayerZ", "LayerH", "LayerCount", "isFirst", "isTop" })
@@ -412,14 +441,19 @@ namespace MseSa.Validation
                         Error(p, "не задана метка: по ней свои сечения отличают от чужих");
                     if (r.HalfGap <= 0.0 || r.HalfGap > 0.1)
                         Error(p, "полузазор " + r.HalfGap + " вне допустимого диапазона (0; 0.1]");
+                    if (!string.IsNullOrWhiteSpace(r.When)) CheckExpr(p + ".when", r.When);
 
                     var levels = r as LevelCrossingsRule;
                     if (levels != null)
                     {
                         CheckTargetRef(p, levels.Target);
                         CheckExpr(p + ".baseHeight", levels.BaseHeight);
+                        Push();
+                        _scopes[_scopes.Count - 1].Add("i");
                         CheckExpr(p + ".stepHeight", levels.StepHeight);
+                        Pop();
                         CheckExpr(p + ".count", levels.Count);
+                        if (!string.IsNullOrWhiteSpace(levels.Snap)) CheckExpr(p + ".snap", levels.Snap);
                     }
 
                     var breaks = r as ProfileBreaksRule;

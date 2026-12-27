@@ -49,7 +49,7 @@ namespace MseSa.Cli
 
         private static int Usage()
         {
-            Console.WriteLine("MseSa.Cli sample [layers|layerwall|tw1wall|cushion|wall-tw1|wall-blocks] [файл.json]");
+            Console.WriteLine("MseSa.Cli sample [mb1|layers|layerwall|tw1wall|cushion|wall-tw1|wall-blocks] [файл.json]");
             Console.WriteLine("MseSa.Cli templates");
             Console.WriteLine("MseSa.Cli validate модель.json ...");
             Console.WriteLine("MseSa.Cli generate модель.json ... [-o папка] [-a папка Autodesk] [-n имя пакета] [-c каталог] [-i значок.png]");
@@ -79,8 +79,9 @@ namespace MseSa.Cli
                 case "cushion": model = TemplateLibrary.SteppedCushion("MseSteppedCushion", "Щебёночный матрас со ступенью"); break;
                 case "layerwall": model = SampleModels.LayerWall(); break;
                 case "layers": model = LayerExample.Build(); break;
+                case "mb1": model = Mb1Example.Build(); break;
                 default:
-                    Console.Error.WriteLine("Неизвестный образец «" + kind + "»: layers, layerwall, tw1wall, cushion, wall-tw1, wall-blocks.");
+                    Console.Error.WriteLine("Неизвестный образец «" + kind + "»: mb1, layers, layerwall, tw1wall, cushion, wall-tw1, wall-blocks.");
                     return 2;
             }
 

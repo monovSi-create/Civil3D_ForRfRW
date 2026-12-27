@@ -244,16 +244,24 @@ namespace MseSa.Editor
                 ReadName(pt.From, scopes, info);
                 ReadName(pt.OffsetTarget, scopes, info);
                 ReadName(pt.ElevationTarget, scopes, info);
+                ReadCodes(pt.Codes, scopes, info);
                 if (isTop) info.Writes.Add(pt.Name);
                 else if (scopes.Count > 0) scopes[scopes.Count - 1].Add(pt.Name);
                 return;
             }
 
             var lk = s as LinkStep;
-            if (lk != null) { ReadName(lk.From, scopes, info); ReadName(lk.To, scopes, info); return; }
+            if (lk != null) { ReadName(lk.From, scopes, info); ReadName(lk.To, scopes, info); ReadCodes(lk.Codes, scopes, info); return; }
 
             var path = s as PathStep;
-            if (path != null) { foreach (string n in path.Points) ReadName(n, scopes, info); return; }
+            if (path != null)
+            {
+                foreach (string n in path.Points) ReadName(n, scopes, info);
+                ReadCodes(path.LinkCodes, scopes, info);
+                ReadCodes(path.ShapeCodes, scopes, info);
+                foreach (EdgeCodes e in path.Edges) ReadCodes(e.Codes, scopes, info);
+                return;
+            }
 
             var rep = s as RepeatStep;
             if (rep != null)
@@ -307,6 +315,17 @@ namespace MseSa.Editor
         private static bool Local(string name, List<HashSet<string>> scopes)
         {
             return scopes.Any(sc => sc.Contains(name));
+        }
+
+        // Выражения в кодах вида «level_{lvl}».
+        private static void ReadCodes(List<string> codes, List<HashSet<string>> scopes, Info info)
+        {
+            foreach (string c in codes)
+            {
+                if (c == null || c.IndexOf('{') < 0) continue;
+                try { foreach (string e in MseSa.Engine.CodeTemplate.Expressions(c)) Read(e, scopes, info); }
+                catch (ExprException) { }
+            }
         }
 
         private static void ReadName(string name, List<HashSet<string>> scopes, Info info)
@@ -383,12 +402,12 @@ namespace MseSa.Editor
         private static IEnumerable<string> RuleExpressions(AlongRule r)
         {
             var lv = r as LevelCrossingsRule;
-            if (lv != null) return new[] { lv.BaseHeight, lv.StepHeight, lv.Count };
+            if (lv != null) return new[] { lv.BaseHeight, lv.StepHeight, lv.Count, lv.Snap, lv.When };
             var pr = r as PeriodicRule;
-            if (pr != null) return new[] { pr.Step, pr.Offset };
+            if (pr != null) return new[] { pr.Step, pr.Offset, pr.When };
             var tr = r as BoundaryTransitionRule;
-            if (tr != null) return new[] { tr.Offset, tr.Height, tr.Slope, tr.LevelHeight, tr.Levels, tr.Probe };
-            return new string[0];
+            if (tr != null) return new[] { tr.Offset, tr.Height, tr.Slope, tr.LevelHeight, tr.Levels, tr.Probe, tr.When };
+            return new[] { r.When };
         }
     }
 }

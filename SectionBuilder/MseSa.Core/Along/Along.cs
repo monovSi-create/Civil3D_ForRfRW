@@ -110,6 +110,9 @@ namespace MseSa.Along
 
         public static List<double> ComputeRule(AlongRule rule, AlongContext ctx)
         {
+            if (!string.IsNullOrWhiteSpace(rule.When) && !Expression.EvalBool(rule.When, ctx.Scope))
+                return new List<double>();
+
             var levels = rule as LevelCrossingsRule;
             if (levels != null) return Levels(levels, ctx);
 
@@ -162,11 +165,25 @@ namespace MseSa.Along
             if (profile == null) return result;
 
             double baseH = Expression.EvalDouble(r.BaseHeight, ctx.Scope);
-            double stepH = Expression.EvalDouble(r.StepHeight, ctx.Scope);
+
             int count = (int)Math.Floor(Expression.EvalDouble(r.Count, ctx.Scope) + 1e-9);
 
             var heights = new List<double>();
-            for (int i = 0; i < count; i++) heights.Add(baseH + i * stepH);
+            double snap = string.IsNullOrWhiteSpace(r.Snap) ? 0.0 : Expression.EvalDouble(r.Snap, ctx.Scope);
+
+            // Шаг между уровнями может зависеть от номера i (двойное армирование).
+            double level = baseH;
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    var probe = new Scope(ctx.Scope);
+                    probe.Set("i", (double)i);
+                    level += Expression.EvalDouble(r.StepHeight, probe);
+                }
+
+                heights.Add(level);
+            }
 
             foreach (ProfileSegment seg in profile.Tangents())
             {
@@ -192,6 +209,10 @@ namespace MseSa.Along
 
                     double exact = seg.StartStation + (h + ctx.OriginElevation - seg.StartElevation) / slope;
                     if (exact <= from || exact >= to) continue;
+
+                    if (snap > 1e-6)
+                        exact = ctx.RegionStart + Math.Round((exact - ctx.RegionStart) / snap) * snap;
+                    if (exact <= ctx.RegionStart || exact >= ctx.RegionEnd) continue;
 
                     AddPair(result, exact, r.HalfGap, ctx);
                 }

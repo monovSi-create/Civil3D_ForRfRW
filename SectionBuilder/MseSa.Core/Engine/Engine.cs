@@ -6,6 +6,35 @@ using MseSa.Model;
 
 namespace MseSa.Engine
 {
+    /// <summary>Коды с подстановкой: «level_{i + 1}», «{Марка}_лицевая».</summary>
+    public static class CodeTemplate
+    {
+        /// <summary>Выражения внутри фигурных скобок, по порядку. Незакрытая скобка — ошибка.</summary>
+        public static List<string> Expressions(string code)
+        {
+            var list = new List<string>();
+            for (int at = code.IndexOf('{'); at >= 0; at = code.IndexOf('{', at + 1))
+            {
+                int end = code.IndexOf('}', at + 1);
+                if (end < 0) throw new ExprException("скобка { не закрыта в коде «" + code + "»");
+                list.Add(code.Substring(at + 1, end - at - 1));
+                at = end;
+            }
+
+            return list;
+        }
+
+        public static string Expand(string code, Scope scope)
+        {
+            if (code == null || code.IndexOf('{') < 0) return code;
+
+            string result = code;
+            foreach (string e in Expressions(code))
+                result = result.Replace("{" + e + "}", Expression.EvalString(e, scope));
+            return result;
+        }
+    }
+
     /// <summary>Ошибка построения сечения. В тексте — шаг, на котором она случилась.</summary>
     public sealed class EngineException : Exception
     {
@@ -241,10 +270,30 @@ namespace MseSa.Engine
                                               o.ToString(CultureInfo.InvariantCulture) + "; " +
                                               e.ToString(CultureInfo.InvariantCulture) + ")");
 
-                object handle = _sink.AddPoint(_opt.Flip * (_baseO + o), _baseE + e, pt.Codes);
+                object handle = _sink.AddPoint(_opt.Flip * (_baseO + o), _baseE + e, Codes(pt, pt.Codes, scope));
                 Emit(pt, handle);
 
                 scope.Set(pt.Name, new PointValue { Handle = handle, O = o, E = e, AbsO = _baseO + o, AbsE = _baseE + e });
+            }
+
+            // Код с фигурными скобками — шаблон: «level_{i + 1}». Пустой после подстановки код отбрасывается.
+            private IList<string> Codes(Step step, IList<string> codes, Scope scope)
+            {
+                bool template = false;
+                foreach (string c in codes)
+                    if (c != null && c.IndexOf('{') >= 0) template = true;
+                if (!template) return codes;
+
+                var result = new List<string>();
+                foreach (string c in codes)
+                {
+                    string text;
+                    try { text = CodeTemplate.Expand(c, scope); }
+                    catch (ExprException ex) { throw new EngineException(Where(step) + ": " + ex.Message, ex); }
+                    if (!string.IsNullOrEmpty(text)) result.Add(text);
+                }
+
+                return result;
             }
 
             private void Emit(Step step, object handle)
@@ -305,23 +354,28 @@ namespace MseSa.Engine
 
             private void RunLayers(LayersStep ly, Scope scope)
             {
-                double height = Expression.EvalDouble(ly.Height, scope);
                 double total = Expression.EvalDouble(ly.Total, scope);
-                double first = string.IsNullOrWhiteSpace(ly.FirstHeight) ? height : Expression.EvalDouble(ly.FirstHeight, scope);
+
                 double o = string.IsNullOrWhiteSpace(ly.OriginO) ? 0.0 : Expression.EvalDouble(ly.OriginO, scope);
                 double e = string.IsNullOrWhiteSpace(ly.OriginE) ? 0.0 : Expression.EvalDouble(ly.OriginE, scope);
                 double shift = string.IsNullOrWhiteSpace(ly.Shift) ? 0.0 : Expression.EvalDouble(ly.Shift, scope);
 
                 if (double.IsNaN(o) || double.IsNaN(e) || double.IsNaN(shift) || double.IsNaN(total))
                     throw new EngineException(Where(ly) + ": начало, наклон или высота цикла не определены");
-                if (!(height > 0.001) || !(first > 0.001))
-                    throw new EngineException(Where(ly) + ": толщина слоя должна быть больше нуля");
-
                 const double eps = 1e-6;
+                string var = string.IsNullOrEmpty(ly.Var) ? "i" : ly.Var;
                 var thickness = new List<double>();
                 for (double left = total; left > 0.001;)
                 {
-                    double full = thickness.Count == 0 ? first : height;
+                    // Толщина считается для каждого слоя: в ней доступны номер слоя и его низ.
+                    var probe = new Scope(scope);
+                    probe.Set(var, (double)(thickness.Count + 1));
+                    probe.Set("LayerZ", total - left);
+                    string text = thickness.Count == 0 && !string.IsNullOrWhiteSpace(ly.FirstHeight) ? ly.FirstHeight : ly.Height;
+                    double full = Expression.EvalDouble(text, probe);
+                    if (!(full > 0.001))
+                        throw new EngineException(Where(ly) + ": толщина слоя должна быть больше нуля");
+
                     if (left < full - eps)
                     {
                         if (ly.Remainder == LayerRemainder.Thin || (ly.Remainder == LayerRemainder.Merge && thickness.Count == 0))
@@ -344,7 +398,6 @@ namespace MseSa.Engine
                     if (thickness.Count > limit) thickness.RemoveRange(limit, thickness.Count - limit);
                 }
 
-                string var = string.IsNullOrEmpty(ly.Var) ? "i" : ly.Var;
                 double savedO = _baseO, savedE = _baseE, z = 0.0;
                 try
                 {
@@ -414,7 +467,7 @@ namespace MseSa.Engine
             {
                 PointValue a = FindPoint(lk, lk.From, scope);
                 PointValue b = FindPoint(lk, lk.To, scope);
-                Emit(lk, _sink.AddLink(a.Handle, b.Handle, lk.Codes));
+                Emit(lk, _sink.AddLink(a.Handle, b.Handle, Codes(lk, lk.Codes, scope)));
             }
 
             private void RunPath(PathStep path, Scope scope)
@@ -437,13 +490,13 @@ namespace MseSa.Engine
                     foreach (EdgeCodes ec in path.Edges)
                         if (ec.Index == k) { codes = ec.Codes; break; }
 
-                    object link = _sink.AddLink(a.Handle, b.Handle, codes);
+                    object link = _sink.AddLink(a.Handle, b.Handle, Codes(path, codes, scope));
                     Emit(path, link);
                     links.Add(link);
                 }
 
                 if (path.Closed && path.ShapeCodes.Count > 0)
-                    _sink.AddShape(links, path.ShapeCodes);
+                    _sink.AddShape(links, Codes(path, path.ShapeCodes, scope));
             }
 
             private void RunRepeat(RepeatStep rep, Scope scope)

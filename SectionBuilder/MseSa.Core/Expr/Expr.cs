@@ -18,6 +18,21 @@ namespace MseSa.Expr
     }
 
     /// <summary>
+    /// Значение цели на другом пикете — <c>at(Имя, пикет)</c>. Кладётся в область видимости под именем
+    /// <see cref="Name"/>; даёт его подсборка в коридоре. Нет поставщика (шаблон, предпросмотр) —
+    /// берётся значение в текущем сечении.
+    /// </summary>
+    public sealed class TargetSampler
+    {
+        public const string Name = "@sample";
+        private readonly Func<string, double, double> _read;
+
+        public TargetSampler(Func<string, double, double> read) { _read = read; }
+
+        public double Read(string target, double station) { return _read(target, station); }
+    }
+
+    /// <summary>
     /// Переменные выражений: цепочка областей видимости. Параметры, цели, контекст коридора
     /// (пикет, границы участка), переменные циклов и точки живут здесь.
     /// </summary>
@@ -217,6 +232,8 @@ namespace MseSa.Expr
             private readonly string _name;
             public Var(string name) { _name = name; }
 
+            public string Name { get { return _name; } }
+
             public override object Eval(Scope s)
             {
                 object v;
@@ -338,6 +355,18 @@ namespace MseSa.Expr
                 {
                     if (_args.Count != 3) throw new ExprException("if(условие, да, нет) принимает три аргумента");
                     return ToBool(_args[0].Eval(s), "if") ? _args[1].Eval(s) : _args[2].Eval(s);
+                }
+
+                if (_name == "at")
+                {
+                    var target = _args.Count == 2 ? _args[0] as Var : null;
+                    if (target == null) throw new ExprException("at(цель, пикет): первым идёт имя цели");
+
+                    double station = ToDouble(_args[1].Eval(s), "at");
+                    object sampler;
+                    if (s.TryGet(TargetSampler.Name, out sampler))
+                        return ((TargetSampler)sampler).Read(target.Name, station);
+                    return ToDouble(target.Eval(s), "at");
                 }
 
                 var values = new double[_args.Count];
