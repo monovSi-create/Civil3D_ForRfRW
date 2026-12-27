@@ -13,6 +13,9 @@ namespace MseSa.Editor
     {
         private readonly EditorSession _session;
 
+        /// <summary>Открытая конструкция, из которой можно взять параметры и цели (окно шаблона).</summary>
+        public Func<SectionModel> Library;
+
         public StepEditor(EditorSession session)
         {
             _session = session;
@@ -44,7 +47,7 @@ namespace MseSa.Editor
             if (let != null)
             {
                 form.Row(Loc.T("Имя"), Name(let.Name, v => let.Name = v));
-                form.Row(Loc.T("Значение"), Expr(let.Value, v => let.Value = v), Loc.T("Выражение. Уже объявленная выше переменная обновляется (так копятся суммы в циклах)."));
+                form.Row(Loc.T("Значение"), Value(let.Value, v => let.Value = v), Loc.T("Выражение. Уже объявленная выше переменная обновляется (так копятся суммы в циклах)."));
             }
 
             var pt = s as PointStep;
@@ -99,7 +102,8 @@ namespace MseSa.Editor
             if (ly != null) LayerFields(form, ly);
 
             var iff = s as IfStep;
-            if (iff != null) form.Row(Loc.T("Условие"), Expr(iff.Cond, v => iff.Cond = v));
+            if (iff != null) form.Row(Loc.T("Условие"), ExpressionPicker.Wrap(Expr(iff.Cond, v => iff.Cond = v), _session, Library, true, v => iff.Cond = v),
+                                        Loc.T("Истинно — ветка «да», иначе «нет». Кнопка ▾ — условия по параметрам и целям"));
 
             var grp = s as GroupStep;
             if (grp != null)
@@ -153,8 +157,8 @@ namespace MseSa.Editor
                     break;
             }
 
-            form.Row(first, Expr(pt.Offset, v => pt.Offset = v), firstTip);
-            form.Row(second, Expr(pt.Elevation, v => pt.Elevation = v), secondTip);
+            form.Row(first, Value(pt.Offset, v => pt.Offset = v), firstTip);
+            form.Row(second, Value(pt.Elevation, v => pt.Elevation = v), secondTip);
 
             SectionModel m = _session.Model;
             form.Row(Loc.T("x на цель"), Pick(m.Targets.Where(t => t.Kind == TargetKind.Offset).Select(t => t.Name).ToList(),
@@ -170,8 +174,8 @@ namespace MseSa.Editor
         private void LayerFields(FormPanel form, LayersStep ly)
         {
             form.Row(Loc.T("Название"), Ui.Field(ly.Name, v => Apply(() => ly.Name = v)));
-            form.Row(Loc.T("Шаг слоя, м"), Expr(ly.Height, v => ly.Height = v), Loc.T("Толщина типового слоя"));
-            form.Row(Loc.T("До высоты, м"), Expr(ly.Total, v => ly.Total = v), Loc.T("Высота от начала цикла. Например: has.TopProfile ? TopProfile : 3"));
+            form.Row(Loc.T("Шаг слоя, м"), Value(ly.Height, v => ly.Height = v), Loc.T("Толщина типового слоя"));
+            form.Row(Loc.T("До высоты, м"), Value(ly.Total, v => ly.Total = v), Loc.T("Высота от начала цикла. Например: has.TopProfile ? TopProfile : 3"));
 
             var kinds = new[] { Loc.T("отдельным тонким слоем"), Loc.T("прибавить к верхнему"), Loc.T("не строить") };
             form.Row(Loc.T("Остаток сверху"), Ui.Combo(kinds, kinds[(int)ly.Remainder], v => Apply(() => ly.Remainder = (LayerRemainder)Array.IndexOf(kinds, v))));
@@ -220,6 +224,12 @@ namespace MseSa.Editor
         private TextBox Expr(string value, Action<string> set)
         {
             return Ui.Field(value, v => Apply(() => set(v)), v => Expression.Validate(v));
+        }
+
+        // Числовое поле с кнопкой выбора параметра.
+        private UIElement Value(string value, Action<string> set)
+        {
+            return ExpressionPicker.Wrap(Expr(value, set), _session, Library, false, set);
         }
 
         private TextBox Name(string value, Action<string> set)

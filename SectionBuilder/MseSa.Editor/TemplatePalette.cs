@@ -15,7 +15,7 @@ namespace MseSa.Editor
     /// «Основание») вкладками в столбец. Двойной щелчок или «Добавить в модель» склеивает заготовку с моделью.
     /// Последняя строка каждого набора — «Добавить…»: она открывает конструктор своего шаблона из точек, связей и фигур.
     /// Свои шаблоны лежат в %APPDATA%\MSE\Templates (по файлу на шаблон, вкладка записана внутри) и показываются
-    /// в своём наборе со звёздочкой; правая кнопка по такому шаблону — удалить.
+    /// в своём наборе со звёздочкой; удалить такой — кнопкой, клавишей Delete или из меню правой кнопки.
     /// </summary>
     internal sealed class TemplatePalette : Grid
     {
@@ -25,6 +25,7 @@ namespace MseSa.Editor
         private readonly Dictionary<TemplateTab, ListBox> _lists = new Dictionary<TemplateTab, ListBox>();
         private readonly Dictionary<Template, string> _files = new Dictionary<Template, string>();
         private readonly Button _addButton;
+        private Button _deleteButton;
 
         public static string UserFolder
         {
@@ -68,16 +69,18 @@ namespace MseSa.Editor
 
             _addButton = Ui.Button(Loc.T("Добавить в модель"), AddSelected, Loc.T("Склеить выбранную заготовку с моделью: шаги группой, параметры и цели по имени"));
 
+            _deleteButton = Ui.Button(Loc.T("Удалить"), DeleteSelected, Loc.T("Удалить свой шаблон (со звёздочкой)"));
+
             var bottom = new StackPanel { Margin = new Thickness(6) };
             bottom.Children.Add(_description);
-            bottom.Children.Add(new StackPanel
+            bottom.Children.Add(new WrapPanel
             {
-                Orientation = Orientation.Horizontal,
                 Margin = new Thickness(0, 6, 0, 0),
                 Children =
                 {
                     _addButton,
-                    Ui.Button(Loc.T("Из файла…"), AddFromFile, Loc.T("Заготовка из JSON-файла"))
+                    Ui.Button(Loc.T("Из файла…"), AddFromFile, Loc.T("Заготовка из JSON-файла")),
+                    _deleteButton
                 }
             });
             SetRow(bottom, 1);
@@ -95,7 +98,23 @@ namespace MseSa.Editor
 
             list.SelectionChanged += (s, e) => ShowDescription();
             list.MouseDoubleClick += (s, e) => AddSelected();
-            list.ContextMenuOpening += (s, e) => OnMenuOpening(list, e);
+            // Меню должно существовать ДО щелчка: созданное в обработчике открытия WPF не показывает.
+            var menu = new ContextMenu();
+            var del = new MenuItem { Header = Loc.T("Удалить шаблон") };
+            del.Click += (s, e) => DeleteSelected();
+            menu.Items.Add(del);
+            list.ContextMenu = menu;
+            list.ContextMenuOpening += (s, e) =>
+            {
+                var entry = list.SelectedItem as Entry;
+                if (entry == null || !entry.IsUser) e.Handled = true;
+            };
+            list.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Delete) return;
+                DeleteSelected();
+                e.Handled = true;
+            };
             _lists[tab] = list;
             _tabs.Items.Add(new TabItem { Header = header, Content = list, Tag = tab, Padding = new Thickness(10, 6, 10, 6) });
         }
@@ -129,6 +148,8 @@ namespace MseSa.Editor
         private void ShowDescription()
         {
             Entry e = CurrentEntry();
+            if (_deleteButton != null)
+                _deleteButton.Visibility = e != null && e.IsUser ? Visibility.Visible : Visibility.Collapsed;
             if (e == null) { _description.Text = Loc.T("Выберите заготовку."); SetButton(false); return; }
 
             SetButton(e.Template == null);
@@ -200,11 +221,13 @@ namespace MseSa.Editor
             {
                 Owner = Window.GetWindow(this)
             };
-            if (dlg.ShowDialog() != true || dlg.Group == null) return;
+            if (dlg.ShowDialog() != true || dlg.Result == null) return;
 
             try
             {
-                Template t = SaveGroupAsTemplate(dlg.Group, dlg.TemplateName, tab);
+                Template t = dlg.Result;
+                t.Tab = tab;
+                Store(t);
                 if (dlg.AddToModel) Add(t);
             }
             catch (Exception ex)
@@ -262,17 +285,25 @@ namespace MseSa.Editor
             }
 
             foreach (string w in info.Writes) t.Provides.Add(w);
-            t.Body.Steps.AddRange(ModelJson.CloneSteps(group.Body));
+            // Компонент со своим началом сохраняется вместе с ним, иначе точки разъехались бы.
+            t.Body.Steps.AddRange(ModelJson.CloneSteps(group.HasOrigin ? new List<Step> { group } : group.Body));
 
+            Store(t);
+            return t;
+        }
+
+        private void Store(Template t)
+        {
             Directory.CreateDirectory(UserFolder);
-            string file = UniqueFile(display);
+            string file = UniqueFile(t.Display);
             File.WriteAllText(file, TemplateJson.ToJson(t), new UTF8Encoding(false));
             _files[t] = file;
 
-            ListBox list = _lists[tab];
-            list.Items.Insert(list.Items.Count - 1, new Entry(t, true));
-            ShowTab(tab);
-            return t;
+            ListBox list = _lists[t.Tab];
+            var entry = new Entry(t, true);
+            list.Items.Insert(list.Items.Count - 1, entry);
+            ShowTab(t.Tab);
+            list.SelectedItem = entry;
         }
 
         private static string UniqueFile(string display)
@@ -289,16 +320,12 @@ namespace MseSa.Editor
             return string.IsNullOrWhiteSpace(name) ? "template" : name.Trim();
         }
 
-        private void OnMenuOpening(ListBox list, ContextMenuEventArgs e)
+        private void DeleteSelected()
         {
-            var entry = list.SelectedItem as Entry;
-            if (entry == null || !entry.IsUser) { e.Handled = true; return; }
-
-            var menu = new ContextMenu();
-            var del = new MenuItem { Header = Loc.T("Удалить шаблон") };
-            del.Click += (s, a) => DeleteUserTemplate(list, entry);
-            menu.Items.Add(del);
-            list.ContextMenu = menu;
+            Entry entry = CurrentEntry();
+            if (entry == null || !entry.IsUser) return;
+            DeleteUserTemplate((ListBox)((TabItem)_tabs.SelectedItem).Content, entry);
+            ShowDescription();
         }
 
         private void DeleteUserTemplate(ListBox list, Entry entry)

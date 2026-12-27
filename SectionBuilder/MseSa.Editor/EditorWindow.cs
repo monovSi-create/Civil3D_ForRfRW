@@ -125,7 +125,7 @@ namespace MseSa.Editor
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
 
             var left = new TabControl();
-            left.Items.Add(new TabItem { Header = Loc.T("Элементы"), Content = Toolbox() });
+            left.Items.Add(new TabItem { Header = Loc.T("Элементы"), Content = Toolbox(_session) });
             left.Items.Add(new TabItem { Header = Loc.T("Заготовки"), Content = _palette });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 300 });
@@ -288,7 +288,7 @@ namespace MseSa.Editor
         }
 
         // Палитра элементов: щелчок вставляет к выбранному, перетаскивание — на «+» в схеме.
-        private UIElement Toolbox()
+        internal static UIElement Toolbox(EditorSession session)
         {
             var panel = new StackPanel { Margin = new Thickness(8) };
             panel.Children.Add(Ui.Text(Loc.T("Щелчок — добавить после выбранного (в рамку — внутрь). Или перетащите на «+» в нужном месте схемы."), 11.5, false, Ui.Muted));
@@ -314,7 +314,7 @@ namespace MseSa.Editor
                     if (Math.Abs(d.X) > 6 || Math.Abs(d.Y) > 6)
                         DragDrop.DoDragDrop(button, new DataObject(FlowChart.KindFormat, kind), DragDropEffects.Copy);
                 };
-                button.Click += (s, e) => FlowActions.InsertAtSelection(_session, kind);
+                button.Click += (s, e) => FlowActions.InsertAtSelection(session, kind);
                 panel.Children.Add(button);
             }
 

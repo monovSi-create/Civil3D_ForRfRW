@@ -350,7 +350,7 @@ namespace MseSa.Editor
             Add(menu, Loc.T("Копия"), () => Duplicate(s));
             Add(menu, s.Disabled ? Loc.T("Включить") : Loc.T("Выключить"), () => _session.Edit(() => s.Disabled = !s.Disabled));
             var group = s as GroupStep;
-            if (group != null) Add(menu, Loc.T("Сохранить как заготовку…"), () => { if (SaveAsTemplate != null) SaveAsTemplate(group); });
+            if (group != null && SaveAsTemplate != null) Add(menu, Loc.T("Сохранить как заготовку…"), () => SaveAsTemplate(group));
             menu.Items.Add(new Separator());
             Add(menu, Loc.T("Удалить"), () => Delete(s));
             Add(menu, Loc.T("Удалить и ненужные параметры и цели…"), () => DeleteWithUnused(s));

@@ -74,6 +74,7 @@ namespace MseSa.Editor
             var dlg = new TemplateBuilderDialog(new EditorSession(model), "test");
             dlg.Show();
             dlg.FillExample();
+            dlg.SelectExample();
             dlg.Dispatcher.Invoke(new Action(() => { }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             dlg.UpdateLayout();
             var root = (FrameworkElement)dlg.Content;
@@ -82,6 +83,7 @@ namespace MseSa.Editor
             var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
             using (FileStream fs = File.Create(png)) enc.Save(fs);
+            dlg.Discard();
             dlg.Close();
         }
     }
