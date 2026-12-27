@@ -13,9 +13,9 @@ using MseSa.Validation;
 namespace MseSa.Editor
 {
     /// <summary>
-    /// Редактор сечений армогрунтовых стен. Слева — заготовки по вкладкам, в центре — пространство узлов
-    /// (шаги модели и провода между ними), справа — предпросмотр сечения и свойства: шаги, узел, параметры,
-    /// цели, правила вдоль коридора, значения предпросмотра, проверка, сведения о модели.
+    /// Редактор сечений армогрунтовых стен. Слева — палитра элементов и заготовки, в центре — блок-схема
+    /// построения, справа — предпросмотр сечения и вкладки: свойства элемента, значения предпросмотра,
+    /// параметры, цели, правила вдоль коридора, проверка, сведения о модели.
     /// Всё, что показывают окна, строится из одной модели в <see cref="EditorSession"/>.
     /// </summary>
     public sealed class EditorWindow : Window
@@ -24,10 +24,9 @@ namespace MseSa.Editor
         private readonly EditorSession _session;
 
         private readonly TemplatePalette _palette;
-        private readonly NodeCanvas _canvas;
+        private readonly FlowChart _chart;
         private readonly PreviewControl _preview;
         private readonly TextBlock _previewNote;
-        private readonly StepTree _tree;
         private readonly StepEditor _stepEditor;
         private readonly IRefreshable _params, _targets, _rules;
         private readonly PreviewInputs _inputs;
@@ -43,7 +42,7 @@ namespace MseSa.Editor
         public static EditorWindow Active { get; private set; }
 
         public EditorWindow(IEditorHost host, SectionModel model = null)
-            : this(host, new EditorSession(model ?? NewWall()))
+            : this(host, new EditorSession(model ?? LayerExample.Build()))
         {
         }
 
@@ -63,35 +62,28 @@ namespace MseSa.Editor
             // ---------- панели ----------
             _palette = new TemplatePalette(_session);
 
-            _canvas = new NodeCanvas { Session = _session };
-            _canvas.InputNodeClicked += kind => _right.SelectedIndex = kind == "params" ? 2 : 3;
-
+            _chart = new FlowChart(_session) { SaveAsTemplate = SaveAsTemplate };
             _preview = new PreviewControl();
+            _preview.Picked += s => _session.Select(s);
             _previewNote = Ui.Text("", 11, false, Ui.ErrorBorder);
 
-            _tree = new StepTree(_session, () => _palette);
             _stepEditor = new StepEditor(_session);
             _params = (IRefreshable)ModelEditors.Params(_session);
             _targets = (IRefreshable)ModelEditors.Targets(_session);
             _rules = (IRefreshable)ModelEditors.Rules(_session);
             _inputs = new PreviewInputs(_session, RefreshPreview);
             _issues = new ListBox { BorderThickness = new Thickness(0) };
+            _issues.SelectionChanged += (s, e) =>
+            {
+                var item = _issues.SelectedItem as ListBoxItem;
+                if (item != null && item.Tag is Step) _session.Select((Step)item.Tag);
+            };
             _modelForm = new ContentControl();
             _status = Ui.Text("", 11.5, false, Ui.Muted);
 
             // ---------- сборка окна ----------
-            var steps = new Grid();
-            steps.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.1, GridUnitType.Star) });
-            steps.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            steps.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            Grid.SetRow(_tree, 0);
-            var split = RowSplitter();
-            Grid.SetRow(split, 1);
-            Grid.SetRow(_stepEditor, 2);
-            steps.Children.Add(_tree); steps.Children.Add(split); steps.Children.Add(_stepEditor);
-
             _right = new TabControl();
-            _right.Items.Add(new TabItem { Header = Loc.T("Шаги"), Content = steps });
+            _right.Items.Add(new TabItem { Header = Loc.T("Свойства"), Content = _stepEditor });
             _right.Items.Add(new TabItem { Header = Loc.T("Значения"), Content = _inputs });
             _right.Items.Add(new TabItem { Header = Loc.T("Параметры"), Content = _params });
             _right.Items.Add(new TabItem { Header = Loc.T("Цели"), Content = _targets });
@@ -124,35 +116,29 @@ namespace MseSa.Editor
             center.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             center.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             var centerHead = new DockPanel { Margin = new Thickness(8, 4, 8, 4) };
-            var reset = Ui.Button(Loc.T("Расположить заново"), () => _canvas.ResetLayout(), Loc.T("Вернуть автоматическую раскладку узлов"));
-            DockPanel.SetDock(reset, Dock.Right);
-            centerHead.Children.Add(reset);
-            centerHead.Children.Add(Ui.Text(Loc.T("Узлы: порядок выполнения слева направо, провода — переменные и точки между шагами"), 12.5, true, Ui.Accent));
+            centerHead.Children.Add(Ui.Text(Loc.T("Блок-схема: выполняется сверху вниз"), 12.5, true, Ui.Accent));
             Grid.SetRow(centerHead, 0);
-            var scroll = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _canvas
-            };
-            _canvas.AttachPan(scroll);
-            Grid.SetRow(scroll, 1);
-            center.Children.Add(centerHead); center.Children.Add(scroll);
+            Grid.SetRow(_chart, 1);
+            center.Children.Add(centerHead); center.Children.Add(_chart);
 
             var main = new Grid();
-            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+            main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
+
+            var left = new TabControl();
+            left.Items.Add(new TabItem { Header = Loc.T("Элементы"), Content = Toolbox() });
+            left.Items.Add(new TabItem { Header = Loc.T("Заготовки"), Content = _palette });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 300 });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 380 });
-            Grid.SetColumn(_palette, 0);
+            Grid.SetColumn(left, 0);
             var vs1 = ColumnSplitter();
             Grid.SetColumn(vs1, 1);
             Grid.SetColumn(center, 2);
             var vs2 = ColumnSplitter();
             Grid.SetColumn(vs2, 3);
             Grid.SetColumn(rightColumn, 4);
-            main.Children.Add(_palette); main.Children.Add(vs1); main.Children.Add(center);
+            main.Children.Add(left); main.Children.Add(vs1); main.Children.Add(center);
             main.Children.Add(vs2); main.Children.Add(rightColumn);
 
             var root = new DockPanel();
@@ -174,8 +160,10 @@ namespace MseSa.Editor
             _onChanged = RefreshAll;
             _onSelection = () =>
             {
-                _canvas.UpdateSelection();
-                _tree.UpdateSelection();
+                _chart.UpdateSelection();
+                _preview.Highlight(_session.Selected);
+                // Выбор из списка замечаний не уводит со вкладки «Проверка».
+                if (_session.Selected != null && _right.SelectedIndex != 5) _right.SelectedIndex = 0;
                 if (!Ui.Committing) _stepEditor.Rebuild();
             };
             _session.Changed += _onChanged;
@@ -235,6 +223,7 @@ namespace MseSa.Editor
             var bar = new ToolBar();
 
             var menu = new ContextMenu();
+            AddItem(menu, Loc.T("Пример: слои насыпи"), () => LoadNew(LayerExample.Build()));
             AddItem(menu, Loc.T("Стена: габариты (пустая основа)"), () => LoadNew(NewWall()));
             AddItem(menu, Loc.T("Стена TW1 целиком"), () => LoadNew(Tw1()));
             AddItem(menu, Loc.T("Щебёночный матрас со ступенью"), () => LoadNew(TemplateLibrary.SteppedCushion("MseSteppedCushion", Loc.T("Щебёночный матрас со ступенью"))));
@@ -251,6 +240,8 @@ namespace MseSa.Editor
             bar.Items.Add(Tool(Loc.T("Повторить"), () => _session.Redo()));
             bar.Items.Add(new Separator());
             bar.Items.Add(Tool(Loc.T("Создать пакет для Civil 3D…"), CreatePackage));
+            bar.Items.Add(new Separator());
+            bar.Items.Add(Tool(Loc.T("Конструктор стены…"), OpenDesigner));
             bar.Items.Add(new Separator());
 
             var lang = new ComboBox { Width = 100, ToolTip = "Язык / Language" };
@@ -287,6 +278,65 @@ namespace MseSa.Editor
             _switching = true;
             next.Show();
             Close();
+        }
+
+        /// <summary>Выбрать шаг верхнего уровня по номеру (для снимка окна без мыши).</summary>
+        public void SelectStep(int index)
+        {
+            if (index >= 0 && index < _session.Model.Steps.Count) _session.Select(_session.Model.Steps[index]);
+        }
+
+        // Палитра элементов: щелчок вставляет к выбранному, перетаскивание — на «+» в схеме.
+        private UIElement Toolbox()
+        {
+            var panel = new StackPanel { Margin = new Thickness(8) };
+            panel.Children.Add(Ui.Text(Loc.T("Щелчок — добавить после выбранного (в рамку — внутрь). Или перетащите на «+» в нужном месте схемы."), 11.5, false, Ui.Muted));
+
+            foreach (ElementKind k in FlowActions.Palette)
+            {
+                ElementKind kind = k;
+                var content = new StackPanel();
+                content.Children.Add(Ui.Text(FlowActions.Title(kind), 12.5, true));
+                content.Children.Add(Ui.Text(FlowActions.Hint(kind), 10.5, false, Ui.Muted));
+                var button = new Button
+                {
+                    Content = content, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(8, 4, 8, 5),
+                    HorizontalContentAlignment = HorizontalAlignment.Left
+                };
+
+                Point pressed = new Point();
+                button.PreviewMouseLeftButtonDown += (s, e) => pressed = e.GetPosition(button);
+                button.PreviewMouseMove += (s, e) =>
+                {
+                    if (e.LeftButton != MouseButtonState.Pressed) return;
+                    Vector d = e.GetPosition(button) - pressed;
+                    if (Math.Abs(d.X) > 6 || Math.Abs(d.Y) > 6)
+                        DragDrop.DoDragDrop(button, new DataObject(FlowChart.KindFormat, kind), DragDropEffects.Copy);
+                };
+                button.Click += (s, e) => FlowActions.InsertAtSelection(_session, kind);
+                panel.Children.Add(button);
+            }
+
+            return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = panel };
+        }
+
+        private void SaveAsTemplate(GroupStep group)
+        {
+            if (_session.Model.Steps.IndexOf(group) < 0)
+            {
+                MessageBox.Show(this, Loc.T("Выберите группу верхнего уровня: в шаблон сохраняются целые группы."),
+                                Loc.T("Шаблон"), MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            try
+            {
+                _palette.SaveGroupAsTemplate(group, group.Name, MseSa.Templates.TemplateTab.Common);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Loc.T("Шаблон не сохранён"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private static Button Tool(string text, Action click)
@@ -354,7 +404,16 @@ namespace MseSa.Editor
 
             try
             {
-                _session.Load(ModelJson.FromJson(File.ReadAllText(dlg.FileName, Encoding.UTF8)), dlg.FileName);
+                // Конструкция стены открывается собранной моделью — уже без связи с файлом конструкции.
+                string text = File.ReadAllText(dlg.FileName, Encoding.UTF8);
+                if (MseSa.Templates.Wall.WallDesignJson.IsDesign(text))
+                {
+                    MseSa.Templates.Wall.WallDesign d = MseSa.Templates.Wall.WallDesignJson.FromJson(text);
+                    MseSa.Templates.Wall.WallLibrary.RefreshBuiltIns(d);
+                    _session.Load(MseSa.Templates.Wall.WallAssembler.Build(d), null);
+                }
+                else
+                    _session.Load(ModelJson.FromJson(text), dlg.FileName);
             }
             catch (Exception ex)
             {
@@ -405,6 +464,15 @@ namespace MseSa.Editor
             if (!_switching && !ConfirmDiscard()) e.Cancel = true;
         }
 
+        /// <summary>Конструктор стены — отдельным окном; эта модель остаётся открытой здесь.</summary>
+        private void OpenDesigner()
+        {
+            var w = new Wall.WallDesignerWindow(_host);
+            IntPtr owner = new System.Windows.Interop.WindowInteropHelper(this).Owner;
+            if (owner != IntPtr.Zero) new System.Windows.Interop.WindowInteropHelper(w).Owner = owner;
+            w.Show();
+        }
+
         private void CreatePackage()
         {
             if (ModelValidator.HasErrors(_session.Issues))
@@ -430,8 +498,7 @@ namespace MseSa.Editor
         {
             bool quiet = Ui.Committing;
 
-            _canvas.Rebuild();
-            _tree.Rebuild();
+            _chart.Rebuild();
             if (!quiet) _stepEditor.Rebuild();
 
             _params.Refresh(quiet);
@@ -449,6 +516,7 @@ namespace MseSa.Editor
         {
             PreviewResult r = _session.RunPreview();
             _preview.SetResult(r);
+            _preview.Highlight(_session.Selected);
             _previewNote.Text = r.Error ?? "";
 
             if (r.Error != null) _status.Foreground = Ui.ErrorBorder;
@@ -462,6 +530,7 @@ namespace MseSa.Editor
                 _issues.Items.Add(new ListBoxItem
                 {
                     Content = i.ToString(),
+                    Tag = i.Step,
                     Foreground = i.Severity == Severity.Error ? Ui.ErrorBorder : Brushes.DarkGoldenrod
                 });
 

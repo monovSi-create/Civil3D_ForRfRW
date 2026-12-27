@@ -3,7 +3,9 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Interop;
+using MseSa.Editor.Wall;
 using MseSa.Model;
+using MseSa.Templates.Wall;
 
 namespace MseSa.Editor
 {
@@ -21,10 +23,13 @@ namespace MseSa.Editor
             public string DefaultOutputDir { get; set; }
         }
 
-        /// <summary>Открыть окно редактора (одно на сеанс); если оно уже открыто — вынести вперёд.</summary>
+        /// <summary>
+        /// Открыть редактор (одно окно на сеанс); если он уже открыт — вынести вперёд. Без файла и с файлом
+        /// модели сечения открывается редактор с блок-схемой, с файлом конструкции — конструктор стены.
+        /// </summary>
         public static void Show(string generatorExe, string autodeskDir, string outputDir, IntPtr owner, string modelFile)
         {
-            EditorWindow open = EditorWindow.Active;
+            Window open = (Window)WallDesignerWindow.Active ?? EditorWindow.Active;
             if (open != null && open.IsLoaded)
             {
                 if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
@@ -32,18 +37,35 @@ namespace MseSa.Editor
                 return;
             }
 
-            SectionModel model = string.IsNullOrEmpty(modelFile) ? null
-                : ModelJson.FromJson(File.ReadAllText(modelFile, Encoding.UTF8));
-
-            var window = new EditorWindow(new FixedHost
+            var host = new FixedHost
             {
                 GeneratorExe = generatorExe,
                 AutodeskDir = autodeskDir,
                 DefaultOutputDir = outputDir
-            }, model);
+            };
+
+            string text = string.IsNullOrEmpty(modelFile) ? null : File.ReadAllText(modelFile, Encoding.UTF8);
+            Window window = text != null && WallDesignJson.IsDesign(text)
+                ? (Window)new WallDesignerWindow(host, WallDesignJson.FromJson(text), modelFile)
+                : new EditorWindow(host, text == null ? null : ModelJson.FromJson(text));
 
             if (owner != IntPtr.Zero) new WindowInteropHelper(window).Owner = owner;
             window.Show();
+        }
+
+        /// <summary>Для проверки без Civil 3D: нарисовать конструктор стены в PNG.</summary>
+        public static void SnapshotDesigner(WallDesign design, string png)
+        {
+            var w = new WallDesignerWindow(new FixedHost(), design);
+            w.Show();
+            SnapshotTool.Render(w, png);
+            w.Close();
+        }
+
+        /// <summary>Для проверки без Civil 3D: нарисовать конструктор детали узла в PNG.</summary>
+        public static void SnapshotPart(WallDesign design, PartKind kind, string png)
+        {
+            PartEditorDialog.Snapshot(design ?? WallLibrary.SimpleDesign(), kind, png);
         }
 
         /// <summary>Для проверки без Civil 3D: нарисовать конструктор шаблона с примером в PNG.</summary>

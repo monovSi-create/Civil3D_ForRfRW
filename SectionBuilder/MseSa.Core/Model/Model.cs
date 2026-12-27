@@ -82,12 +82,25 @@ namespace MseSa.Model
         public override string TypeName { get { return "let"; } }
     }
 
+    /// <summary>Как по паре чисел <c>Offset</c> и <c>Elevation</c> получить точку от опорной (как в SAC).</summary>
+    public enum PointMode
+    {
+        Offsets,   // Offset — приращение смещения, Elevation — приращение отметки
+        Slope,     // Offset — приращение смещения, Elevation — уклон (подъём на 1 м по горизонтали)
+        Grade,     // Elevation — приращение отметки, Offset — заложение (смещение на 1 м высоты)
+        Angle      // Offset — угол от горизонтали в градусах, Elevation — длина
+    }
+
     /// <summary>Точка сечения. После создания доступны <c>Имя.o</c> (смещение) и <c>Имя.e</c> (отметка).</summary>
     public sealed class PointStep : Step
     {
         public string Name;
         public string Offset = "0";
         public string Elevation = "0";
+        public string From;                    // опорная точка; пусто — начало координат
+        public PointMode Mode = PointMode.Offsets;
+        public string OffsetTarget;            // цель-смещение: задана — заменяет вычисленное смещение
+        public string ElevationTarget;         // цель-отметка или поверхность: заменяет вычисленную отметку
         public List<string> Codes = new List<string>();
         public override string TypeName { get { return "point"; } }
     }
@@ -139,6 +152,36 @@ namespace MseSa.Model
         public override string TypeName { get { return "repeat"; } }
     }
 
+    /// <summary>Что делать с неполным слоем наверху.</summary>
+    public enum LayerRemainder
+    {
+        Thin,      // отдельный слой меньшей толщины
+        Merge,     // прибавить к предыдущему
+        Skip       // не строить
+    }
+
+    /// <summary>
+    /// Цикл слоёв: типовой слой (тело) ставится этаж за этажом от начала цикла до высоты <see cref="Total"/>.
+    /// Внутри слоя точки отсчитываются от его нижнего угла, доступны номер слоя <c>Var</c> (с 1),
+    /// <c>LayerZ</c> (низ слоя от начала цикла), <c>LayerH</c> (его толщина), <c>LayerCount</c>,
+    /// <c>isFirst</c> и <c>isTop</c>.
+    /// </summary>
+    public sealed class LayersStep : Step
+    {
+        public string Name = "Слои";
+        public string Var = "i";
+        public string OriginO;                 // начало первого слоя в объемлющей области
+        public string OriginE;
+        public string Height = "0.5";          // толщина типового слоя (шаг)
+        public string FirstHeight;             // толщина первого слоя, если отличается
+        public string Total = "3";             // до какой высоты от начала цикла строить
+        public string Shift;                   // сдвиг слоя по смещению на 1 м высоты (наклон лица)
+        public string MaxLayers;               // не больше слоёв, чем
+        public LayerRemainder Remainder = LayerRemainder.Thin;
+        public List<Step> Body = new List<Step>();
+        public override string TypeName { get { return "layers"; } }
+    }
+
     public sealed class IfStep : Step
     {
         public string Cond;
@@ -147,11 +190,20 @@ namespace MseSa.Model
         public override string TypeName { get { return "if"; } }
     }
 
-    /// <summary>Именованная группа шагов — для порядка в редакторе («Облицовка», «Дренаж»).</summary>
+    /// <summary>
+    /// Именованная группа шагов — для порядка в редакторе («Облицовка», «Дренаж»).
+    /// С заданным началом (<see cref="OriginO"/>, <see cref="OriginE"/>) группа — деталь в своей системе
+    /// координат: начало считается в объемлющей области, а точки внутри задаются и читаются (<c>P.o</c>, <c>P.e</c>)
+    /// относительно него. Так одна и та же деталь (блок, слой засыпки) ставится в любое место сечения.
+    /// </summary>
     public sealed class GroupStep : Step
     {
         public string Name;
+        public string OriginO;                 // null или пусто — без сдвига
+        public string OriginE;
         public List<Step> Body = new List<Step>();
+
+        public bool HasOrigin { get { return !string.IsNullOrWhiteSpace(OriginO) || !string.IsNullOrWhiteSpace(OriginE); } }
         public override string TypeName { get { return "group"; } }
     }
 
@@ -377,6 +429,10 @@ namespace MseSa.Model
             if (pt != null)
             {
                 d["name"] = pt.Name; d["offset"] = pt.Offset; d["elevation"] = pt.Elevation;
+                if (!string.IsNullOrEmpty(pt.From)) d["from"] = pt.From;
+                if (pt.Mode != PointMode.Offsets) d["mode"] = pt.Mode.ToString();
+                if (!string.IsNullOrEmpty(pt.OffsetTarget)) d["offsetTarget"] = pt.OffsetTarget;
+                if (!string.IsNullOrEmpty(pt.ElevationTarget)) d["elevationTarget"] = pt.ElevationTarget;
                 if (pt.Codes.Count > 0) d["codes"] = Strs(pt.Codes);
                 return d;
             }
@@ -429,6 +485,23 @@ namespace MseSa.Model
                 return d;
             }
 
+            var ly = s as LayersStep;
+            if (ly != null)
+            {
+                d["name"] = ly.Name;
+                d["var"] = ly.Var;
+                if (!string.IsNullOrWhiteSpace(ly.OriginO)) d["originO"] = ly.OriginO;
+                if (!string.IsNullOrWhiteSpace(ly.OriginE)) d["originE"] = ly.OriginE;
+                d["height"] = ly.Height;
+                if (!string.IsNullOrWhiteSpace(ly.FirstHeight)) d["firstHeight"] = ly.FirstHeight;
+                d["total"] = ly.Total;
+                if (!string.IsNullOrWhiteSpace(ly.Shift)) d["shift"] = ly.Shift;
+                if (!string.IsNullOrWhiteSpace(ly.MaxLayers)) d["maxLayers"] = ly.MaxLayers;
+                d["remainder"] = ly.Remainder.ToString();
+                d["body"] = SaveSteps(ly.Body);
+                return d;
+            }
+
             var iff = s as IfStep;
             if (iff != null)
             {
@@ -442,6 +515,8 @@ namespace MseSa.Model
             if (grp != null)
             {
                 d["name"] = grp.Name;
+                if (!string.IsNullOrWhiteSpace(grp.OriginO)) d["originO"] = grp.OriginO;
+                if (!string.IsNullOrWhiteSpace(grp.OriginE)) d["originE"] = grp.OriginE;
                 d["body"] = SaveSteps(grp.Body);
                 return d;
             }
@@ -602,6 +677,10 @@ namespace MseSa.Model
                         Name = JsonText.GetString(d, "name", null),
                         Offset = JsonText.GetString(d, "offset", "0"),
                         Elevation = JsonText.GetString(d, "elevation", "0"),
+                        From = JsonText.GetString(d, "from", null),
+                        Mode = ParseEnum(JsonText.GetString(d, "mode", "Offsets"), PointMode.Offsets),
+                        OffsetTarget = JsonText.GetString(d, "offsetTarget", null),
+                        ElevationTarget = JsonText.GetString(d, "elevationTarget", null),
                         Codes = JsonText.GetStrings(d, "codes")
                     };
                     break;
@@ -658,6 +737,23 @@ namespace MseSa.Model
                     };
                     break;
 
+                case "layers":
+                    s = new LayersStep
+                    {
+                        Name = JsonText.GetString(d, "name", "Слои"),
+                        Var = JsonText.GetString(d, "var", "i"),
+                        OriginO = JsonText.GetString(d, "originO", null),
+                        OriginE = JsonText.GetString(d, "originE", null),
+                        Height = JsonText.GetString(d, "height", "0.5"),
+                        FirstHeight = JsonText.GetString(d, "firstHeight", null),
+                        Total = JsonText.GetString(d, "total", "3"),
+                        Shift = JsonText.GetString(d, "shift", null),
+                        MaxLayers = JsonText.GetString(d, "maxLayers", null),
+                        Remainder = ParseEnum(JsonText.GetString(d, "remainder", "Thin"), LayerRemainder.Thin),
+                        Body = LoadSteps(JsonText.GetList(d, "body"))
+                    };
+                    break;
+
                 case "if":
                     s = new IfStep
                     {
@@ -671,6 +767,8 @@ namespace MseSa.Model
                     s = new GroupStep
                     {
                         Name = JsonText.GetString(d, "name", null),
+                        OriginO = JsonText.GetString(d, "originO", null),
+                        OriginE = JsonText.GetString(d, "originE", null),
                         Body = LoadSteps(JsonText.GetList(d, "body"))
                     };
                     break;

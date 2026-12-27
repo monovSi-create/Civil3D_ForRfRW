@@ -43,6 +43,9 @@ namespace MseSa.Editor
 
             var i = s as IfStep;
             if (i != null) { yield return i.Then; yield return i.Else; }
+
+            var ly = s as LayersStep;
+            if (ly != null) yield return ly.Body;
         }
 
         public static bool Move(SectionModel m, Step s, int delta)
@@ -103,9 +106,10 @@ namespace MseSa.Editor
                 case "let": return Loc.T("Переменная");
                 case "point": return Loc.T("Точка");
                 case "link": return Loc.T("Связь");
-                case "path": return Loc.T("Контур");
+                case "path": return Loc.T("Фигура");
                 case "repeat": return Loc.T("Цикл");
-                case "if": return Loc.T("Условие");
+                case "if": return Loc.T("Решение");
+                case "layers": return Loc.T("Цикл слоёв");
                 case "group": return Loc.T("Группа");
                 default: return s.TypeName;
             }
@@ -120,13 +124,15 @@ namespace MseSa.Editor
             var p = s as PathStep; if (p != null) return string.IsNullOrEmpty(p.Name) ? (p.Closed ? Loc.T("замкнутый контур") : Loc.T("цепочка")) : p.Name;
             var r = s as RepeatStep; if (r != null) return Loc.T("для ") + r.Var;
             var i = s as IfStep; if (i != null) return Loc.T("если");
+            var ly = s as LayersStep; if (ly != null) return ly.Name;
             return s.TypeName;
         }
 
         public static string Summary(Step s)
         {
             var let = s as LetStep; if (let != null) return "= " + Cut(let.Value, 34);
-            var pt = s as PointStep; if (pt != null) return "(" + Cut(pt.Offset, 14) + "; " + Cut(pt.Elevation, 14) + ")";
+            var pt = s as PointStep; if (pt != null) return PointSummary(pt);
+            var ly = s as LayersStep; if (ly != null) return Loc.T("шаг ") + Cut(ly.Height, 14) + Loc.T(" до ") + Cut(ly.Total, 18);
             var lk = s as LinkStep; if (lk != null) return string.Join(", ", lk.Codes);
             var p = s as PathStep; if (p != null) return p.Points.Count + Loc.T(" точек") + (p.ShapeCodes.Count > 0 ? Loc.T(", фигура «") + p.ShapeCodes[0] + "»" : "");
             var r = s as RepeatStep;
@@ -135,6 +141,23 @@ namespace MseSa.Editor
             var i = s as IfStep; if (i != null) return Cut(i.Cond, 30);
             var g = s as GroupStep; if (g != null) return Count(g.Body) + Loc.T(" шагов");
             return "";
+        }
+
+        private static string PointSummary(PointStep pt)
+        {
+            string a = Cut(pt.Offset, 14), b = Cut(pt.Elevation, 14), text;
+            switch (pt.Mode)
+            {
+                case PointMode.Slope: text = "Δx " + a + Loc.T(", уклон ") + b; break;
+                case PointMode.Grade: text = "Δy " + b + Loc.T(", заложение ") + a; break;
+                case PointMode.Angle: text = Loc.T("угол ") + a + Loc.T(", длина ") + b; break;
+                default: text = string.IsNullOrEmpty(pt.From) ? "(" + a + "; " + b + ")" : "Δx " + a + ", Δy " + b; break;
+            }
+
+            if (!string.IsNullOrEmpty(pt.From)) text = Loc.T("от ") + pt.From + ": " + text;
+            if (!string.IsNullOrEmpty(pt.OffsetTarget)) text += ", x → " + pt.OffsetTarget;
+            if (!string.IsNullOrEmpty(pt.ElevationTarget)) text += ", y → " + pt.ElevationTarget;
+            return text;
         }
 
         public static int Count(List<Step> list)
@@ -153,6 +176,12 @@ namespace MseSa.Editor
         {
             var let = s as LetStep; if (let != null) yield return let.Value;
             var pt = s as PointStep; if (pt != null) { yield return pt.Offset; yield return pt.Elevation; }
+            var ly = s as LayersStep;
+            if (ly != null)
+            {
+                yield return ly.OriginO; yield return ly.OriginE; yield return ly.Height; yield return ly.FirstHeight;
+                yield return ly.Total; yield return ly.Shift; yield return ly.MaxLayers;
+            }
             var r = s as RepeatStep;
             if (r != null)
             {
@@ -212,6 +241,9 @@ namespace MseSa.Editor
             {
                 Read(pt.Offset, scopes, info);
                 Read(pt.Elevation, scopes, info);
+                ReadName(pt.From, scopes, info);
+                ReadName(pt.OffsetTarget, scopes, info);
+                ReadName(pt.ElevationTarget, scopes, info);
                 if (isTop) info.Writes.Add(pt.Name);
                 else if (scopes.Count > 0) scopes[scopes.Count - 1].Add(pt.Name);
                 return;
@@ -237,6 +269,16 @@ namespace MseSa.Editor
                 return;
             }
 
+            var ly = s as LayersStep;
+            if (ly != null)
+            {
+                foreach (string e in StepOps.Expressions(ly)) Read(e, scopes, info);
+                scopes.Add(new HashSet<string>(StringComparer.Ordinal) { ly.Var ?? "i", "LayerZ", "LayerH", "LayerCount", "isFirst", "isTop" });
+                foreach (Step c in ly.Body) Walk(c, scopes, info, outer, false);
+                scopes.RemoveAt(scopes.Count - 1);
+                return;
+            }
+
             var iff = s as IfStep;
             if (iff != null)
             {
@@ -254,6 +296,8 @@ namespace MseSa.Editor
             var grp = s as GroupStep;
             if (grp != null)
             {
+                Read(grp.OriginO, scopes, info);
+                Read(grp.OriginE, scopes, info);
                 scopes.Add(new HashSet<string>(StringComparer.Ordinal));
                 foreach (Step c in grp.Body) Walk(c, scopes, info, outer, false);
                 scopes.RemoveAt(scopes.Count - 1);

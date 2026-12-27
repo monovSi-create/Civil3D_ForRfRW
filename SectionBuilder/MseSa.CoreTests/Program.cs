@@ -37,6 +37,9 @@ namespace MseSa.CoreTests
             Run("Образец: стена слоями", SampleTests);
             Run("Заготовки", () => TemplateTests.Run(Check, Near));
             Run("Запись станций в коридор", () => StationSyncTests.Run(Check, Near));
+            Run("Конструктор стены", () => WallTests.Run(Check, Near));
+            Run("Точки и цикл слоёв", () => LayerTests.Run(Check, Near));
+            Run("Пример: слои насыпи", () => LayerTests.Example(Check, Near));
 
             Console.WriteLine();
             Console.WriteLine("Прошло: " + _passed + ", упало: " + _failed);

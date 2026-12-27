@@ -32,6 +32,7 @@ namespace MseSa.Engine
         public object Handle;
         public double O;
         public double E;
+        public double AbsO, AbsE;      // от точки присоединения: по ним опорная точка читается из другого слоя
 
         public bool TryGetMember(string member, out object value)
         {
@@ -57,6 +58,9 @@ namespace MseSa.Engine
 
         public double Flip = 1.0;               // 1 — справа, -1 — слева
         public int MaxSteps = 200000;           // предохранитель от бесконечных циклов
+
+        /// <summary>Кто что построил: шаг и то, что вернул приёмник. По этому редактор подсвечивает выбранное.</summary>
+        public Action<Step, object> Trace;
     }
 
     public static class SectionEngine
@@ -133,6 +137,10 @@ namespace MseSa.Engine
             private readonly RunOptions _opt;
             private int _count;
 
+            // Начало текущей детали (группы с началом) от точки присоединения: точки внутри детали
+            // задаются и читаются относительно него, а в приёмник уходят с ним.
+            private double _baseO, _baseE;
+
             public Runner(IGeometrySink sink, RunOptions opt) { _sink = sink; _opt = opt; }
 
             public void RunSteps(List<Step> steps, Scope scope)
@@ -167,6 +175,7 @@ namespace MseSa.Engine
                 var p = s as PointStep; if (p != null) name = p.Name;
                 var l = s as LetStep; if (l != null) name = l.Name;
                 var g = s as GroupStep; if (g != null) name = g.Name;
+                var ly = s as LayersStep; if (ly != null) name = ly.Name;
                 var pa = s as PathStep; if (pa != null) name = pa.Name;
                 var lk = s as LinkStep; if (lk != null) name = lk.Name;
 
@@ -197,6 +206,9 @@ namespace MseSa.Engine
                 var rep = step as RepeatStep;
                 if (rep != null) { RunRepeat(rep, scope); return; }
 
+                var layers = step as LayersStep;
+                if (layers != null) { RunLayers(layers, scope); return; }
+
                 var iff = step as IfStep;
                 if (iff != null)
                 {
@@ -206,7 +218,7 @@ namespace MseSa.Engine
                 }
 
                 var grp = step as GroupStep;
-                if (grp != null) { RunSteps(grp.Body, new Scope(scope)); return; }
+                if (grp != null) { RunGroup(grp, scope); return; }
 
                 throw new EngineException("Неизвестный шаг " + step.GetType().Name);
             }
@@ -221,17 +233,169 @@ namespace MseSa.Engine
             {
                 RequireName(pt, pt.Name);
 
-                double o = Expression.EvalDouble(pt.Offset, scope);
-                double e = Expression.EvalDouble(pt.Elevation, scope);
+                double o, e;
+                Coordinates(pt, scope, out o, out e);
 
                 if (double.IsNaN(o) || double.IsNaN(e) || double.IsInfinity(o) || double.IsInfinity(e))
                     throw new EngineException(Where(pt) + ": координаты не определены (" +
                                               o.ToString(CultureInfo.InvariantCulture) + "; " +
                                               e.ToString(CultureInfo.InvariantCulture) + ")");
 
-                object handle = _sink.AddPoint(_opt.Flip * o, e, pt.Codes);
+                object handle = _sink.AddPoint(_opt.Flip * (_baseO + o), _baseE + e, pt.Codes);
+                Emit(pt, handle);
 
-                scope.Set(pt.Name, new PointValue { Handle = handle, O = o, E = e });
+                scope.Set(pt.Name, new PointValue { Handle = handle, O = o, E = e, AbsO = _baseO + o, AbsE = _baseE + e });
+            }
+
+            private void Emit(Step step, object handle)
+            {
+                if (_opt.Trace != null) _opt.Trace(step, handle);
+            }
+
+            // Координаты точки в текущей системе: опорная точка, способ (как в SAC), поверх — цели.
+            private void Coordinates(PointStep pt, Scope scope, out double o, out double e)
+            {
+                double fo = 0.0, fe = 0.0;
+                if (!string.IsNullOrEmpty(pt.From))
+                {
+                    PointValue from = FindPoint(pt, pt.From, scope);
+                    fo = from.AbsO - _baseO;
+                    fe = from.AbsE - _baseE;
+                }
+
+                // Цели заданы от точки присоединения, а точка — в системе слоя или детали: вычитается начало.
+                double to = TargetValue(pt, pt.OffsetTarget, scope) - _baseO;
+                double te = TargetValue(pt, pt.ElevationTarget, scope) - _baseE;
+
+                switch (pt.Mode)
+                {
+                    case PointMode.Slope:
+                        o = double.IsNaN(to) ? fo + Expression.EvalDouble(pt.Offset, scope) : to;
+                        e = double.IsNaN(te) ? fe + Expression.EvalDouble(pt.Elevation, scope) * Math.Abs(o - fo) : te;
+                        return;
+
+                    case PointMode.Grade:
+                        e = double.IsNaN(te) ? fe + Expression.EvalDouble(pt.Elevation, scope) : te;
+                        o = double.IsNaN(to) ? fo + Expression.EvalDouble(pt.Offset, scope) * Math.Abs(e - fe) : to;
+                        return;
+
+                    case PointMode.Angle:
+                        double angle = Expression.EvalDouble(pt.Offset, scope) * Math.PI / 180.0;
+                        double length = Expression.EvalDouble(pt.Elevation, scope);
+                        o = double.IsNaN(to) ? fo + length * Math.Cos(angle) : to;
+                        e = double.IsNaN(te) ? fe + length * Math.Sin(angle) : te;
+                        return;
+
+                    default:
+                        o = double.IsNaN(to) ? fo + Expression.EvalDouble(pt.Offset, scope) : to;
+                        e = double.IsNaN(te) ? fe + Expression.EvalDouble(pt.Elevation, scope) : te;
+                        return;
+                }
+            }
+
+            // NaN — цель не названа или не задана в коридоре: остаётся вычисленная по выражению координата.
+            private double TargetValue(PointStep pt, string name, Scope scope)
+            {
+                if (string.IsNullOrEmpty(name)) return double.NaN;
+
+                object v;
+                if (scope.TryGet(name, out v) && v is double) return (double)v;
+                throw new EngineException(Where(pt) + ": нет цели «" + name + "»");
+            }
+
+            private void RunLayers(LayersStep ly, Scope scope)
+            {
+                double height = Expression.EvalDouble(ly.Height, scope);
+                double total = Expression.EvalDouble(ly.Total, scope);
+                double first = string.IsNullOrWhiteSpace(ly.FirstHeight) ? height : Expression.EvalDouble(ly.FirstHeight, scope);
+                double o = string.IsNullOrWhiteSpace(ly.OriginO) ? 0.0 : Expression.EvalDouble(ly.OriginO, scope);
+                double e = string.IsNullOrWhiteSpace(ly.OriginE) ? 0.0 : Expression.EvalDouble(ly.OriginE, scope);
+                double shift = string.IsNullOrWhiteSpace(ly.Shift) ? 0.0 : Expression.EvalDouble(ly.Shift, scope);
+
+                if (double.IsNaN(o) || double.IsNaN(e) || double.IsNaN(shift) || double.IsNaN(total))
+                    throw new EngineException(Where(ly) + ": начало, наклон или высота цикла не определены");
+                if (!(height > 0.001) || !(first > 0.001))
+                    throw new EngineException(Where(ly) + ": толщина слоя должна быть больше нуля");
+
+                const double eps = 1e-6;
+                var thickness = new List<double>();
+                for (double left = total; left > 0.001;)
+                {
+                    double full = thickness.Count == 0 ? first : height;
+                    if (left < full - eps)
+                    {
+                        if (ly.Remainder == LayerRemainder.Thin || (ly.Remainder == LayerRemainder.Merge && thickness.Count == 0))
+                            thickness.Add(left);
+                        else if (ly.Remainder == LayerRemainder.Merge)
+                            thickness[thickness.Count - 1] += left;
+                        break;
+                    }
+
+                    thickness.Add(full);
+                    left -= full;
+                    if (thickness.Count > 1000)
+                        throw new EngineException(Where(ly) + ": больше 1000 слоёв — проверьте шаг и высоту");
+                }
+
+                if (!string.IsNullOrWhiteSpace(ly.MaxLayers))
+                {
+                    double max = Expression.EvalDouble(ly.MaxLayers, scope);
+                    int limit = double.IsNaN(max) || max < 0 ? 0 : (int)Math.Floor(max + 1e-9);
+                    if (thickness.Count > limit) thickness.RemoveRange(limit, thickness.Count - limit);
+                }
+
+                string var = string.IsNullOrEmpty(ly.Var) ? "i" : ly.Var;
+                double savedO = _baseO, savedE = _baseE, z = 0.0;
+                try
+                {
+                    for (int k = 0; k < thickness.Count; k++)
+                    {
+                        var inner = new Scope(scope);
+                        inner.Set(var, (double)(k + 1));
+                        inner.Set("LayerZ", z);
+                        inner.Set("LayerH", thickness[k]);
+                        inner.Set("LayerCount", (double)thickness.Count);
+                        inner.Set("isFirst", k == 0);
+                        inner.Set("isTop", k == thickness.Count - 1);
+
+                        _baseO = savedO + o + shift * z;
+                        _baseE = savedE + e + z;
+                        RunSteps(ly.Body, inner);
+                        z += thickness[k];
+                    }
+                }
+                finally
+                {
+                    _baseO = savedO;
+                    _baseE = savedE;
+                }
+            }
+
+            /// <summary>
+            /// Группа; с началом — деталь в своей системе координат. Начало считается в объемлющей области
+            /// (в её координатах) и добавляется к текущему, после группы прежнее восстанавливается.
+            /// </summary>
+            private void RunGroup(GroupStep grp, Scope scope)
+            {
+                if (!grp.HasOrigin) { RunSteps(grp.Body, new Scope(scope)); return; }
+
+                double o = string.IsNullOrWhiteSpace(grp.OriginO) ? 0.0 : Expression.EvalDouble(grp.OriginO, scope);
+                double e = string.IsNullOrWhiteSpace(grp.OriginE) ? 0.0 : Expression.EvalDouble(grp.OriginE, scope);
+                if (double.IsNaN(o) || double.IsNaN(e) || double.IsInfinity(o) || double.IsInfinity(e))
+                    throw new EngineException(Where(grp) + ": начало детали не определено");
+
+                double savedO = _baseO, savedE = _baseE;
+                _baseO += o;
+                _baseE += e;
+                try
+                {
+                    RunSteps(grp.Body, new Scope(scope));
+                }
+                finally
+                {
+                    _baseO = savedO;
+                    _baseE = savedE;
+                }
             }
 
             private PointValue FindPoint(Step step, string name, Scope scope)
@@ -250,7 +414,7 @@ namespace MseSa.Engine
             {
                 PointValue a = FindPoint(lk, lk.From, scope);
                 PointValue b = FindPoint(lk, lk.To, scope);
-                _sink.AddLink(a.Handle, b.Handle, lk.Codes);
+                Emit(lk, _sink.AddLink(a.Handle, b.Handle, lk.Codes));
             }
 
             private void RunPath(PathStep path, Scope scope)
@@ -273,7 +437,9 @@ namespace MseSa.Engine
                     foreach (EdgeCodes ec in path.Edges)
                         if (ec.Index == k) { codes = ec.Codes; break; }
 
-                    links.Add(_sink.AddLink(a.Handle, b.Handle, codes));
+                    object link = _sink.AddLink(a.Handle, b.Handle, codes);
+                    Emit(path, link);
+                    links.Add(link);
                 }
 
                 if (path.Closed && path.ShapeCodes.Count > 0)

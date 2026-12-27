@@ -6,6 +6,7 @@ using System.Text;
 using MseSa.Generation;
 using MseSa.Model;
 using MseSa.Templates;
+using MseSa.Templates.Wall;
 using MseSa.Validation;
 
 namespace MseSa.Cli
@@ -48,7 +49,7 @@ namespace MseSa.Cli
 
         private static int Usage()
         {
-            Console.WriteLine("MseSa.Cli sample [layerwall|tw1wall|cushion] [файл.json]");
+            Console.WriteLine("MseSa.Cli sample [layers|layerwall|tw1wall|cushion|wall-tw1|wall-blocks] [файл.json]");
             Console.WriteLine("MseSa.Cli templates");
             Console.WriteLine("MseSa.Cli validate модель.json ...");
             Console.WriteLine("MseSa.Cli generate модель.json ... [-o папка] [-a папка Autodesk] [-n имя пакета] [-c каталог] [-i значок.png]");
@@ -61,14 +62,25 @@ namespace MseSa.Cli
             string kind = a.Count > 0 && !a[0].EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? a[0].ToLowerInvariant() : "layerwall";
             string path = a.FirstOrDefault(x => x.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
 
+            // Конструкции стены (файл конструктора, а не модель).
+            if (kind == "wall-tw1" || kind == "wall-blocks")
+            {
+                WallDesign d = kind == "wall-tw1" ? WallLibrary.Tw1Design() : WallLibrary.SimpleDesign();
+                path = path ?? d.Name + ".wall.json";
+                File.WriteAllText(path, WallDesignJson.ToJson(d), new UTF8Encoding(false));
+                Console.WriteLine("Записана конструкция «" + kind + "»: " + Path.GetFullPath(path));
+                return 0;
+            }
+
             SectionModel model;
             switch (kind)
             {
                 case "tw1wall": model = TemplateLibrary.Tw1Wall("MseTw1Wall", "АГС TW1: стена с дренажом"); break;
                 case "cushion": model = TemplateLibrary.SteppedCushion("MseSteppedCushion", "Щебёночный матрас со ступенью"); break;
                 case "layerwall": model = SampleModels.LayerWall(); break;
+                case "layers": model = LayerExample.Build(); break;
                 default:
-                    Console.Error.WriteLine("Неизвестный образец «" + kind + "»: layerwall, tw1wall, cushion.");
+                    Console.Error.WriteLine("Неизвестный образец «" + kind + "»: layers, layerwall, tw1wall, cushion, wall-tw1, wall-blocks.");
                     return 2;
             }
 
@@ -92,9 +104,16 @@ namespace MseSa.Cli
             return 0;
         }
 
+        // Файл — модель сечения или конструкция стены из конструктора (тогда модель собирается из неё).
         private static SectionModel Load(string file)
         {
-            return ModelJson.FromJson(File.ReadAllText(file, Encoding.UTF8));
+            string text = File.ReadAllText(file, Encoding.UTF8);
+            if (!WallDesignJson.IsDesign(text)) return ModelJson.FromJson(text);
+
+            // Встроенные детали — как в конструкторе: нынешние из библиотеки.
+            WallDesign d = WallDesignJson.FromJson(text);
+            WallLibrary.RefreshBuiltIns(d);
+            return WallAssembler.Build(d);
         }
 
         private static int Validate(List<string> files)

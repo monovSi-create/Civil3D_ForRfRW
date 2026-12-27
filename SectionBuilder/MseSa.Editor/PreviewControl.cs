@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using MseSa.Engine;
+using MseSa.Model;
 
 namespace MseSa.Editor
 {
@@ -18,6 +19,13 @@ namespace MseSa.Editor
     {
         private GeometryCollector _geometry;
         private string _error;
+        private PreviewResult _result;
+        private Step _selected;
+        private HashSet<Step> _highlight = new HashSet<Step>();
+        private Point _pressedAt;
+
+        /// <summary>Щелчок по точке или связи: шаг, который её построил.</summary>
+        public event Action<Step> Picked;
 
         // Вид: масштаб (пикселей на метр) и мировая точка в центре.
         private double _scale = 100.0;
@@ -36,7 +44,16 @@ namespace MseSa.Editor
         {
             _geometry = result == null ? null : result.Geometry;
             _error = result == null ? null : result.Error;
+            _result = result;
             if (!_fitted || _geometry == null) Fit();
+            InvalidateVisual();
+        }
+
+        /// <summary>Подсветить всё, что построил шаг (блок — вместе с содержимым).</summary>
+        public void Highlight(Step step)
+        {
+            _selected = step;
+            _highlight = step == null ? new HashSet<Step>() : new HashSet<Step>(StepOps.All(new List<Step> { step }));
             InvalidateVisual();
         }
 
@@ -96,6 +113,7 @@ namespace MseSa.Editor
             Focus();
             _dragging = true;
             _dragFrom = e.GetPosition(this);
+            _pressedAt = _dragFrom;
             CaptureMouse();
         }
 
@@ -146,6 +164,35 @@ namespace MseSa.Editor
         {
             _dragging = false;
             ReleaseMouseCapture();
+
+            Vector moved = e.GetPosition(this) - _pressedAt;
+            if (Math.Abs(moved.X) < 3 && Math.Abs(moved.Y) < 3) Pick(_pressedAt);
+        }
+
+        private void Pick(Point at)
+        {
+            if (_geometry == null || _result == null || Picked == null) return;
+
+            object hit = null;
+            double best = 6.0;
+            foreach (CollectedPoint p in _geometry.Points)
+            {
+                double d = (ToScreen(p.Offset, p.Elevation) - at).Length;
+                if (d < best) { best = d; hit = p; }
+            }
+
+            if (hit == null)
+                foreach (CollectedLink l in _geometry.Links)
+                {
+                    Point a = ToScreen(l.From.Offset, l.From.Elevation), b = ToScreen(l.To.Offset, l.To.Elevation);
+                    Vector ab = b - a;
+                    double t = ab.LengthSquared < 1e-9 ? 0 : Math.Max(0, Math.Min(1, Vector.Multiply(at - a, ab) / ab.LengthSquared));
+                    double d = (at - (a + ab * t)).Length;
+                    if (d < best) { best = d; hit = l; }
+                }
+
+            Step step;
+            if (hit != null && _result.Owners.TryGetValue(hit, out step)) Picked(step);
         }
 
         private Point ToScreen(double o, double e)
@@ -164,15 +211,11 @@ namespace MseSa.Editor
         {
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xFA, 0xFA, 0xF7)), null, new Rect(0, 0, ActualWidth, ActualHeight));
 
-            if (!string.IsNullOrEmpty(_error))
-            {
-                DrawText(dc, Loc.T("Ошибка построения:") + "\n" + _error, new Point(12, 12), 12, Brushes.Firebrick, ActualWidth - 24);
-                return;
-            }
-
             if (_geometry == null || _geometry.Points.Count == 0)
             {
-                DrawText(dc, Loc.T("Нечего показывать: модель не создаёт геометрию"), new Point(12, 12), 12, Brushes.Gray, ActualWidth - 24);
+                bool failed = !string.IsNullOrEmpty(_error);
+                DrawText(dc, failed ? Loc.T("Ошибка построения:") + "\n" + _error : Loc.T("Нечего показывать: модель не создаёт геометрию"),
+                         new Point(12, 12), 12, failed ? Brushes.Firebrick : Brushes.Gray, ActualWidth - 24);
                 return;
             }
 
@@ -216,6 +259,32 @@ namespace MseSa.Editor
                 dc.DrawEllipse(Brushes.White, new Pen(Brushes.DimGray, 1.0), ToScreen(p.Offset, p.Elevation), 2.5, 2.5);
 
             DrawLegend(dc);
+            DrawSelection(dc);
+
+            if (!string.IsNullOrEmpty(_error))
+                DrawText(dc, Loc.T("Ошибка построения:") + "\n" + _error, new Point(12, 12), 12, Brushes.Firebrick, ActualWidth - 24);
+        }
+
+        private void DrawSelection(DrawingContext dc)
+        {
+            if (_selected == null || _result == null) return;
+
+            var mark = new SolidColorBrush(Color.FromRgb(0xFF, 0x6A, 0x00));
+            var pen = new Pen(mark, 3.0);
+            Step step;
+            foreach (CollectedLink l in _geometry.Links)
+                if (_result.Owners.TryGetValue(l, out step) && _highlight.Contains(step))
+                    dc.DrawLine(pen, ToScreen(l.From.Offset, l.From.Elevation), ToScreen(l.To.Offset, l.To.Elevation));
+
+            var labelled = new HashSet<string>();      // в цикле одно имя повторяется по этажам — подписывается раз
+            foreach (CollectedPoint p in _geometry.Points)
+                if (_result.Owners.TryGetValue(p, out step) && _highlight.Contains(step))
+                {
+                    Point at = ToScreen(p.Offset, p.Elevation);
+                    dc.DrawEllipse(mark, null, at, 4, 4);
+                    var named = step as MseSa.Model.PointStep;
+                    if (named != null && labelled.Count < 40 && labelled.Add(named.Name)) DrawText(dc, named.Name, new Point(at.X + 5, at.Y - 16), 11, mark, 80);
+                }
         }
 
         private void DrawGrid(DrawingContext dc)

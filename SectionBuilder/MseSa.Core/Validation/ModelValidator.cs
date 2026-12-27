@@ -14,6 +14,7 @@ namespace MseSa.Validation
         public Severity Severity;
         public string Path;
         public string Message;
+        public Step Step;              // шаг с замечанием; null — замечание к модели, параметрам или правилам
 
         public override string ToString()
         {
@@ -80,16 +81,18 @@ namespace MseSa.Validation
             private readonly List<HashSet<string>> _scopes = new List<HashSet<string>>();
             private readonly List<HashSet<string>> _points = new List<HashSet<string>>();
 
+            private Step _current;
+
             public Checker(SectionModel m) { _m = m; }
 
             private void Error(string path, string message)
             {
-                Issues.Add(new Issue { Severity = Severity.Error, Path = path, Message = message });
+                Issues.Add(new Issue { Severity = Severity.Error, Path = path, Message = message, Step = _current });
             }
 
             private void Warn(string path, string message)
             {
-                Issues.Add(new Issue { Severity = Severity.Warning, Path = path, Message = message });
+                Issues.Add(new Issue { Severity = Severity.Warning, Path = path, Message = message, Step = _current });
             }
 
             public void Run()
@@ -113,6 +116,7 @@ namespace MseSa.Validation
 
                 bool[] anyShape = { false };
                 CheckSteps(_m.Steps, "шаги", anyShape);
+                _current = null;
                 if (_m.Steps.Count > 0 && !anyShape[0])
                     Warn("шаги", "ни один шаг не создаёт фигуру: у сечения не будет материалов");
 
@@ -255,6 +259,7 @@ namespace MseSa.Validation
                 {
                     Step s = steps[i];
                     if (s.Disabled) continue;
+                    _current = s;
                     string p = path + "[" + i + "]";
 
                     var let = s as LetStep;
@@ -277,6 +282,9 @@ namespace MseSa.Validation
                         if (!IsIdentifier(pt.Name)) Error(p, "имя точки должно быть идентификатором");
                         CheckExpr(p + ".offset", pt.Offset);
                         CheckExpr(p + ".elevation", pt.Elevation);
+                        if (!string.IsNullOrEmpty(pt.From)) CheckPointRef(p + " от точки", pt.From);
+                        CheckPointTarget(p, pt.OffsetTarget, true);
+                        CheckPointTarget(p, pt.ElevationTarget, false);
 
                         if (IsIdentifier(pt.Name))
                         {
@@ -337,6 +345,27 @@ namespace MseSa.Validation
                         continue;
                     }
 
+                    var ly = s as LayersStep;
+                    if (ly != null)
+                    {
+                        p += " layers «" + ly.Name + "»";
+                        if (!IsIdentifier(ly.Var)) Error(p, "имя номера слоя должно быть идентификатором");
+                        CheckExpr(p + ".height", ly.Height);
+                        CheckExpr(p + ".total", ly.Total);
+                        if (!string.IsNullOrWhiteSpace(ly.OriginO)) CheckExpr(p + ".originO", ly.OriginO);
+                        if (!string.IsNullOrWhiteSpace(ly.OriginE)) CheckExpr(p + ".originE", ly.OriginE);
+                        if (!string.IsNullOrWhiteSpace(ly.FirstHeight)) CheckExpr(p + ".firstHeight", ly.FirstHeight);
+                        if (!string.IsNullOrWhiteSpace(ly.Shift)) CheckExpr(p + ".shift", ly.Shift);
+                        if (!string.IsNullOrWhiteSpace(ly.MaxLayers)) CheckExpr(p + ".maxLayers", ly.MaxLayers);
+
+                        Push();
+                        foreach (string n in new[] { ly.Var, "LayerZ", "LayerH", "LayerCount", "isFirst", "isTop" })
+                            if (IsIdentifier(n)) _scopes[_scopes.Count - 1].Add(n);
+                        CheckSteps(ly.Body, p + ".слой", anyShape);
+                        Pop();
+                        continue;
+                    }
+
                     var iff = s as IfStep;
                     if (iff != null)
                     {
@@ -350,10 +379,24 @@ namespace MseSa.Validation
                     var grp = s as GroupStep;
                     if (grp != null)
                     {
-                        Push(); CheckSteps(grp.Body, p + " group «" + grp.Name + "»", anyShape); Pop();
+                        p += " group «" + grp.Name + "»";
+                        if (!string.IsNullOrWhiteSpace(grp.OriginO)) CheckExpr(p + ".originO", grp.OriginO);
+                        if (!string.IsNullOrWhiteSpace(grp.OriginE)) CheckExpr(p + ".originE", grp.OriginE);
+                        Push(); CheckSteps(grp.Body, p, anyShape); Pop();
                         continue;
                     }
                 }
+            }
+
+            private void CheckPointTarget(string path, string name, bool offset)
+            {
+                if (string.IsNullOrEmpty(name)) return;
+
+                TargetDef t = _m.FindTarget(name);
+                if (t == null) Error(path, "цель «" + name + "» не объявлена");
+                else if (offset != (t.Kind == TargetKind.Offset))
+                    Error(path, offset ? "цель «" + name + "» не является целью-смещением"
+                                       : "цель «" + name + "» — смещение, а нужна отметка или поверхность");
             }
 
             // ---------------- правила вдоль коридора ----------------

@@ -10,8 +10,11 @@ namespace MseSa.Editor
     /// <summary>Результат построения для предпросмотра: геометрия либо текст ошибки.</summary>
     public sealed class PreviewResult
     {
-        public GeometryCollector Geometry;
+        public GeometryCollector Geometry;    // при ошибке — то, что успело построиться
         public string Error;
+
+        /// <summary>Какой шаг построил точку или связь: для подсветки выбранного и щелчка по картинке.</summary>
+        public readonly Dictionary<object, Step> Owners = new Dictionary<object, Step>();
     }
 
     /// <summary>
@@ -248,10 +251,10 @@ namespace MseSa.Editor
                 };
 
                 var sink = new GeometryCollector();
-                var options = new RunOptions { Flip = PreviewFlip };
+                var options = new RunOptions { Flip = PreviewFlip, Trace = (step, handle) => result.Owners[handle] = step };
+                result.Geometry = sink;
                 SectionEngine.Run(Model,
                     SectionEngine.CreateScope(Model, PreviewParams, targets, context, options), sink, options);
-                result.Geometry = sink;
             }
             catch (Exception ex)
             {
