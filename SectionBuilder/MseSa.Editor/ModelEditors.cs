@@ -48,7 +48,7 @@ namespace MseSa.Editor
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4) };
+            var bar = new WrapPanel { Margin = new Thickness(4) };     // в узком окне «−» не должен уезжать за край
             if (kinds == null)
             {
                 bar.Children.Add(Ui.Button("+", () => Add(_create), Loc.T("Добавить")));
@@ -72,6 +72,12 @@ namespace MseSa.Editor
             Children.Add(_detail);
 
             _box.SelectionChanged += (s, e) => { if (!_refreshing) ShowDetail(); };
+            _box.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Delete) return;
+                Remove();
+                e.Handled = true;
+            };
         }
 
         private void Add(Func<T> make)
@@ -83,8 +89,10 @@ namespace MseSa.Editor
 
         private void Remove()
         {
-            var item = _box.SelectedItem as T;
-            if (item == null) return;
+            // В списке лежат оболочки с названием, а не сами элементы.
+            var entry = _box.SelectedItem as Entry;
+            if (entry == null) return;
+            T item = entry.Item;
             _session.Edit(() => _list().Remove(item));
             Refresh(null);
         }
