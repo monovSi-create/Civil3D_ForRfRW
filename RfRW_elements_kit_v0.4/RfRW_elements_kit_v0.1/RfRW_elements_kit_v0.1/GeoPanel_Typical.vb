@@ -9,6 +9,7 @@ Imports System.Math
 Public Class GeoPanel_Typical
     Inherits SATemplate
     Private _zones As ReinfZones = ReinfZones.Off ' разная глубина армирования: читается в Draw, нужна в gridlayers
+    Private Const PTopLayer As String = "Выравнивающий слой по верху"
     ' *************************************************************************
     ' *************************************************************************
     ' *************************************************************************
@@ -88,6 +89,8 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа минимальная", dDrenWidth)
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
+        LayerSteps.AddInputParams(corridorState) ' два набора слоёв с разным шагом
+        AddTopLayerParam(corridorState, True)
         ReinfZones.AddInputParams(corridorState, WidthDefault) ' разная глубина армирования
         SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
     End Sub
@@ -278,6 +281,8 @@ Public Class GeoPanel_Typical
             Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, SaLoc.T("Шаг георешеток"), "Geogrid")
             gStep = vStepDefault
         End If
+        Dim steps As LayerSteps = LayerSteps.Read(corridorState, gStep)
+        Dim hasTopLayer As Boolean = ReadTopLayer(corridorState)
 #Region "находим трассу и ориджин для рассматриваемого сечения"
         Dim oOrigin As New PointInMem '(это точка в рассматриваемом сечении, относительно которой строится текущий элемент констр. при переносе элемента, ориджин помогает не потеряться в сечении)
         Dim oCurrentAlignmentId As ObjectId
@@ -355,25 +360,26 @@ Public Class GeoPanel_Typical
 
             If Not offsetTarget Is Nothing Then
                 Try
-                    Utilities.CalcAlignmentOffsetToThisAlignment(oCurrentAlignmentId, corridorState.CurrentStation, offsetTarget, soilOffset, xOffset, yOffset)
-                    hasWallOffsetTarget = True
-                    soilOffset = soilOffset - oOrigin.Offset
+                    Dim targetOffset As Double
+                    If Utilities.CalcAlignmentOffsetToThisAlignment(oCurrentAlignmentId, corridorState.CurrentStation, offsetTarget, targetOffset, xOffset, yOffset) Then
+                        hasWallOffsetTarget = True
+                        soilOffset = (targetOffset - oOrigin.Offset) * flip ' слева отступы отрицательные
+                    End If
                 Catch
                     Utilities.RecordWarning(corridorState, CorridorError.LogicalNameNotFound, "Design_Axis", "RetainWallHorizontal")
                 End Try
             End If
             Dim rows As Integer
             If hasWallBlocksProfile Then 'если есть верхний профиль облицовочных блоков
-                rows = CType(blocksHeight / gStep, Integer)
+                rows = steps.Nearest(blocksHeight)
 
             Else 'в случае отсутствия профиля для определения высоты облицовки (для первого прохода например)
                 'в начале каждого региона(области) добавляем сечения в пикетах шага облицовочного блока TW1
                 If corridorState.CurrentStation = corridorState.CurrentRegionStartStation Then
                     'создаем доп.сечения
-                    createAddStations(tm, corridorState, gStep, dL, elevationTarget) 'доп сечения для облицовки
+                    createAddStations(tm, corridorState, steps, dL, elevationTarget) 'доп сечения для облицовки
                     ' Рассчитываем новое количество блоков на основе высоты
-                    Dim divisor = gStep * 1000
-                    _blocksCount = wallHeight * 1000 \ divisor
+                    _blocksCount = steps.Whole(wallHeight)
                     'доп условие: если стена опускается с самого начала
                     Dim firstTop As Double = 0
                     While firstTop <= dL / 3
@@ -391,10 +397,9 @@ Public Class GeoPanel_Typical
                     Dim afterStep = elevationTarget.GetElevation(oCurrentAlignmentId, corridorState.CurrentStation + 0.01)
                     'сравниваем текущую высоту по блокам и высоту луча(общую высоту стенки)
                     If beforeStep < afterStep Then
-                        Dim dif As Integer = (afterStep - oOrigin.Elevation - _blocksCount * gStep) * 1000 \ (gStep * 1000)
-                        _blocksCount += dif
+                        _blocksCount += steps.WholeBetween(_blocksCount, afterStep - oOrigin.Elevation)
                     ElseIf beforeStep > afterStep Then
-                        Dim dif As Integer = (_blocksCount * gStep - afterStep - oOrigin.Elevation) * 1000 \ (gStep * 1000)
+                        Dim dif As Integer = -steps.WholeBetween(_blocksCount, afterStep - oOrigin.Elevation)
                         _blocksCount -= (dif + 1)
                     Else
                         Throw New Exception(SaLoc.T("что-то неладное"))
@@ -413,7 +418,7 @@ Public Class GeoPanel_Typical
             '---------------------------
             'отсюда начинается обработка введеных значений и построение конструкции
             '---------------------------
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, zeroPoint, wallFront)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, zeroPoint, wallFront, hasTopLayer)
         Else 'при построении элементов на виде конструкции
             Dim wallHeight As Double
             Dim soilOffset As Double = _zones.MaxLength(gridWidth) + 1.0 ' по самой длинной георешетке
@@ -423,10 +428,10 @@ Public Class GeoPanel_Typical
             If totalCount = 0 Then
                 wallHeight = 2.0 + lastHeight
             Else
-                wallHeight = totalCount * gStep + lastHeight
+                wallHeight = steps.Top(totalCount) + lastHeight
             End If
-            Dim rows As Integer = wallHeight * 1000 \ gStep * 1000
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, gStep, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, gStep, drenSlope, hasWallOffsetTarget, oOrigin, wallHeight)
+            Dim rows As Integer = steps.Whole(wallHeight)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, oOrigin, wallHeight, hasTopLayer)
         End If
 
         Dim param As IParam
@@ -447,15 +452,29 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
         paramsDouble.Add("Заложение дренажных призм", dGravelSlopeDefault)
+        LayerSteps.AddDrawParams(corridorState)
+        AddTopLayerParam(corridorState, hasTopLayer)
         ReinfZones.AddDrawParams(corridorState, gridWidth) ' разная глубина армирования: параметры живут, только если Draw их добавляет
         SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
+    End Sub
+    'переключатель слоя выравнивания: в старых чертежах параметра нет — слой строится
+    Private Shared Function ReadTopLayer(ByVal corridorState As CorridorState) As Boolean
+        Try
+            Return corridorState.ParamsBool.Value(PTopLayer)
+        Catch
+            Return True
+        End Try
+    End Function
+    Private Shared Sub AddTopLayerParam(ByVal corridorState As CorridorState, ByVal value As Boolean)
+        Dim b As ParamBool = corridorState.ParamsBool.Add(PTopLayer, value)
+        b.DisplayName = SaLoc.T(PTopLayer)
     End Sub
     'метод для создания точек вставки слоев
     Private Sub wallCreate(ByVal corridorState As CorridorState,
                            ByVal wallHeight As Double,
                            ByVal wallWidth As Double,
                            ByVal gridWidth As Double,
-                           ByVal verticalStep As Double,
+                           ByVal steps As LayerSteps,
                            ByVal horizontalStep As Double,
                            ByVal drenageWidth As Double,
                            ByVal drenageTopWidth As Double,
@@ -470,11 +489,11 @@ Public Class GeoPanel_Typical
                            ByVal RE570Count As Long,
                            ByVal RE580Count As Long,
                            ByVal blocksCount As Integer,
-                           ByVal blockHeight As Double,
                            ByVal drenSlope As Double,
                            ByVal hasTargetOffset As Boolean,
                            ByVal startInputPoint As PointInMem,
-                           ByVal soilHeight As Double
+                           ByVal soilHeight As Double,
+                           ByVal hasTopLayer As Boolean
                            )
         'для первой отладки создадим видимые точки
         'Dim testPoints As PointCollection
@@ -492,7 +511,7 @@ Public Class GeoPanel_Typical
         'layers = wallHeight * 1000 \ verticalStep * 1000
         'определим остаток сверху
         Dim reminder As Double
-        reminder = wallHeight - verticalStep * layers
+        reminder = wallHeight - steps.Top(layers)
         Dim isFirstlayer As Boolean = True
         Dim isLastlayer As Boolean = False
 
@@ -519,6 +538,7 @@ Public Class GeoPanel_Typical
             If i = layers Then 'поднимаем флажок, если последний слой
                 isLastlayer = True
             End If
+            Dim verticalStep As Double = steps.HeightOf(i) 'высота этого слоя
             'логика присваивания названия слоя
             gridLayer(corridorState, i, insertPoint, flipValue, gridWidth,
                       gridNameRE580, gridNameRE570, gridNameRE560, gridNameRE540, gridNameRE520,
@@ -541,8 +561,8 @@ Public Class GeoPanel_Typical
         insertPoint.Offset = offsetP
         insertPoint.Elevation = elevatP
         Dim soilReminder As Double = Math.Min(reminder, soilHeight - elevatP)
-        If soilReminder > 0.001 Then
-            createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, verticalStep, soilReminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint, i)
+        If hasTopLayer AndAlso soilReminder > 0.001 Then
+            createTopLayer(corridorState, subAsName, drenageNameLast, soilNameLast, wallWidth, steps.HeightOf(i), soilReminder, drenageTopWidth, flipValue, hasTargetOffset, insertPoint, i)
         End If
     End Sub
     'метод для подбора правильного наименования(кода) георешетки 
@@ -602,8 +622,8 @@ Public Class GeoPanel_Typical
         Dim gridPoint2 As Point
         Dim gridLink As Link
 
-        gridPoint1 = geogridPoints.Add(pointToInsert.Offset * flipValue, pointToInsert.Elevation, QtyLen(linkName + "1", level))
-        gridPoint2 = geogridPoints.Add((pointToInsert.Offset + geogridWidth) * flipValue, pointToInsert.Elevation, linkName + "2")
+        gridPoint1 = geogridPoints.Add(pointToInsert.Offset, pointToInsert.Elevation, QtyLen(linkName + "1", level))
+        gridPoint2 = geogridPoints.Add(pointToInsert.Offset + geogridWidth * flipValue, pointToInsert.Elevation, linkName + "2")
         gridLink = geogridLinks.Add(gridPoint1, gridPoint2, Qty(linkName, level))
 
     End Sub
@@ -814,7 +834,7 @@ Public Class GeoPanel_Typical
 
     End Sub
     'метод для добавления шага блока
-    Public Sub createAddStations(tm As DBTransactionManager, corridorState As CorridorState, blockStep As Double, blockLength As Double, target As SlopeElevationTarget)
+    Public Sub createAddStations(tm As DBTransactionManager, corridorState As CorridorState, steps As LayerSteps, blockLength As Double, target As SlopeElevationTarget)
         Dim origin As New PointInMem
         Dim alignmentId As ObjectId
         Utilities.GetAlignmentAndOrigin(corridorState, alignmentId, origin)
@@ -828,7 +848,7 @@ Public Class GeoPanel_Typical
         Dim sliseStep = blockLength / 2
         Do While stationCurr < endSt
             Dim wallHeight = target.GetElevation(alignmentId, stationCurr) - origin.Elevation
-            Dim remainder = wallHeight Mod blockStep
+            Dim remainder = steps.Remainder(wallHeight)
             If Math.Abs(remainder) < 0.001 Then 'уточнение расстояния до вертикального скачка кратное длине половины облицовочного блока
                 Dim rem1 = stationCurr Mod sliseStep
                 Dim backSlice = stationCurr - rem1
