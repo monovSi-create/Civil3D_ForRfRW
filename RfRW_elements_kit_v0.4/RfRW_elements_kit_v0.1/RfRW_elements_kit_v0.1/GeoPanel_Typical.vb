@@ -281,7 +281,7 @@ Public Class GeoPanel_Typical
             Utilities.RecordError(corridorState, CorridorError.ValueShouldNotBeLessThanOrEqualToZero, SaLoc.T("Шаг георешеток"), "Geogrid")
             gStep = vStepDefault
         End If
-        Dim steps As LayerSteps = LayerSteps.Read(corridorState, gStep)
+        Dim steps As LayerSteps = LayerSteps.Read(corridorState, gStep, hStep)
         Dim hasTopLayer As Boolean = ReadTopLayer(corridorState)
 #Region "находим трассу и ориджин для рассматриваемого сечения"
         Dim oOrigin As New PointInMem '(это точка в рассматриваемом сечении, относительно которой строится текущий элемент констр. при переносе элемента, ориджин помогает не потеряться в сечении)
@@ -418,7 +418,7 @@ Public Class GeoPanel_Typical
             '---------------------------
             'отсюда начинается обработка введеных значений и построение конструкции
             '---------------------------
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, zeroPoint, wallFront, hasTopLayer)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, zeroPoint, wallFront, hasTopLayer)
         Else 'при построении элементов на виде конструкции
             Dim wallHeight As Double
             Dim soilOffset As Double = _zones.MaxLength(gridWidth) + 1.0 ' по самой длинной георешетке
@@ -431,7 +431,7 @@ Public Class GeoPanel_Typical
                 wallHeight = steps.Top(totalCount) + lastHeight
             End If
             Dim rows As Integer = steps.Whole(wallHeight)
-            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, hStep, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, oOrigin, wallHeight, hasTopLayer)
+            wallCreate(corridorState, wallHeight, soilOffset, gridWidth, steps, wDren, wDrenTop, subHeight, geotextileOverlap, faceAngle, flip, oSubAsName, RE520_count, RE540_count, RE560_count, RE570_count, RE580_count, rows, drenSlope, hasWallOffsetTarget, oOrigin, wallHeight, hasTopLayer)
         End If
 
         Dim param As IParam
@@ -452,7 +452,7 @@ Public Class GeoPanel_Typical
         paramsDouble.Add("Ширина дренажа верхнего слоя", dDrenWidth)
         paramsDouble.Add("Высота щебеночного основания", dSubHeight)
         paramsDouble.Add("Заложение дренажных призм", dGravelSlopeDefault)
-        LayerSteps.AddDrawParams(corridorState)
+        LayerSteps.AddDrawParams(corridorState, hStep)
         AddTopLayerParam(corridorState, hasTopLayer)
         ReinfZones.AddDrawParams(corridorState, gridWidth) ' разная глубина армирования: параметры живут, только если Draw их добавляет
         SaLoc.NameParams(corridorState) ' подписи параметров на языке программы
@@ -475,7 +475,6 @@ Public Class GeoPanel_Typical
                            ByVal wallWidth As Double,
                            ByVal gridWidth As Double,
                            ByVal steps As LayerSteps,
-                           ByVal horizontalStep As Double,
                            ByVal drenageWidth As Double,
                            ByVal drenageTopWidth As Double,
                            ByVal baseHeight As Double,
@@ -505,7 +504,6 @@ Public Class GeoPanel_Typical
 
         Dim elevatP As Double = 0.0 'переменные для записи значений отметки и отступа
         Dim offsetP As Double = 0.0
-        Dim dX As Double = (horizontalStep + horizontalStep * Math.Tan(faceAngle * Math.PI / 180)) * flipValue 'отступ для каждого вышележащего ряда (в метрах) 
         'определим кол-во слоев
         Dim layers As Integer = blocksCount
         'layers = wallHeight * 1000 \ verticalStep * 1000
@@ -555,7 +553,9 @@ Public Class GeoPanel_Typical
             createPanel(corridorState, verticalStep, faceAngle, flipValue, insertPoint, i)
             isFirstlayer = False
             elevatP += verticalStep
-            offsetP += dX
+            'отскок следующего ряда (в метрах): свой для каждого набора слоёв
+            Dim setback As Double = steps.SetbackOf(i)
+            offsetP += (setback + setback * Math.Tan(faceAngle * Math.PI / 180)) * flipValue
             i += 1
         Loop
         insertPoint.Offset = offsetP

@@ -230,6 +230,7 @@ Public NotInheritable Class SaLoc
         {"Отскок слоя", "Layer setback"},
         {"Набор 1: кол-во слоев", "Set 1: number of layers (from bottom)"},
         {"Набор 1: шаг", "Set 1: layer spacing"},
+        {"Набор 1: отскок слоя", "Set 1: layer setback"},
         {"Выравнивающий слой по верху", "Top leveling layer"},
         {"Двойное геоармирование", "Double reinforcement"},
         {"Двойное армирование", "Double reinforcement"},
